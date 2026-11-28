@@ -193,7 +193,7 @@ internal fun TimelineCanvas(
     val density = LocalDensity.current
     val extra = (160f * (density.fontScale - 1)).coerceAtLeast(0f)
     val peakRow =
-        reach && scene.water.any { it.stop == ChartStop.Flood || it.stop == ChartStop.Ebb }
+        reach && scene.water.any { it.stop.turning }
     val height = (if (peakRow) 433 else 413) + extra
     val resolver = LocalContext.current.contentResolver
     val reduceMotion = remember(resolver) {
@@ -437,6 +437,8 @@ private fun ChartStop.resource() = when (this) {
     ChartStop.Low -> R.string.chart_low
     ChartStop.Flood -> R.string.chart_max_flood
     ChartStop.Ebb -> R.string.chart_max_ebb
+    ChartStop.MinFlood -> R.string.chart_min_flood
+    ChartStop.MinEbb -> R.string.chart_min_ebb
     ChartStop.Rise -> R.string.chart_fast_rise
     ChartStop.Fall -> R.string.chart_fast_fall
     ChartStop.Slack -> R.string.card_slack
@@ -450,6 +452,7 @@ private fun localizedState(state: String, resources: Resources): String {
         "High" -> R.string.chart_high
         "Low" -> R.string.chart_low
         "Max" -> if (state.endsWith("flood")) R.string.chart_max_flood else R.string.chart_max_ebb
+        "Minimum" -> if (state.endsWith("flood")) R.string.chart_min_flood else R.string.chart_min_ebb
         "Slack" -> R.string.card_slack
         "Flooding" -> R.string.card_flooding
         "Ebbing" -> R.string.card_ebbing

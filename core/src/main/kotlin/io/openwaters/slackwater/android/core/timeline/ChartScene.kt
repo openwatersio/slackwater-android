@@ -11,11 +11,19 @@ import java.util.Locale
 import kotlin.math.*
 
 enum class ChartStop(val glyph: String = "") {
-    High("↑"), Low("↓"), Rise("↗"), Fall("↘"), Slack("→│←"), Flood, Ebb, Open("→│←"),
-    Close("←│→"), Sunrise("☼↑"), Sunset("☼↓")
+    High("↑"), Low("↓"), Rise("↗"), Fall("↘"), Slack("→│←"), Flood, Ebb, MinFlood, MinEbb, Open("→│←"),
+    Close("←│→"), Sunrise("☼↑"), Sunset("☼↓");
+
+    /** A current's maximum or same-direction minimum: it carries a speed and its direction's set. */
+    val turning get() = this == Flood || this == Ebb || this == MinFlood || this == MinEbb
+    val flood get() = this == Flood || this == MinFlood
 }
 
-data class ChartMark(val at: Instant, val stop: ChartStop)
+/** [speed] is a current maximum's or minimum's own signed speed, which a sampled curve can round differently. */
+data class ChartMark(val at: Instant, val stop: ChartStop, val speed: Double? = null) {
+    /** The unsigned speed to print at this mark: its event's own, else the curve sampled there. */
+    fun printedSpeed(sampled: Double) = abs(speed ?: sampled)
+}
 data class ChartPoint(val at: Instant, val value: Double, val strength: Double = 0.0)
 data class ChartLead(
     val state: String,
@@ -88,16 +96,14 @@ class ChartScene(
                     )
                 }
 
-        // Lulls have no stop yet: Flood and Ebb label maximum flow.
-        is PredictionSeries.Current -> series.events.mapNotNull {
-            ChartMark(
-                it.time, when (it.kind) {
-                    CurrentEventKind.SLACK -> ChartStop.Slack
-                    CurrentEventKind.MAX_FLOOD -> ChartStop.Flood
-                    CurrentEventKind.MAX_EBB -> ChartStop.Ebb
-                    CurrentEventKind.MIN_FLOOD, CurrentEventKind.MIN_EBB -> return@mapNotNull null
-                }
-            )
+        is PredictionSeries.Current -> series.events.map {
+            when (it.kind) {
+                CurrentEventKind.SLACK -> ChartMark(it.time, ChartStop.Slack)
+                CurrentEventKind.MAX_FLOOD -> ChartMark(it.time, ChartStop.Flood, it.speedKnots)
+                CurrentEventKind.MAX_EBB -> ChartMark(it.time, ChartStop.Ebb, it.speedKnots)
+                CurrentEventKind.MIN_FLOOD -> ChartMark(it.time, ChartStop.MinFlood, it.speedKnots)
+                CurrentEventKind.MIN_EBB -> ChartMark(it.time, ChartStop.MinEbb, it.speedKnots)
+            }
         } + windows.flatMap { run ->
             listOfNotNull(
                 ChartMark(
@@ -190,8 +196,8 @@ class ChartScene(
                 }
                 ChartLead(
                     when (it.state) {
-                        CurrentState.MIN_FLOOD -> "Flooding"
-                        CurrentState.MIN_EBB -> "Ebbing"
+                        CurrentState.MIN_FLOOD -> "Minimum flood"
+                        CurrentState.MIN_EBB -> "Minimum ebb"
                         else -> it.state.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
                     },
                     formatSpeedValue(it.magnitudeKnots, speed, locale),

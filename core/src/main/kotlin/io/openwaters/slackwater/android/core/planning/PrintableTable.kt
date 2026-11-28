@@ -13,7 +13,7 @@ import java.time.ZoneOffset
 import kotlin.math.abs
 
 enum class PrintSpan { WEEK, MONTH }
-enum class PrintEventKind { HIGH, LOW, SLACK, MAX_FLOOD, MAX_EBB, SOLAR_ECLIPSE, LUNAR_ECLIPSE }
+enum class PrintEventKind { HIGH, LOW, SLACK, MAX_FLOOD, MAX_EBB, MIN_FLOOD, MIN_EBB, SOLAR_ECLIPSE, LUNAR_ECLIPSE }
 
 data class PrintEntry(
     val time: Instant, val kind: PrintEventKind, val heightM: Double? = null, val speedKnots: Double? = null,
@@ -43,13 +43,13 @@ private fun PredictionSeries.entries(): List<PrintEntry> = when (this) {
         PrintEntry(it.time, if (it.kind == ExtremeKind.HIGH) PrintEventKind.HIGH else PrintEventKind.LOW, heightM = it.heightMetres)
     }
     is PredictionSeries.Derived -> slacks.map { PrintEntry(it.time, PrintEventKind.SLACK) }
-    // The table lists slacks and maximum flow; lulls have no row kind yet.
-    is PredictionSeries.Current -> events.mapNotNull {
+    is PredictionSeries.Current -> events.map {
         when (it.kind) {
             CurrentEventKind.SLACK -> PrintEntry(it.time, PrintEventKind.SLACK)
             CurrentEventKind.MAX_FLOOD -> PrintEntry(it.time, PrintEventKind.MAX_FLOOD, speedKnots = abs(it.speedKnots), setDegrees = floodBearing)
             CurrentEventKind.MAX_EBB -> PrintEntry(it.time, PrintEventKind.MAX_EBB, speedKnots = abs(it.speedKnots), setDegrees = ebbBearing)
-            CurrentEventKind.MIN_FLOOD, CurrentEventKind.MIN_EBB -> null
+            CurrentEventKind.MIN_FLOOD -> PrintEntry(it.time, PrintEventKind.MIN_FLOOD, speedKnots = abs(it.speedKnots), setDegrees = floodBearing)
+            CurrentEventKind.MIN_EBB -> PrintEntry(it.time, PrintEventKind.MIN_EBB, speedKnots = abs(it.speedKnots), setDegrees = ebbBearing)
         }
     }
 }

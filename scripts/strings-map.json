@@ -264,6 +264,16 @@
       }
     },
     {
+      "name": "chart_min_flood",
+      "key": "Minimum flood",
+      "english": "Minimum flood"
+    },
+    {
+      "name": "chart_min_ebb",
+      "key": "Minimum ebb",
+      "english": "Minimum ebb"
+    },
+    {
       "name": "chart_fast_rise",
       "key": "Fastest rise",
       "english": "Fastest rise"

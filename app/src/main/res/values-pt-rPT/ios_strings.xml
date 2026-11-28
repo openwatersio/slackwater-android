@@ -43,6 +43,8 @@
     <string name="chart_low">"Baixa-mar"</string>
     <string name="chart_max_flood">"Enchente máx."</string>
     <string name="chart_max_ebb">"Vazante máx."</string>
+    <string name="chart_min_flood">"Enchente mínima"</string>
+    <string name="chart_min_ebb">"Vazante mínima"</string>
     <string name="chart_fast_rise">"Subida mais rápida"</string>
     <string name="chart_fast_fall">"Descida mais rápida"</string>
     <string name="chart_window">"Período de estofo"</string>
