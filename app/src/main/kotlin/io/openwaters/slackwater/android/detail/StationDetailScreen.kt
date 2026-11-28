@@ -227,6 +227,12 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                         }
                     }
                     OnlineAlternative(station, model, repository, clock, revision, onOpen)
+                    // Detail §12.3 at the pinned product documents (96567d88): the card is followed by "the footer
+                    // disclaimer and report menu without a provenance note. Reports use the time sent because there
+                    // is no selected moment." The earlier documents replaced the footer and listed that as an iOS bug.
+                    // A saved gate on an uncovered week still has the time the user chose, and reports carry that.
+                    Text(stringResource(R.string.detail_notice), style = MaterialTheme.typography.bodySmall)
+                    DetailFeedback(station, timeline?.state?.selected, link)
                 }
                 detail == null -> MissingPredictions(station, metadata, model)
                 else -> DetailContent(station, detail, prefs, repository, downloads, revision, metadata, moon, pageTop, page.scheduleModifier(scroll),
