@@ -43,6 +43,10 @@
     <string name="chart_low">"간조"</string>
     <string name="chart_max_flood">"최대 창조"</string>
     <string name="chart_max_ebb">"최대 낙조"</string>
+    <string name="widget_max_flood">"최대 창조 %1$s %2$s"</string>
+    <string name="widget_max_ebb">"최대 낙조 %1$s %2$s"</string>
+    <string name="widget_min_flood">"최소 창조 %1$s %2$s"</string>
+    <string name="widget_min_ebb">"최소 낙조 %1$s %2$s"</string>
     <string name="chart_min_flood">"최소 창조"</string>
     <string name="chart_min_ebb">"최소 낙조"</string>
     <string name="chart_fast_rise">"최대 상승"</string>

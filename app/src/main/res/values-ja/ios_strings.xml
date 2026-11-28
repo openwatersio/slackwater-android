@@ -43,6 +43,10 @@
     <string name="chart_low">"干潮"</string>
     <string name="chart_max_flood">"最大上げ潮流"</string>
     <string name="chart_max_ebb">"最大下げ潮流"</string>
+    <string name="widget_max_flood">"最大上げ潮流 %1$s %2$s"</string>
+    <string name="widget_max_ebb">"最大下げ潮流 %1$s %2$s"</string>
+    <string name="widget_min_flood">"最小上げ潮流 %1$s %2$s"</string>
+    <string name="widget_min_ebb">"最小下げ潮流 %1$s %2$s"</string>
     <string name="chart_min_flood">"最小上げ潮流"</string>
     <string name="chart_min_ebb">"最小下げ潮流"</string>
     <string name="chart_fast_rise">"最速上昇"</string>

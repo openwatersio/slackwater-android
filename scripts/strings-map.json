@@ -264,6 +264,32 @@
       }
     },
     {
+      "name": "widget_max_flood",
+      "key": "Max flood %@ %@",
+      "english": "Max flood %1$s %2$s",
+      "overrides": {
+        "fr-CA": "Flot maximal %1$s %2$s"
+      }
+    },
+    {
+      "name": "widget_max_ebb",
+      "key": "Max ebb %@ %@",
+      "english": "Max ebb %1$s %2$s",
+      "overrides": {
+        "fr-CA": "Jusant maximal %1$s %2$s"
+      }
+    },
+    {
+      "name": "widget_min_flood",
+      "key": "Minimum flood %@ %@",
+      "english": "Minimum flood %1$s %2$s"
+    },
+    {
+      "name": "widget_min_ebb",
+      "key": "Minimum ebb %@ %@",
+      "english": "Minimum ebb %1$s %2$s"
+    },
+    {
       "name": "chart_min_flood",
       "key": "Minimum flood",
       "english": "Minimum flood"

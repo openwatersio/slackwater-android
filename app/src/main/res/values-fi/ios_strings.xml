@@ -43,6 +43,10 @@
     <string name="chart_low">"Alavesi"</string>
     <string name="chart_max_flood">"Voimakkain nousuvirtaus"</string>
     <string name="chart_max_ebb">"Voimakkain laskuvirtaus"</string>
+    <string name="widget_max_flood">"Voimakkain nousuvirtaus %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Voimakkain laskuvirtaus %1$s %2$s"</string>
+    <string name="widget_min_flood">"Heikoin nousuvirtaus %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Heikoin laskuvirtaus %1$s %2$s"</string>
     <string name="chart_min_flood">"Heikoin nousuvirtaus"</string>
     <string name="chart_min_ebb">"Heikoin laskuvirtaus"</string>
     <string name="chart_fast_rise">"Nopein nousu"</string>

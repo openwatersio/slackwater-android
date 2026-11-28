@@ -43,6 +43,10 @@
     <string name="chart_low">"Låg"</string>
     <string name="chart_max_flood">"Max flod"</string>
     <string name="chart_max_ebb">"Max ebb"</string>
+    <string name="widget_max_flood">"Max flod %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Max ebb %1$s %2$s"</string>
+    <string name="widget_min_flood">"Minimal flod %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Minimal ebb %1$s %2$s"</string>
     <string name="chart_min_flood">"Minimal flod"</string>
     <string name="chart_min_ebb">"Minimal ebb"</string>
     <string name="chart_fast_rise">"Snabbast stigning"</string>
