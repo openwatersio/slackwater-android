@@ -46,6 +46,10 @@ class StationCalendarProviderTest {
     private fun entry(offset: Long, length: Long = 300) = StationCalendarEvent(station, "High tide", now.plusSeconds(offset),
         now.plusSeconds(offset + length), "Station-local note", zone, CalendarEventKind.HIGH_TIDE)
 
+    private fun calendarsOwnedBy(station: StationId): Int =
+        resolver.query(Calendars.CONTENT_URI, arrayOf(Calendars._ID), "${Calendars.NAME}=? AND ${Calendars.DELETED}=0",
+            arrayOf("station/${station.value}"), null)!!.use { it.count }
+
     private fun rows(calendar: Long): Map<Long, String> =
         resolver.query(Events.CONTENT_URI, arrayOf(Events._ID, Events.TITLE), "${Events.CALENDAR_ID}=? AND ${Events.DELETED}=0",
             arrayOf(calendar.toString()), null)!!.use { cursor ->
@@ -122,6 +126,28 @@ class StationCalendarProviderTest {
         resolver.update(uri, ContentValues().apply { put(Events.TITLE, "My edited event") }, null, null)
         provider.reconcile(station, id, title, listOf(old), now)
         assertNotEquals(row, rows(id).keys.single())
+    }
+
+    /**
+     * Alerts §5.1: with no events in the forecast the subscription stays on and no calendar is created until an event
+     * exists. A calendar that already exists is still brought up to date.
+     */
+    @Test fun anEmptyForecastCreatesNoCalendarButStillClearsAnExistingOne() {
+        assertNull(provider.reconcileOrWait(station, null, title, emptyList(), now))
+        assertEquals(0, calendarsOwnedBy(station))
+        val id = requireNotNull(provider.reconcileOrWait(station, null, title, listOf(entry(3600)), now)).also(cleanup::add)
+        assertEquals(1, rows(id).size)
+        assertEquals(id, provider.reconcileOrWait(station, id, title, emptyList(), now))
+        assertEquals(0, rows(id).size)
+        // An event already starting when the write happens is not written, so it creates no calendar either.
+        val other = StationId("fixture/${UUID.randomUUID()}")
+        val starting = StationCalendarEvent(other, "High tide", now, now.plusSeconds(300), "", zone, CalendarEventKind.HIGH_TIDE)
+        assertNull(provider.reconcileOrWait(other, null, title, listOf(starting), now))
+        assertEquals(0, calendarsOwnedBy(other))
+        // A stored id for a calendar the user has deleted is not a calendar to bring up to date.
+        resolver.delete(sync(ContentUris.withAppendedId(Calendars.CONTENT_URI, id)), null, null)
+        assertNull(provider.reconcileOrWait(station, id, title, emptyList(), now))
+        assertEquals(0, calendarsOwnedBy(station))
     }
 
     /** A calendar published under an earlier title, such as "Name Currents", is renamed in place, not replaced. */

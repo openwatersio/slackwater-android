@@ -58,10 +58,26 @@ class StationCalendarProvider(context: Context) {
         for (chunk in operations.chunked(100)) resolver.applyBatch(CalendarContract.AUTHORITY, ArrayList(chunk))
     }
 
+    /**
+     * [reconcile], except that with no future event to write and no calendar of its own it creates none, returns null and
+     * changes nothing (alerts §5.1). A calendar the station already has is still brought up to date.
+     */
+    fun reconcileOrWait(stationId: StationId, storedCalendarId: Long?, title: String,
+                        desired: List<StationCalendarEvent>, now: Instant): Long? =
+        write(stationId, storedCalendarId, title, desired, now, createEmpty = false)
+
     fun reconcile(stationId: StationId, storedCalendarId: Long?, title: String,
-                  desired: List<StationCalendarEvent>, now: Instant): Long {
+                  desired: List<StationCalendarEvent>, now: Instant): Long =
+        requireNotNull(write(stationId, storedCalendarId, title, desired, now, createEmpty = true))
+
+    private fun write(stationId: StationId, storedCalendarId: Long?, title: String,
+                      desired: List<StationCalendarEvent>, now: Instant, createEmpty: Boolean): Long? {
         require(desired.all { it.stationId == stationId })
-        val id = ownedCalendar(stationId, storedCalendarId) ?: create(stationId, title)
+        // Only events still ahead at the write are written, so they, not the plan as given, decide whether a missing
+        // calendar is created. One lookup, so a calendar removed meanwhile cannot be recreated empty.
+        val wanted = desired.filter { it.start > now }.distinctBy { Triple(it.kind, it.start, it.end) }
+        val id = ownedCalendar(stationId, storedCalendarId)
+            ?: if (createEmpty || wanted.isNotEmpty()) create(stationId, title) else return null
         resolver.update(sync(Calendars.CONTENT_URI), ContentValues().apply {
             put(Calendars.CALENDAR_DISPLAY_NAME, title)
         }, "$calendarOwner AND ${Calendars._ID}=? AND ${Calendars.CALENDAR_DISPLAY_NAME} != ?", owner(stationId) + arrayOf(id.toString(), title))
@@ -76,7 +92,6 @@ class StationCalendarProvider(context: Context) {
             }.toMutableList()
         }
         val changes = mutableListOf<ContentProviderOperation>()
-        val wanted = desired.filter { it.start > now }.distinctBy { Triple(it.kind, it.start, it.end) }
         for (entry in wanted) {
             val start = entry.start.toEpochMilli()
             val end = entry.end.toEpochMilli()
