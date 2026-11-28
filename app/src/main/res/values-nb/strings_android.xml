@@ -48,14 +48,6 @@
     <string name="station_calendar_active">"Abonnert"</string>
     <string name="station_calendar_failed">"Kalenderen kunne ikke oppdateres. Kontroller tilgang og prøv igjen."</string>
     <string name="station_calendar_pending_remove">"Venter på fjerning"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d minutt"</item>
-        <item quantity="other">"%1$d minutter"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d time"</item>
-        <item quantity="other">"%1$d timer"</item>
-    </plurals>
     <string name="detail_related_currents">"Strøm ved %1$s"</string>
     <string name="detail_namesakes">"Andre steder (%1$d)"</string>
     <string name="detail_position">"Posisjon"</string>

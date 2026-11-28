@@ -96,11 +96,18 @@ internal fun warningInk(rate: Double, sky: SkyFrame?): Int {
     return paper
 }
 
+/**
+ * Draws the strip and its sky [width] wide, centred on the selected time. [paintLeft] and [paintRight] are how far the
+ * fills, curve and zero line extend, which can run past the strip under a side safe area; the centre line, labels,
+ * sun, moon and stars stay within [width], as the iOS strip stretches under a side safe area rather than widening.
+ */
 internal class ChartDrawing(
     private val c: Canvas,
     private val width: Float,
     private val selected: Instant,
-    private val now: Instant
+    private val now: Instant,
+    private val paintLeft: Float = 0f,
+    private val paintRight: Float = width,
 ) {
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND; textAlign = Paint.Align.CENTER
@@ -138,13 +145,13 @@ internal class ChartDrawing(
     fun sky(sky: SkyFrame?, horizon: Float, twinkle: Double, leadWidth: Float, leadHeight: Float, bodies: Boolean = true,
             rise: Float = 0f, floor: Float = horizon + 240) {
         pen.color = navy
-        c.drawRect(0f, 0f, width, floor, pen)
+        c.drawRect(paintLeft, 0f, paintRight, floor, pen)
         if (sky == null) return
         val (top, bottom) = skyColors(sky)
         val alt = sky.sun.altitude + (-9 - sky.sun.altitude) * sky.obscuration.pow(4)
         pen.color = paper
         pen.shader = LinearGradient(0f, -rise, 0f, horizon, top, bottom, Shader.TileMode.CLAMP)
-        c.drawRect(0f, -rise, width, floor, pen); pen.shader = null
+        c.drawRect(paintLeft, -rise, paintRight, floor, pen); pen.shader = null
         if (!bodies) return
         val bodyLayer = c.saveLayer(0f, -rise, width, horizon + 30, null)
         fun cx(body: SkyBody, r: Float): Float {
@@ -204,15 +211,9 @@ internal class ChartDrawing(
             )
             disc(mx, my, glow, paper); pen.shader = null
             disc(mx, my, 10f, opacity(navy, 0.85 * glare))
-            val tilt = Math.toRadians(sky.limbDegrees)
-            val angle = when {
-                sky.sun.facesSouth != sky.moon.facesSouth && sky.sun.altitude > 0 ->
-                    atan2(sin(tilt), abs(cos(tilt)) * ((sx - mx) / 40).coerceIn(-1f, 1f))
-
-                sky.moon.facesSouth -> PI - tilt
-                else -> tilt
-            }
-            c.save(); c.rotate(Math.toDegrees(angle).toFloat(), mx, my)
+            // The limb as seen from the place and time, the same angle as the Moon tile, whichever way the
+            // sun's and moon's chart frames face (scrubber §14).
+            c.save(); c.rotate(sky.limbDegrees.toFloat(), mx, my)
             // One filled shape, bright limb to terminator. Separate strokes leave stripes and a ragged limb.
             val terminator = 10f * (1 - 2 * sky.phase.toFloat())
             val lit = Path().apply {
@@ -275,7 +276,8 @@ internal class ChartDrawing(
         val extra = if (reach) 20f else 0f
         val floor = 413f + extra
         val data = scene.points
-        val radius = (width * 100 + 3800).toLong()
+        // Seconds from the centre to the farther painted edge, at 200 seconds a unit, and an hour's margin.
+        val radius = (maxOf(width / 2 - paintLeft, paintRight - width / 2) * 200 + 3800).toLong()
         val start = selected.minusSeconds(radius);
         val end = selected.plusSeconds(radius)
         val insertion = data.binarySearchBy(start) { it.at }
@@ -291,20 +293,20 @@ internal class ChartDrawing(
             previous = p
             if (p.at > end) break
         }
-        val layer = c.saveLayer(0f, 155f, width, floor, null)
+        val layer = c.saveLayer(paintLeft, 155f, paintRight, floor, null)
         if (scene.derived && data.isNotEmpty()) {
-            if (x(data.first().at) > 0) line(
-                0f,
+            if (x(data.first().at) > paintLeft) line(
+                paintLeft,
                 scale.y(0.0),
                 x(data.first().at),
                 scale.y(0.0),
                 blue,
                 2.5f
             )
-            if (x(data.last().at) < width) line(
+            if (x(data.last().at) < paintRight) line(
                 x(data.last().at),
                 scale.y(0.0),
-                width,
+                paintRight,
                 scale.y(0.0),
                 blue,
                 2.5f
@@ -317,7 +319,7 @@ internal class ChartDrawing(
             ); path.lineTo(x(segments.first().first.at), floor); path.close()
             if (scene.tide && abs(scale.centre) <= scale.half) {
                 val datum = scale.y(0.0)
-                c.save(); c.clipRect(0f, datum, width, 320f); c.clipOutPath(path)
+                c.save(); c.clipRect(paintLeft, datum, paintRight, 320f); c.clipOutPath(path)
                 pen.color = paper
                 pen.shader = LinearGradient(
                     0f,
@@ -337,7 +339,7 @@ internal class ChartDrawing(
                 )
                 pen.shader = null; c.restore()
             }
-            c.save(); c.clipPath(path); pen.color = navy; c.drawRect(0f, 155f, width, floor, pen)
+            c.save(); c.clipPath(path); pen.color = navy; c.drawRect(paintLeft, 155f, paintRight, floor, pen)
             val bottom = if (scene.tide) 320f else scale.y(0.0)
             pen.color = paper; pen.shader = LinearGradient(
                 0f,
@@ -348,8 +350,8 @@ internal class ChartDrawing(
                 Color.TRANSPARENT,
                 Shader.TileMode.CLAMP
             )
-            if (!scene.tide) c.drawRect(0f, 170f, width, bottom, pen); pen.shader = null
-            for ((a, b) in scene.sun.zipWithNext()) if (a.stop != b.stop && x(b.at) >= -14 && x(a.at) <= width + 14) {
+            if (!scene.tide) c.drawRect(paintLeft, 170f, paintRight, bottom, pen); pen.shader = null
+            for ((a, b) in scene.sun.zipWithNext()) if (a.stop != b.stop && x(b.at) >= paintLeft - 14 && x(a.at) <= paintRight + 14) {
                 val color =
                     if (a.stop == ChartStop.Sunrise) opacity(0xffa8cae0.toInt(), 0.22) else opacity(
                         0xff00101f.toInt(),
@@ -383,7 +385,7 @@ internal class ChartDrawing(
         }
         if (!scene.derived && abs(scale.centre) <= scale.half) {
             pen.pathEffect = DashPathEffect(floatArrayOf(1f, 3f), 0f)
-            line(0f, scale.y(0.0), width, scale.y(0.0), opacity(paper, 0.35))
+            line(paintLeft, scale.y(0.0), paintRight, scale.y(0.0), opacity(paper, 0.35))
             pen.pathEffect = null
         }
         val slacks =

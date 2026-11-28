@@ -46,14 +46,6 @@
   "station_calendar_active": "구독 중",
   "station_calendar_failed": "캘린더를 업데이트하지 못했습니다. 접근 권한을 확인하고 다시 시도하세요.",
   "station_calendar_pending_remove": "삭제 대기 중",
-  "chart_minutes": {
-    "one": "%d분",
-    "other": "%d분"
-  },
-  "chart_hours": {
-    "one": "%d시간",
-    "other": "%d시간"
-  },
   "detail_related_currents": "%1$s의 조류",
   "detail_namesakes": "다른 위치(%1$d)",
   "detail_position": "위치",

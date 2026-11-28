@@ -46,14 +46,6 @@
   "station_calendar_active": "Abonnert",
   "station_calendar_failed": "Kalenderen kunne ikke oppdateres. Kontroller tilgang og prøv igjen.",
   "station_calendar_pending_remove": "Venter på fjerning",
-  "chart_minutes": {
-    "one": "%d minutt",
-    "other": "%d minutter"
-  },
-  "chart_hours": {
-    "one": "%d time",
-    "other": "%d timer"
-  },
   "detail_related_currents": "Strøm ved %1$s",
   "detail_namesakes": "Andre steder (%1$d)",
   "detail_position": "Posisjon",

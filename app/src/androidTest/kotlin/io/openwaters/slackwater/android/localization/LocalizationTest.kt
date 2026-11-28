@@ -76,7 +76,6 @@ class LocalizationTest(private val tag: String, private val favorites: String) {
         assertTrue(printed, printed.contains("12:34"))
         assertFalse(printed, printed.contains("%"))
         for (count in listOf(0, 1, 2, 3, 7, 12, 100, 1000000)) {
-            assertFalse(resources.getQuantityString(R.plurals.chart_hours, count, count).contains("%"))
             assertFalse(resources.getQuantityString(R.plurals.station_calendar_remove_count, count, count).contains("%"))
         }
         assertEquals(8, resources.getStringArray(R.array.panel_phases).size)

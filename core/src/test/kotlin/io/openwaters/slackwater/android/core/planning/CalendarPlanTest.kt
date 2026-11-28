@@ -98,6 +98,9 @@ class CalendarPlanTest {
         assertEquals(listOf(CalendarEventKind.SLACK, CalendarEventKind.LUNAR_ECLIPSE), rows.map { it.kind })
         assertTrue(rows.all { it.end == it.start })
         assertEquals("Friday Harbor Currents", stationCalendarTitle(station.copy(kind = StationKind.DerivedGate)))
+        assertEquals("Friday Harbor Currents · Slackwater", stationCalendarTitle(station.copy(kind = StationKind.Current)))
+        assertEquals("Friday Harbor Currents · Slackwater", stationCalendarTitle(station.copy(kind = StationKind.CanadianCurrent)))
+        assertEquals("Friday Harbor Tides", stationCalendarTitle(station.copy(kind = StationKind.CanadianTide)))
         assertEquals("Friday Harbor Tides", stationCalendarTitle(station))
     }
 

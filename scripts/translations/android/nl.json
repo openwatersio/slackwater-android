@@ -46,14 +46,6 @@
   "station_calendar_active": "Geabonneerd",
   "station_calendar_failed": "De agenda kon niet worden bijgewerkt. Controleer de toegang en probeer het opnieuw.",
   "station_calendar_pending_remove": "Verwijdering in wachtrij",
-  "chart_minutes": {
-    "one": "%d minuut",
-    "other": "%d minuten"
-  },
-  "chart_hours": {
-    "one": "%d uur",
-    "other": "%d uur"
-  },
   "detail_related_currents": "Stroming bij %1$s",
   "detail_namesakes": "Andere locaties (%1$d)",
   "detail_position": "Positie",
