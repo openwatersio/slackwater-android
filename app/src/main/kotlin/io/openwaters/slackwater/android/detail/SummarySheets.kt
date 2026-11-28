@@ -248,11 +248,6 @@ internal fun DetailSummary(
                     } else stringResource(if (tide) R.string.panel_swing_rank else R.string.panel_max_rank, higher, comparison.size)
                     Text(rankingText,
                         if (bigger == null) Modifier else Modifier.clickable { jump(bigger.time) })
-                    if (series is PredictionSeries.Current) {
-                        val threshold = preferences.effectiveThresholdKn(station.id)
-                        val slack = remember(series, mark, threshold) { summarySlack(series, mark.time, threshold) }
-                        if (slack != null) Text(stringResource(R.string.panel_slack_compared, slack.first, slack.second))
-                    }
                     stationFacts?.second?.let { bounds ->
                         Text(stringResource(R.string.panel_ends), style = MaterialTheme.typography.titleLarge)
                         val levels = buildList {
@@ -402,15 +397,4 @@ private fun PeakBars(dates: List<LocalDate>, peaks: Map<LocalDate, WaterMark>, s
             }
         }
     }
-}
-
-private fun summarySlack(series: PredictionSeries.Current, maximum: Instant, threshold: Double): Pair<Int, Int>? {
-    val runs = series.windows(threshold, Duration.ofMinutes(10)).filter { it.duration != null }
-    if (runs.size < 3) return null
-    val durations = runs.map { requireNotNull(it.duration).toMillis() / 60000.0 }.sorted()
-    val median = durations[durations.size / 2]
-    val near = runs.minBy { window -> window.slacks.minOf { Duration.between(maximum, it).abs() } }
-    val minutes = requireNotNull(near.duration).toMillis() / 60000.0
-    if (abs(minutes - median) <= median * .1 || minutes.roundToInt() == median.roundToInt()) return null
-    return minutes.roundToInt() to median.roundToInt()
 }

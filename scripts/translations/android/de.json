@@ -138,7 +138,6 @@
   "panel_lat": "Niedrigster astronomischer Wasserstand · %1$s",
   "panel_turn": "Ausgewählter Wendepunkt · %1$s",
   "panel_ratio": "Jährliche Änderung · %1$.1f× die tägliche Tide",
-  "panel_slack_compared": "Um dieses Maximum dauert das Stillwasser %1$d Minuten, verglichen mit den hier üblichen etwa %2$d Minuten.",
   "panel_swing_explain": "Der Unterschied zwischen Hoch- und Niedrigwasser dieses Tidenhubs, %1$s.",
   "panel_springs_follow": "Springtiden folgen auf Neu- und Vollmond.",
   "panel_orbit_scale": "Die Form der Umlaufbahn ist übertrieben dargestellt, um die Entfernungsänderung zu zeigen.",

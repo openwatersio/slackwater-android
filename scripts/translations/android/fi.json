@@ -138,7 +138,6 @@
   "panel_lat": "Matalin tähtitieteellinen vuorovesi · %1$s",
   "panel_turn": "Valittu käänne · %1$s",
   "panel_ratio": "Vuotuinen vaihtelu · %1$.1f× päivittäinen vuorovesi",
-  "panel_slack_compared": "Virran tyyni vaihe kestää tämän maksimin ympärillä %1$d minuuttia, kun se täällä yleensä kestää noin %2$d minuuttia.",
   "panel_swing_explain": "Tämän vuorovesivaihtelun ylä- ja alaveden ero, %1$s.",
   "panel_springs_follow": "Suuri vuorovesivaihtelu seuraa uutta- ja täysikuuta.",
   "panel_orbit_scale": "Kiertoradan muotoa on liioiteltu etäisyyden muutoksen havainnollistamiseksi.",

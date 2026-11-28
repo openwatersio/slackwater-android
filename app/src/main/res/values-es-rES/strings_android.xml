@@ -144,7 +144,6 @@
     <string name="panel_lat">"Mínima marea astronómica · %1$s"</string>
     <string name="panel_turn">"Cambio de marea seleccionado · %1$s"</string>
     <string name="panel_ratio">"Cambio anual · %1$.1f× la marea diaria"</string>
-    <string name="panel_slack_compared">"La estoa dura %1$d minutos en torno a este máximo, frente a los %2$d minutos habituales aquí."</string>
     <string name="panel_swing_explain">"La diferencia entre la pleamar y la bajamar de esta oscilación, %1$s."</string>
     <string name="panel_springs_follow">"Las mareas vivas siguen a la luna nueva y la luna llena."</string>
     <string name="panel_orbit_scale">"Se exagera la forma de la órbita para mostrar el cambio de distancia."</string>

@@ -138,7 +138,6 @@
   "panel_lat": "최저천문조위 · %1$s",
   "panel_turn": "선택한 전환점 · %1$s",
   "panel_ratio": "연간 변화 · 일일 조석의 %1$.1f배",
-  "panel_slack_compared": "이 최강류 전후의 정조 시간대는 %1$d분으로, 이곳의 평상시 약 %2$d분과 비교됩니다.",
   "panel_swing_explain": "이번 조석의 만조와 간조 차이, %1$s입니다.",
   "panel_springs_follow": "사리는 삭과 보름달 뒤에 옵니다.",
   "panel_orbit_scale": "거리 변화를 보여주기 위해 궤도 모양을 과장했습니다.",

@@ -70,6 +70,38 @@ class SummaryConformanceTest {
         compose.onNodeWithText("Next max").performClick()
         compose.onNodeWithText("Is this beyond normal?").assertExists()
     }
+    @Test fun nextMaxOpensWhenALullWindowHoldsNoSlack() {
+        // Four slacks and a 0.3 kn same-direction lull at hour 15: five measured comfort windows,
+        // one of them holding no slack. Detail §6.5 gives slack no duration, so the sheet compares
+        // no windows; a comparison that assumed every window holds a slack crashed here.
+        val start = now.minus(Duration.ofHours(13))
+        val turns = listOf(0 to 2.0, 3 to 0.0, 6 to -2.0, 9 to 0.0, 12 to 2.0, 15 to 0.3, 18 to 2.0,
+            21 to 0.0, 24 to -2.0, 27 to 0.0, 30 to 2.0)
+        val points = (0..180).map { step ->
+            val hours = step / 6.0
+            val (a, b) = turns.zipWithNext().first { (_, next) -> hours <= next.first }
+            val fraction = (hours - a.first) / (b.first - a.first)
+            CurrentPoint(start.plusSeconds(step * 600L), a.second + (b.second - a.second) * fraction)
+        }
+        val events = turns.drop(1).dropLast(1).map { (hour, speed) ->
+            val kind = when {
+                speed == 0.0 -> CurrentEventKind.SLACK
+                hour == 15 -> CurrentEventKind.MIN_FLOOD
+                speed > 0 -> CurrentEventKind.MAX_FLOOD
+                else -> CurrentEventKind.MAX_EBB
+            }
+            CurrentEvent(start.plus(Duration.ofHours(hour.toLong())), speed, kind)
+        }
+        val series = PredictionSeries.Current(points, events, 90.0, 270.0)
+        assertTrue(series.windows(prefs.effectiveThresholdKn(StationId("fixture")), Duration.ofMinutes(10))
+            .any { it.duration != null && it.slacks.isEmpty() })
+        mount(series, StationKind.CanadianCurrent, TimelineMode.CONTINUOUS)
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Next max") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Next max").performClick()
+        compose.onNodeWithText("Is this beyond normal?").assertExists()
+        compose.onNodeWithText("Slack lasts", substring = true).assertDoesNotExist()
+    }
+
     @Test fun ordinaryRangeOpensAndNextBiggerSwingMovesTheSelectionExactly() {
         val times = List(15) { now.plusSeconds((it - 7L) * 21600 - 60) }
         val events = times.mapIndexed { index, time ->

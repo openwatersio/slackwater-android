@@ -142,7 +142,6 @@
   "panel_lat": "Maré astronómica mínima · %1$s",
   "panel_turn": "Viragem de maré selecionada · %1$s",
   "panel_ratio": "Variação anual · %1$.1f× a maré diária",
-  "panel_slack_compared": "O estofo dura %1$d minutos em torno deste máximo, em comparação com cerca de %2$d minutos habitualmente neste local.",
   "panel_swing_explain": "A diferença entre a preia-mar e a baixa-mar desta oscilação, %1$s.",
   "panel_springs_follow": "As marés vivas seguem a lua nova e a lua cheia.",
   "panel_orbit_scale": "A forma da órbita está exagerada para mostrar a variação da distância.",

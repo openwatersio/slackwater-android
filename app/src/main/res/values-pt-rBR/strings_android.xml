@@ -144,7 +144,6 @@
     <string name="panel_lat">"Maré astronômica mínima · %1$s"</string>
     <string name="panel_turn">"Virada de maré selecionada · %1$s"</string>
     <string name="panel_ratio">"Variação anual · %1$.1f× a maré diária"</string>
-    <string name="panel_slack_compared">"O estofo dura %1$d minutos em torno deste máximo, em comparação com cerca de %2$d minutos normalmente neste local."</string>
     <string name="panel_swing_explain">"A diferença entre a preamar e a baixa-mar desta oscilação, %1$s."</string>
     <string name="panel_springs_follow">"As marés de sizígia seguem a lua nova e a lua cheia."</string>
     <string name="panel_orbit_scale">"A forma da órbita está exagerada para mostrar a variação da distância."</string>

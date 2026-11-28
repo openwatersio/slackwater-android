@@ -142,7 +142,6 @@
   "panel_lat": "Mínima marea astronómica · %1$s",
   "panel_turn": "Cambio de marea seleccionado · %1$s",
   "panel_ratio": "Cambio anual · %1$.1f× la marea diaria",
-  "panel_slack_compared": "La estoa dura %1$d minutos en torno a este máximo, frente a los %2$d minutos habituales aquí.",
   "panel_swing_explain": "La diferencia entre la pleamar y la bajamar de esta oscilación, %1$s.",
   "panel_springs_follow": "Las mareas vivas siguen a la luna nueva y la luna llena.",
   "panel_orbit_scale": "Se exagera la forma de la órbita para mostrar el cambio de distancia.",

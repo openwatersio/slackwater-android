@@ -140,7 +140,6 @@
     <string name="panel_lat">"Lägsta astronomiska tidvatten · %1$s"</string>
     <string name="panel_turn">"Vald vändpunkt · %1$s"</string>
     <string name="panel_ratio">"Årlig förändring · %1$.1f× det dagliga tidvattnet"</string>
-    <string name="panel_slack_compared">"Strömstilla varar %1$d minuter kring detta maximum, jämfört med ungefär %2$d minuter här i vanliga fall."</string>
     <string name="panel_swing_explain">"Skillnaden mellan hög- och lågvatten i denna tidvattensvängning, %1$s."</string>
     <string name="panel_springs_follow">"Springflod följer ny- och fullmåne."</string>
     <string name="panel_orbit_scale">"Omloppsbanans form är överdriven för att visa förändringen i avstånd."</string>

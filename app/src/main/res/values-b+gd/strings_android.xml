@@ -148,7 +148,6 @@
     <string name="panel_lat">"An tràigh reul-eòlach as ìsle · %1$s"</string>
     <string name="panel_turn">"Tionndadh taghte · %1$s"</string>
     <string name="panel_ratio">"Atharrachadh bliadhnail · %1$.1f× an làn is tràigh làitheil"</string>
-    <string name="panel_slack_compared">"Mairidh an t-uisge marbh %1$d mionaid timcheall air an astar as àirde seo, an coimeas ri mu %2$d mionaid an seo mar as àbhaist."</string>
     <string name="panel_swing_explain">"An diofar eadar làn is tràigh an raoin seo, %1$s."</string>
     <string name="panel_springs_follow">"Thig reothartan an dèidh na gealaich ùire agus na gealaich làine."</string>
     <string name="panel_orbit_scale">"Tha cumadh na reul-cuairte air a mheudachadh gus an t-atharrachadh astair a shealltainn."</string>

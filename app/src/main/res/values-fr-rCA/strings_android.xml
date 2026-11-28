@@ -144,7 +144,6 @@
     <string name="panel_lat">"Plus basse marée astronomique · %1$s"</string>
     <string name="panel_turn">"Étale sélectionnée · %1$s"</string>
     <string name="panel_ratio">"Variation annuelle · %1$.1f× la marée quotidienne"</string>
-    <string name="panel_slack_compared">"L’étale dure %1$d minutes près de ce maximum, contre environ %2$d minutes habituellement."</string>
     <string name="panel_swing_explain">"La différence entre la pleine et la basse mer, %1$s."</string>
     <string name="panel_springs_follow">"Les vives-eaux suivent la nouvelle et la pleine lune."</string>
     <string name="panel_orbit_scale">"La forme de l’orbite est exagérée pour illustrer la variation de distance."</string>
