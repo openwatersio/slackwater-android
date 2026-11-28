@@ -20,11 +20,20 @@ data class StationCalendarEvent(
     val windowEnd: Instant? = null,
 )
 
+/**
+ * Alerts §5.1: "Name Tides"; "Name Currents · Slackwater" for a calendar of current windows; plain "Name Currents" for a
+ * derived gate, whose calendar has slack times but no windows. Calendars are found by their stored name, not their title,
+ * so a calendar published under the plain title is renamed in place.
+ */
 fun stationCalendarTitle(station: StationIdentity): String? = when (station.series) {
     StationSeries.Tide -> "${station.name} Tides"
-    StationSeries.Current -> "${station.name} Currents"
+    StationSeries.Current -> "${station.name} Currents" + station.calendarSuffix()
     null -> null
 }
+
+/** " · Slackwater" for a calendar of current windows; nothing for a derived gate's or a tide's. */
+fun StationIdentity.calendarSuffix(): String =
+    if (series == StationSeries.Current && kind != StationKind.DerivedGate) " · Slackwater" else ""
 
 /** Null means the current source cannot supply a complete plan; preserve existing entries until it recovers. */
 suspend fun stationCalendarEvents(
