@@ -49,7 +49,7 @@ class PrintableTableTest {
         assertEquals(743L, Duration.between(march.start, march.end).toHours())
     }
 
-    @Test fun lullsAreLeftOutOfTheMaximumFlowRows() {
+    @Test fun lullsAreListedAsMinimaWithTheirSpeedAndSet() {
         val current = station.copy(kind = StationKind.Current, id = StationId("noaa/PCT1"))
         val span = printRange(PrintSpan.WEEK, anchor, ZoneId.of("America/Los_Angeles"))
         val noon = Instant.parse("2025-11-06T20:00:00Z")
@@ -58,8 +58,12 @@ class PrintableTableTest {
         val table = make(current, PrintSpan.WEEK) {
             ready(span, PredictionSeries.Current(emptyList(), events, 90.0, 270.0), StationCapabilities.HARMONIC_CURRENT)
         }
-        assertEquals(listOf(noon to PrintEventKind.MAX_FLOOD, noon.plusSeconds(7200) to PrintEventKind.MAX_FLOOD),
-            table.days.flatMap { it.entries }.filter { it.kind != PrintEventKind.SOLAR_ECLIPSE && it.kind != PrintEventKind.LUNAR_ECLIPSE }.map { it.time to it.kind })
+        val entries = table.days.flatMap { it.entries }.filter { it.kind != PrintEventKind.SOLAR_ECLIPSE && it.kind != PrintEventKind.LUNAR_ECLIPSE }
+        assertEquals(listOf(noon to PrintEventKind.MAX_FLOOD, noon.plusSeconds(3600) to PrintEventKind.MIN_FLOOD,
+            noon.plusSeconds(7200) to PrintEventKind.MAX_FLOOD, noon.plusSeconds(10800) to PrintEventKind.MIN_EBB), entries.map { it.time to it.kind })
+        // A minimum keeps its speed, unsigned, and the set of the direction it keeps running in.
+        assertEquals(listOf(0.6 to 90.0, 0.4 to 270.0), entries.filter { it.kind == PrintEventKind.MIN_FLOOD || it.kind == PrintEventKind.MIN_EBB }
+            .map { it.speedKnots to it.setDegrees })
     }
 
     @Test fun partialMonthOnlineBlocksPreserveGapsLocalValuesSetsAndBareSlacks() {

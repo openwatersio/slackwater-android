@@ -152,9 +152,9 @@ private class TableLayout(
                 add(cells(body) { i, x, w ->
                     if (i == 0) {
                         val labels = prose(fmt.date(day), body, x, w).toMutableList()
-                        day.entries.filter { it.kind !in fmt.groups }.forEach {
+                        fmt.monthNotes(day).forEach {
                             labels += prose(fmt.name(it.kind), body, x, w)
-                            labels += tokens(listOf(Token(fmt.time(it.time), it.night)), body, x, w)
+                            labels += tokens(listOf(Token(fmt.monthNote(it), it.night)), body, x, w)
                         }
                         labels
                     } else tokens(day.entries.filter { it.kind == fmt.groups[i - 1] }

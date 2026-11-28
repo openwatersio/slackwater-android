@@ -43,6 +43,8 @@
     <string name="chart_low">"Lag trá"</string>
     <string name="chart_max_flood">"Buaic tuile"</string>
     <string name="chart_max_ebb">"Buaic aife"</string>
+    <string name="chart_min_flood">"Íosmhéid tuile"</string>
+    <string name="chart_min_ebb">"Íosmhéid aife"</string>
     <string name="chart_fast_rise">"Líonadh is tapúla"</string>
     <string name="chart_fast_fall">"Trá is tapúla"</string>
     <string name="chart_window">"Tréimhse fáfaill"</string>

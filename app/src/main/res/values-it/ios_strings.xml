@@ -43,6 +43,8 @@
     <string name="chart_low">"Bassa"</string>
     <string name="chart_max_flood">"Flusso max"</string>
     <string name="chart_max_ebb">"Riflusso max"</string>
+    <string name="chart_min_flood">"Flusso minimo"</string>
+    <string name="chart_min_ebb">"Riflusso minimo"</string>
     <string name="chart_fast_rise">"Salita più rapida"</string>
     <string name="chart_fast_fall">"Discesa più rapida"</string>
     <string name="chart_window">"Finestra di stanca"</string>

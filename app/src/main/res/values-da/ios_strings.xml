@@ -43,6 +43,8 @@
     <string name="chart_low">"Lav"</string>
     <string name="chart_max_flood">"Maks. flod"</string>
     <string name="chart_max_ebb">"Maks. ebbe"</string>
+    <string name="chart_min_flood">"Minimum flod"</string>
+    <string name="chart_min_ebb">"Minimum ebbe"</string>
     <string name="chart_fast_rise">"Hurtigst stigning"</string>
     <string name="chart_fast_fall">"Hurtigst fald"</string>
     <string name="chart_window">"Strømstille periode"</string>

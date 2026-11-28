@@ -43,6 +43,8 @@
     <string name="chart_low">"Niedrigwasser"</string>
     <string name="chart_max_flood">"Max. Flutstrom"</string>
     <string name="chart_max_ebb">"Max. Ebbstrom"</string>
+    <string name="chart_min_flood">"Minimaler Flutstrom"</string>
+    <string name="chart_min_ebb">"Minimaler Ebbstrom"</string>
     <string name="chart_fast_rise">"Schnellster Anstieg"</string>
     <string name="chart_fast_fall">"Schnellster Abfall"</string>
     <string name="chart_window">"Stauwasserfenster"</string>

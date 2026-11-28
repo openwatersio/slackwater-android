@@ -43,6 +43,8 @@
     <string name="chart_low">"Basse mer"</string>
     <string name="chart_max_flood">"Flot maximal"</string>
     <string name="chart_max_ebb">"Jusant maximal"</string>
+    <string name="chart_min_flood">"Flot minimal"</string>
+    <string name="chart_min_ebb">"Jusant minimal"</string>
     <string name="chart_fast_rise">"Montée la plus rapide"</string>
     <string name="chart_fast_fall">"Descente la plus rapide"</string>
     <string name="chart_window">"Fenêtre d’étale"</string>

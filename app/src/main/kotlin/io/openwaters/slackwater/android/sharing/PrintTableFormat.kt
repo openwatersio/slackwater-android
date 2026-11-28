@@ -54,6 +54,8 @@ class PrintTableFormat(
         PrintEventKind.SLACK -> R.string.pdf_slack
         PrintEventKind.MAX_FLOOD -> R.string.pdf_flood
         PrintEventKind.MAX_EBB -> R.string.pdf_ebb
+        PrintEventKind.MIN_FLOOD -> R.string.chart_min_flood
+        PrintEventKind.MIN_EBB -> R.string.chart_min_ebb
         PrintEventKind.SOLAR_ECLIPSE -> R.string.pdf_solar
         PrintEventKind.LUNAR_ECLIPSE -> R.string.pdf_lunar
     })
@@ -83,6 +85,13 @@ class PrintTableFormat(
         val bearing = if (showSet) entry.setDegrees?.let(::set) else null
         return listOfNotNull(time(entry.time), value(entry), bearing).joinToString(" ")
     }
+    /** A month row's note for an entry outside the columns: an eclipse's time, or a same-direction minimum's time and speed. */
+    internal fun monthNote(entry: PrintEntry) = listOfNotNull(time(entry.time), scheduleValue(entry)).joinToString(" ")
+
+    /** A month row's entries outside the columns: eclipses first, then minima, as on iOS, each group in time order. */
+    internal fun monthNotes(day: PrintDay) = day.entries.filter { it.kind !in groups }
+        .sortedBy { it.kind != PrintEventKind.SOLAR_ECLIPSE && it.kind != PrintEventKind.LUNAR_ECLIPSE }
+
     fun weekCells(entry: PrintEntry): List<String> {
         val label = entry.peak?.let { strings.getString(R.string.pdf_peak, name(entry.kind), time(it)) } ?: name(entry.kind)
         return buildList {

@@ -212,8 +212,8 @@ private fun ScheduleEventRow(entry: PrintEntry, format: PrintTableFormat, active
     val (glyph, fill) = when (entry.kind) {
         PrintEventKind.HIGH -> "↑" to Color(0xFF2DD4BF)
         PrintEventKind.LOW -> "↓" to Color(0xFFFBBF24)
-        PrintEventKind.MAX_FLOOD -> (if (entry.setDegrees == null) "•" else "↑") to Color(0xFF4A9FD8)
-        PrintEventKind.MAX_EBB -> (if (entry.setDegrees == null) "•" else "↑") to Color(0xFFE8A33D)
+        PrintEventKind.MAX_FLOOD, PrintEventKind.MIN_FLOOD -> (if (entry.setDegrees == null) "•" else "↑") to Color(0xFF4A9FD8)
+        PrintEventKind.MAX_EBB, PrintEventKind.MIN_EBB -> (if (entry.setDegrees == null) "•" else "↑") to Color(0xFFE8A33D)
         PrintEventKind.SLACK -> "≈" to Color(0xFFB6C6CE)
         PrintEventKind.SOLAR_ECLIPSE -> "☀" to Color(0xFF6B2A18)
         PrintEventKind.LUNAR_ECLIPSE -> "☾" to Color(0xFF635079)

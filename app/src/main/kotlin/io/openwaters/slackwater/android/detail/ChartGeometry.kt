@@ -472,7 +472,7 @@ internal class ChartDrawing(
                     ChartStop.High -> teal; ChartStop.Low -> amber; ChartStop.Open, ChartStop.Slack -> go; else -> paper
                 }, alpha
             )
-            val peak = mark.stop == ChartStop.Flood || mark.stop == ChartStop.Ebb
+            val peak = mark.stop.turning
             val turn = mark.stop == ChartStop.High || mark.stop == ChartStop.Low
             if (turn || scene.derived && mark.stop == ChartStop.Slack) {
                 halo(px, y, 5f); disc(px, y, 2.5f, ink)
@@ -485,7 +485,7 @@ internal class ChartDrawing(
                     value,
                     feet,
                     locale
-                ) else formatSpeedValue(abs(value), speed, locale)
+                ) else formatSpeedValue(mark.printedSpeed(value), speed, locale)
                 if (measured(
                         reading,
                         px,
@@ -501,7 +501,7 @@ internal class ChartDrawing(
                         line(px - 3f, cap, px + 3f, cap, ink)
                     } else (scene.series as? io.openwaters.slackwater.android.core.prediction.PredictionSeries.Current)?.let {
                         val bearing =
-                            if (mark.stop == ChartStop.Flood) it.floodBearing else it.ebbBearing
+                            if (mark.stop.flood) it.floodBearing else it.ebbBearing
                         if (bearing != null) {
                             c.save(); c.rotate(bearing.toFloat(), px, y + side * 15); label(
                                 "↑",

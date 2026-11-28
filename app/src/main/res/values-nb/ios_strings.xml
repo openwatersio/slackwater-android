@@ -43,6 +43,8 @@
     <string name="chart_low">"Lavvann"</string>
     <string name="chart_max_flood">"Maks. inngående"</string>
     <string name="chart_max_ebb">"Maks. utgående"</string>
+    <string name="chart_min_flood">"Minimum inngående"</string>
+    <string name="chart_min_ebb">"Minimum utgående"</string>
     <string name="chart_fast_rise">"Raskest stigning"</string>
     <string name="chart_fast_fall">"Raskest synking"</string>
     <string name="chart_window">"Strømstillevindu"</string>

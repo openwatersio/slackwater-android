@@ -16,7 +16,7 @@ class ChartSceneTest {
     private fun t(minute: Long) = origin.plusSeconds(minute * 60)
 
     @Test
-    fun lullsAreNotLabelledAsMaximumFlow() {
+    fun lullsAreNamedAsMinimaAndAreStopsOfTheirOwn() {
         val series = PredictionSeries.Current(
             (0..24).map { CurrentPoint(t(it * 10L), 1.5 + 0.8 * cos(PI * it / 6.0)) },
             listOf(CurrentEvent(t(0), 2.3, CurrentEventKind.MAX_FLOOD), CurrentEvent(t(60), 0.7, CurrentEventKind.MIN_FLOOD),
@@ -24,9 +24,31 @@ class ChartSceneTest {
             90.0, 270.0
         )
         val scene = ChartScene(series, emptyList(), 0.0, false)
-        assertEquals(listOf(t(0) to ChartStop.Flood, t(120) to ChartStop.Flood), scene.water.map { it.at to it.stop })
-        assertEquals("Flooding", scene.lead(t(60), false, SpeedUnitKind.KNOTS, false, Locale.US).state)
-        assertEquals("Ebbing", scene.lead(t(180), false, SpeedUnitKind.KNOTS, false, Locale.US).state)
+        assertEquals(listOf(t(0) to ChartStop.Flood, t(60) to ChartStop.MinFlood, t(120) to ChartStop.Flood, t(180) to ChartStop.MinEbb),
+            scene.water.map { it.at to it.stop })
+        assertEquals(ChartMark(t(60), ChartStop.MinFlood, 0.7), scene.commentary(t(30)))
+        assertEquals("Minimum flood", scene.lead(t(60), false, SpeedUnitKind.KNOTS, false, Locale.US).state)
+        assertEquals("Minimum ebb", scene.lead(t(180), false, SpeedUnitKind.KNOTS, false, Locale.US).state)
+        // Between turns the water is named by its direction, as before.
+        assertEquals("Flooding", scene.lead(t(90), false, SpeedUnitKind.KNOTS, false, Locale.US).state)
+        assertTrue(ChartStop.MinFlood.turning && ChartStop.MinFlood.flood)
+        assertTrue(ChartStop.MinEbb.turning && !ChartStop.MinEbb.flood)
+        assertFalse(ChartStop.Slack.turning)
+    }
+
+    @Test
+    fun aTurningMarkCarriesTheEventSpeedNotTheSampledCurve() {
+        // A 0.0398 kn minimum between 0.051 kn samples: the curve there reads 0.1 to one place, the event 0.0.
+        val series = PredictionSeries.Current(
+            listOf(CurrentPoint(t(0), 0.051), CurrentPoint(t(10), 0.051)),
+            listOf(CurrentEvent(t(5), 0.0398, CurrentEventKind.MIN_FLOOD)), 90.0, 270.0
+        )
+        val mark = ChartScene(series, emptyList(), 0.0, false).water.single()
+        assertEquals(0.0398, mark.speed!!, 1e-9)
+        assertEquals(0.0398, mark.printedSpeed(0.051), 1e-9)
+        assertEquals(0.051, ChartMark(t(5), ChartStop.High).printedSpeed(-0.051), 1e-9)
+        assertNull(ChartScene(series.copy(events = listOf(CurrentEvent(t(5), 0.0, CurrentEventKind.SLACK))), emptyList(), 0.0, false)
+            .water.single().speed)
     }
 
     @Test

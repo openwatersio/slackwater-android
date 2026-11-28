@@ -43,6 +43,8 @@
     <string name="chart_low">"Bajamar"</string>
     <string name="chart_max_flood">"Máximo flujo"</string>
     <string name="chart_max_ebb">"Máximo reflujo"</string>
+    <string name="chart_min_flood">"Mínimo flujo"</string>
+    <string name="chart_min_ebb">"Mínimo reflujo"</string>
     <string name="chart_fast_rise">"Subida más rápida"</string>
     <string name="chart_fast_fall">"Bajada más rápida"</string>
     <string name="chart_window">"Ventana de estoa"</string>
