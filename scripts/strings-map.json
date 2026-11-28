@@ -466,6 +466,31 @@
       "english": "Currents"
     },
     {
+      "name": "kind_tide_noaa",
+      "key": "Tide · NOAA",
+      "english": "Tide · NOAA"
+    },
+    {
+      "name": "kind_tide_source",
+      "key": "Tide · %@",
+      "english": "Tide · %1$s"
+    },
+    {
+      "name": "kind_tide_chs",
+      "key": "Tide · CHS",
+      "english": "Tide · CHS"
+    },
+    {
+      "name": "kind_current_noaa",
+      "key": "Current · NOAA",
+      "english": "Current · NOAA"
+    },
+    {
+      "name": "kind_current_chs",
+      "key": "Current · CHS",
+      "english": "Current · CHS"
+    },
+    {
       "name": "detail_none",
       "key": "None measured",
       "english": "None measured",

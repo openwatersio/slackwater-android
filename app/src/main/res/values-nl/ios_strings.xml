@@ -81,6 +81,11 @@
     <string name="detail_all">"Alle"</string>
     <string name="detail_tides">"Getij"</string>
     <string name="detail_currents">"Stromingen"</string>
+    <string name="kind_tide_noaa">"Getij · NOAA"</string>
+    <string name="kind_tide_source">"Getij · %1$s"</string>
+    <string name="kind_tide_chs">"Getij · CHS"</string>
+    <string name="kind_current_noaa">"Stroming · NOAA"</string>
+    <string name="kind_current_chs">"Stroming · CHS"</string>
     <string name="detail_none">"Geen gemeten"</string>
     <string name="detail_network_missing">"Offline tot en met %1$s"</string>
     <string name="detail_context">"Context bij groot getijverschil: %1$s. Dit is geen voorspelling voor deze doorgang."</string>

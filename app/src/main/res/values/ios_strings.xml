@@ -81,6 +81,11 @@
     <string name="detail_all">"All"</string>
     <string name="detail_tides">"Tides"</string>
     <string name="detail_currents">"Currents"</string>
+    <string name="kind_tide_noaa">"Tide · NOAA"</string>
+    <string name="kind_tide_source">"Tide · %1$s"</string>
+    <string name="kind_tide_chs">"Tide · CHS"</string>
+    <string name="kind_current_noaa">"Current · NOAA"</string>
+    <string name="kind_current_chs">"Current · CHS"</string>
     <string name="detail_none">"None measured"</string>
     <string name="detail_network_missing">"Offline through %1$s"</string>
     <string name="detail_context">"Large-tide context: %1$s. This is not a prediction for this pass."</string>
