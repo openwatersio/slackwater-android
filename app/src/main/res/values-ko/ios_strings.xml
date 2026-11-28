@@ -45,6 +45,15 @@
     <string name="chart_max_ebb">"최대 낙조"</string>
     <string name="chart_min_flood">"최소 창조"</string>
     <string name="chart_min_ebb">"최소 낙조"</string>
+    <string name="spoken_max_flood">"최대 창조류"</string>
+    <string name="spoken_max_ebb">"최대 낙조류"</string>
+    <string name="spoken_min_flood">"최소 창조류"</string>
+    <string name="spoken_min_ebb">"최소 낙조류"</string>
+    <string name="spoken_slack">"정조류"</string>
+    <string name="spoken_high">"만조"</string>
+    <string name="spoken_low">"간조"</string>
+    <string name="spoken_rise">"가장 빠른 상승 조석"</string>
+    <string name="spoken_fall">"가장 빠른 하강 조석"</string>
     <string name="chart_fast_rise">"최대 상승"</string>
     <string name="chart_fast_fall">"최대 하강"</string>
     <string name="chart_window">"정조 시간대"</string>

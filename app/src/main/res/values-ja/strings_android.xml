@@ -48,14 +48,6 @@
     <string name="station_calendar_active">"登録済み"</string>
     <string name="station_calendar_failed">"カレンダーを更新できませんでした。アクセス権を確認して、もう一度お試しください。"</string>
     <string name="station_calendar_pending_remove">"削除待ち"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d分"</item>
-        <item quantity="other">"%1$d分"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d時間"</item>
-        <item quantity="other">"%1$d時間"</item>
-    </plurals>
     <string name="detail_related_currents">"%1$sの潮流"</string>
     <string name="detail_namesakes">"その他の地点（%1$d）"</string>
     <string name="detail_position">"位置"</string>

@@ -48,16 +48,6 @@
   "station_calendar_active": "Iscrizione attiva",
   "station_calendar_failed": "Impossibile aggiornare il calendario. Controlla l'accesso e riprova.",
   "station_calendar_pending_remove": "Rimozione in sospeso",
-  "chart_minutes": {
-    "one": "%d minuto",
-    "other": "%d minuti",
-    "many": "%d minuti"
-  },
-  "chart_hours": {
-    "one": "%d ora",
-    "other": "%d ore",
-    "many": "%d ore"
-  },
   "detail_related_currents": "Correnti a %1$s",
   "detail_namesakes": "Altre località (%1$d)",
   "detail_position": "Posizione",

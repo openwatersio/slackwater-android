@@ -371,22 +371,22 @@ internal fun TimelineCanvas(
                     stop.stop.glyph,
                     countdown
                 ).filter { it.isNotBlank() }.joinToString(" ")
-                val spoken =
-                    resources.getString(if (stop.stop == ChartStop.Close) R.string.chart_closes else stop.stop.resource())
-                val hours = duration.toInt() / 60
-                val minutes = duration.toInt() % 60
-                val spokenDuration = listOfNotNull(
-                    if (hours > 0) resources.getQuantityString(
-                        R.plurals.chart_hours,
-                        hours,
-                        hours
-                    ) else null,
-                    if (minutes > 0 || hours == 0) resources.getQuantityString(
-                        R.plurals.chart_minutes,
-                        minutes,
-                        minutes
-                    ) else null,
-                ).joinToString(" ")
+                // The pill is compact; its label names the whole event and reads the duration in full,
+                // "Minimum ebb current in 4 hours, 36 minutes" (scrubber §10).
+                val spoken = resources.getString(when (stop.stop) {
+                    ChartStop.High -> R.string.spoken_high
+                    ChartStop.Low -> R.string.spoken_low
+                    ChartStop.Rise -> R.string.spoken_rise
+                    ChartStop.Fall -> R.string.spoken_fall
+                    ChartStop.Slack -> R.string.spoken_slack
+                    ChartStop.Flood -> R.string.spoken_max_flood
+                    ChartStop.Ebb -> R.string.spoken_max_ebb
+                    ChartStop.MinFlood -> R.string.spoken_min_flood
+                    ChartStop.MinEbb -> R.string.spoken_min_ebb
+                    ChartStop.Close -> R.string.chart_closes
+                    ChartStop.Open, ChartStop.Sunrise, ChartStop.Sunset -> stop.stop.resource()
+                })
+                val spokenDuration = spokenDuration(duration, locale)
                 Box(Modifier.align(Alignment.TopCenter).padding(top = pillTop)) {
                     ChartPill(
                         text,
@@ -480,4 +480,16 @@ private fun localizedState(state: String, resources: Resources): String {
     return resources.getString(id) + if (state.startsWith("Rising ") || state.startsWith("Falling ")) " " + state.substringAfter(
         ' '
     ) else ""
+}
+
+/** A countdown in full words, as many units as it needs up to hours and minutes: "1 hour, 15 minutes". */
+internal fun spokenDuration(minutes: Long, locale: java.util.Locale): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    val measures = listOfNotNull(
+        if (hours > 0) android.icu.util.Measure(hours, android.icu.util.MeasureUnit.HOUR) else null,
+        if (rest > 0 || hours == 0L) android.icu.util.Measure(rest, android.icu.util.MeasureUnit.MINUTE) else null,
+    )
+    return android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.WIDE)
+        .formatMeasures(*measures.toTypedArray())
 }

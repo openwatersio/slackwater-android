@@ -48,14 +48,6 @@
     <string name="station_calendar_active">"Tilattu"</string>
     <string name="station_calendar_failed">"Kalenteria ei voitu päivittää. Tarkista käyttöoikeus ja yritä uudelleen."</string>
     <string name="station_calendar_pending_remove">"Poisto odottaa"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d minuutti"</item>
-        <item quantity="other">"%1$d minuuttia"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d tunti"</item>
-        <item quantity="other">"%1$d tuntia"</item>
-    </plurals>
     <string name="detail_related_currents">"Virtaukset: %1$s"</string>
     <string name="detail_namesakes">"Muut sijainnit (%1$d)"</string>
     <string name="detail_position">"Sijainti"</string>
