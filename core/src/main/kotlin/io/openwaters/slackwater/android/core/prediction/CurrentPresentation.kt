@@ -6,4 +6,4 @@ import java.time.Instant
 fun PredictionSeries.Current.readingAt(time: Instant): CurrentReading? =
     readCurrent(time, points, events, floodBearing, ebbBearing)
 
-fun PredictionSeries.Current.pinSpeedKnots(time: Instant): Double? = points.speedAt(time)
+fun PredictionSeries.Current.axisSpeedKnots(time: Instant): Double? = points.speedAt(time)
