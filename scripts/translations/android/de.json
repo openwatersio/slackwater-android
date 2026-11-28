@@ -46,14 +46,6 @@
   "station_calendar_active": "Abonniert",
   "station_calendar_failed": "Der Kalender konnte nicht aktualisiert werden. Prüfe den Zugriff und versuche es erneut.",
   "station_calendar_pending_remove": "Entfernung ausstehend",
-  "chart_minutes": {
-    "one": "%d Minute",
-    "other": "%d Minuten"
-  },
-  "chart_hours": {
-    "one": "%d Stunde",
-    "other": "%d Stunden"
-  },
   "detail_related_currents": "Strömungen bei %1$s",
   "detail_namesakes": "Andere Orte (%1$d)",
   "detail_position": "Position",

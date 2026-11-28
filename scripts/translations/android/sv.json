@@ -46,14 +46,6 @@
   "station_calendar_active": "Prenumererar",
   "station_calendar_failed": "Kalendern kunde inte uppdateras. Kontrollera åtkomsten och försök igen.",
   "station_calendar_pending_remove": "Borttagning väntar",
-  "chart_minutes": {
-    "one": "%d minut",
-    "other": "%d minuter"
-  },
-  "chart_hours": {
-    "one": "%d timme",
-    "other": "%d timmar"
-  },
   "detail_related_currents": "Ström vid %1$s",
   "detail_namesakes": "Andra platser (%1$d)",
   "detail_position": "Position",
