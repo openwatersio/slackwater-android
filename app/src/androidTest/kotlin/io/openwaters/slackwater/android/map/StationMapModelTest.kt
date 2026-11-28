@@ -17,6 +17,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StationMapModelTest {
+    /**
+     * Current charts §2: a harmonic station's pin reads its full vector. At this instant Bellingham Channel North
+     * Entrance runs 2.797 kn along its axis but 3.095 kn in full, setting 5.85°; NOAA publishes 3.058 kn at 6°.
+     */
+    @Test fun aHarmonicCurrentPinReadsItsFullSpeedAndSet() = runBlocking {
+        val model = StationMapModel(InstrumentationRegistry.getInstrumentation().targetContext)
+        val box = PinBox(48.59181158447266, -122.65867669677735, 48.593811584472654, -122.65667669677734)
+        val pin = model.pins(box, 12.0, StationSeries.Current, null, Instant.parse("2026-06-01T00:00:00Z"))
+            .single { it.station.id.value == "current:noaa/PUG1741" }.state
+        assertEquals("3.1 kn", pin.reading)
+        assertEquals(5.85, requireNotNull(pin.bearing), 0.5)
+    }
+
     @Test fun bundledReferencesAndSubordinatesKeepTheirReadingsOnWarmRefresh() = runBlocking {
         val model = StationMapModel(InstrumentationRegistry.getInstrumentation().targetContext)
         val at = Instant.parse("2026-12-19T12:00:00Z")

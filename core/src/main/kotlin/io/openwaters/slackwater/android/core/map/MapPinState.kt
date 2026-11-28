@@ -63,12 +63,20 @@ fun currentSpeedColor(speed: Double, lift: Double = 0.0): String {
     return "#" + rgb.toString(16).padStart(6, '0')
 }
 
-// Exactly zero uses the slack color. Moving water uses speed and its signed axis.
+/**
+ * Current charts §2 and §6.1: a pin's colour and reading come from the full current speed, [magnitude], and its arrow
+ * from the vector's [set], else the published bearing for [signed]'s sign. A subordinate or Canadian station passes
+ * neither and reads its signed axis speed; a one-axis harmonic station's vector is its axis speed on its published
+ * bearing. Only a true zero is slack: the go colour and no arrow.
+ */
 fun currentPinState(signed: Double?, floodBearing: Double?, ebbBearing: Double?,
-                    detailed: Boolean, formatSpeed: (Double) -> String): MapPinState {
+                    detailed: Boolean, magnitude: Double? = null, set: Double? = null,
+                    formatSpeed: (Double) -> String): MapPinState {
     if (signed == null || !signed.isFinite()) return MapPinState()
-    return MapPinState(if (signed == 0.0) "#88b868" else currentSpeedColor(abs(signed), lift = 0.3),
-        if (detailed) formatSpeed(abs(signed)) else null, if (signed >= 0) floodBearing else ebbBearing)
+    val speed = magnitude?.takeIf(Double::isFinite) ?: abs(signed)
+    if (speed == 0.0) return MapPinState("#88b868", if (detailed) formatSpeed(0.0) else null, null)
+    return MapPinState(currentSpeedColor(speed, lift = 0.3), if (detailed) formatSpeed(speed) else null,
+        set ?: if (signed >= 0) floodBearing else ebbBearing)
 }
 
 class ReferenceCurrentEvents {
