@@ -64,6 +64,9 @@ fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, onSave: (AlertRule)
         }
     }
     val past = bound != null && bound <= now
+    val draft = original.copy(trigger = trigger, once = bound, leadSeconds = lead, sun = sun, enabled = enabled, heightNeedsReview = false)
+    // Only an edit sends an overdue reminder, so an existing rule saved as it is gets no promise.
+    val edit = !initial.existing || draft != original
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial.existing) stringResource(R.string.alert_edit) else stringResource(R.string.alert_set_action)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -95,7 +98,7 @@ fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, onSave: (AlertRule)
                 Choice(stringResource(R.string.alert_sun), sun, mapOf(null to stringResource(R.string.alert_any_time), SunWindow.DAYLIGHT to stringResource(R.string.alert_daylight),
                     SunWindow.GOLDEN_HOUR to stringResource(R.string.alert_golden), SunWindow.BLUE_HOUR to stringResource(R.string.alert_blue))) { sun = it }
                 if (past) Text(stringResource(R.string.alert_past))
-                else if (bound != null && bound.minusSeconds(lead) < now) Text(stringResource(R.string.alert_overdue))
+                else if (edit && bound != null && bound.minusSeconds(lead) < now) Text(stringResource(R.string.alert_overdue))
                 if (initial.existing) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(stringResource(R.string.alert_switch), Modifier.weight(1f))
@@ -109,8 +112,7 @@ fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, onSave: (AlertRule)
             TextButton(enabled = !past && (crossing == null || level != null), onClick = {
                 if (bound != null && bound <= Instant.now()) now = Instant.now()
                 else if (!premium) onPremium()
-                else onSave(original.copy(trigger = trigger, once = bound, leadSeconds = lead, sun = sun,
-                    enabled = enabled, heightNeedsReview = false))
+                else onSave(draft)
             }) { Text(stringResource(R.string.alert_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.alert_cancel)) } },
