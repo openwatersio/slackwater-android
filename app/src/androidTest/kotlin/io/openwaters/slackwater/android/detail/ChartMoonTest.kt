@@ -81,4 +81,25 @@ class ChartMoonTest {
         assertTrue(!lit(moon.at(-5f, 0f)))
         moon.recycle()
     }
+
+    /**
+     * Scrubber §14: the backdrop shows the limb as seen, like the Moon tile, whichever way the chart's frames face.
+     * A limb angle of 0° lights the right half and 90° the lower half, in the tile's convention.
+     */
+    @Test fun theLimbIsDrawnAsSeenWhicheverWayTheFramesFace() {
+        // Lit toward (dx, dy) and dark the opposite way; a half moon's terminator runs through the centre.
+        fun litToward(frame: SkyFrame, dx: Float, dy: Float): Boolean {
+            val moon = draw(frame)
+            val result = lit(moon.at(dx, dy)) && !lit(moon.at(-dx, -dy))
+            moon.recycle()
+            return result
+        }
+        // Night at a northern station: the moon's frame faces south, which the old rule mirrored.
+        val south = frame(phase = 0.5).let { it.copy(moon = it.moon.copy(facesSouth = true)) }
+        assertTrue("0° lights the right half", litToward(south, 5f, 0f))
+        assertTrue("90° lights the lower half", litToward(south.copy(limbDegrees = 90.0), 0f, 5f))
+        // Day in the tropics: the sun's frame and the moon's face apart, which the old rule leaned toward the drawn sun.
+        val apart = south.copy(sun = SkyBody(x = 0.2, altitude = 30.0, facesSouth = false), limbDegrees = 0.0)
+        assertTrue("apart frames keep the seen limb", litToward(apart, 5f, 0f))
+    }
 }

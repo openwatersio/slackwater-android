@@ -13,6 +13,7 @@ data class SkyBody(
 )
 
 data class SkyStar(val body: SkyBody, val magnitude: Double)
+/** [limbDegrees] is [moonTiltDegrees]: the Moon's lit limb as seen, the same angle the Moon tile and sheet draw. */
 data class SkyFrame(
     val sun: SkyBody, val moon: SkyBody, val phase: Double, val limbDegrees: Double,
     val obscuration: Double, val umbra: Double, val wash: Double, val stars: List<SkyStar>
@@ -129,14 +130,13 @@ class SkyScene(
         val moon = body(moonAltAz(at, observer), nearest(moonArcs, at))
         val sol = solar.firstOrNull { at >= it.c1 && at <= it.c4 }
         val lun = lunar.firstOrNull { at >= it.p1 && at <= it.p4 }
-        val orientation = moonOrientation(at, observer)
         val obscuration = if (sol == null) 0.0 else solarObscuration(at, observer)
         val field = if (stars) stars(at, sun, sunArc, obscuration) else emptyList()
         return SkyFrame(
             sun,
             moon,
             moonIllumination(at).fraction,
-            orientation.brightLimbAngleDeg - orientation.parallacticAngleDeg - 90,
+            moonTiltDegrees(at, observer),
             obscuration,
             lun?.let { it.magUmbral * fraction(at, it.u1, it.peak, it.u4) } ?: 0.0,
             lun?.let { min(1.0, it.magPenumbral) * fraction(at, it.p1, it.peak, it.p4) } ?: 0.0,

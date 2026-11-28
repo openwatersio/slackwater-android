@@ -211,15 +211,9 @@ internal class ChartDrawing(
             )
             disc(mx, my, glow, paper); pen.shader = null
             disc(mx, my, 10f, opacity(navy, 0.85 * glare))
-            val tilt = Math.toRadians(sky.limbDegrees)
-            val angle = when {
-                sky.sun.facesSouth != sky.moon.facesSouth && sky.sun.altitude > 0 ->
-                    atan2(sin(tilt), abs(cos(tilt)) * ((sx - mx) / 40).coerceIn(-1f, 1f))
-
-                sky.moon.facesSouth -> PI - tilt
-                else -> tilt
-            }
-            c.save(); c.rotate(Math.toDegrees(angle).toFloat(), mx, my)
+            // The limb as seen from the place and time, the same angle as the Moon tile, whichever way the
+            // sun's and moon's chart frames face (scrubber §14).
+            c.save(); c.rotate(sky.limbDegrees.toFloat(), mx, my)
             // One filled shape, bright limb to terminator. Separate strokes leave stripes and a ragged limb.
             val terminator = 10f * (1 - 2 * sky.phase.toFloat())
             val lit = Path().apply {
