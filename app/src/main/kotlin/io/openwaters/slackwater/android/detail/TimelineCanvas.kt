@@ -1,5 +1,6 @@
 package io.openwaters.slackwater.android.detail
 
+import io.openwaters.slackwater.android.stations.ROTATION_SYMBOL
 import io.openwaters.slackwater.android.core.tour.TourStep
 import android.text.format.DateFormat
 import android.content.res.Resources
@@ -157,8 +158,9 @@ internal fun TimelineCanvas(
         if (chartModel is ChartModel.Current) value =
             withContext(Dispatchers.Default) { chartModel.isReach(modelYear, zone) }
     }
-    val stateWord = localizedState(lead.state, resources)
+    val stateWord = if (lead.rotaryUnknown) "" else localizedState(lead.state, resources)
     val glyph = when {
+        lead.rotaryUnknown -> ROTATION_SYMBOL
         lead.set.isNotEmpty() -> "↑"
         lead.state.startsWith("High") -> "⤒"
         lead.state.startsWith("Low") -> "⤓"
@@ -306,7 +308,7 @@ internal fun TimelineCanvas(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text(
+                if (stateWord.isNotEmpty()) Text(
                     stateWord,
                     color = warning ?: Color.White,
                     style = MaterialTheme.typography.labelLarge
@@ -314,6 +316,8 @@ internal fun TimelineCanvas(
                 val ink = when {
                     warning != null -> warning
                     approximate -> Color(0xffef6f4a)
+                    // A set that is unknown has no flood or ebb colour.
+                    lead.rotaryUnknown -> Color.White
                     lead.state == "Slack" -> Color(0xff88b868)
                     lead.state.startsWith("High") || lead.state.startsWith("Rising") -> Color(
                         0xff2dd4bf

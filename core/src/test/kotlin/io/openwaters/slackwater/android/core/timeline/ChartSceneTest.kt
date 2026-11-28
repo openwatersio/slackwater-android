@@ -209,4 +209,18 @@ class ChartSceneTest {
         assertTrue(vancouver.frame(peak.minusSeconds(1200))!!.obscuration < maximum)
     }
 
+
+    /** Scrubber §9.2: the lead keeps the full speed of water whose set is unknown, with no phase word or set. */
+    @Test fun theLeadOfASpeedWithoutADirectionHasNoPhase() {
+        val start = Instant.parse("2026-06-01T00:00:00Z")
+        val series = PredictionSeries.Current(listOf(
+            CurrentPoint(start, 1.0, 1.0, 135.0),
+            CurrentPoint(start.plusSeconds(900), 1.0, 1.2, null, magnitudeIsKnown = true),
+            CurrentPoint(start.plusSeconds(1800), 1.0, 1.0, 135.0),
+        ), emptyList(), 135.0, 315.0)
+        val scene = ChartScene(series, emptyList(), 0.5, false)
+        val lead = scene.lead(start.plusSeconds(900), false, SpeedUnitKind.KNOTS, false, Locale.US)
+        assertEquals(ChartLead("", "1.2", "kn", rotaryUnknown = true), lead)
+        assertFalse(scene.lead(start, false, SpeedUnitKind.KNOTS, false, Locale.US).rotaryUnknown)
+    }
 }

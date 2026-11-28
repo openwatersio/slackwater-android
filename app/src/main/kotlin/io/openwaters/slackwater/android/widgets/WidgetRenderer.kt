@@ -35,6 +35,7 @@ import io.openwaters.slackwater.android.stations.FallingAmber
 import io.openwaters.slackwater.android.stations.FloodBlue
 import io.openwaters.slackwater.android.stations.CardGoGreen
 import io.openwaters.slackwater.android.stations.RisingTeal
+import io.openwaters.slackwater.android.stations.ROTATION_SYMBOL
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -77,6 +78,8 @@ internal suspend fun renderStationWidget(
     views.setTextViewText(R.id.widget_name, identity?.name ?: station?.value ?: context.getString(R.string.app_name))
     views.setViewVisibility(R.id.widget_curve, View.GONE)
     views.setViewVisibility(R.id.widget_event, View.GONE)
+    // A launcher can reuse the view, so each render sets or clears the description it last had.
+    views.setContentDescription(R.id.widget_reading, null)
     if (identity == null) {
         val message = when {
             station != null -> R.string.card_unavailable
@@ -98,6 +101,17 @@ internal suspend fun renderStationWidget(
         views.setContentDescription(R.id.widget_reading, context.getString(R.string.card_spoken_reading,
             formatHeightValue(reading.heightMetres, imperial, locale),
             context.getString(if (imperial) R.string.spoken_feet else R.string.spoken_metres), direction))
+    }
+    if (reading is CardReading.Current && reading.directionUnknown) {
+        // Spoken as the speed and unit alone, without the rotation symbol's name (list §6.2).
+        val speed = formatSpeedValue(reading.speedKnots, prefs.speedUnit.kind, locale)
+        views.setContentDescription(R.id.widget_reading, context.getString(R.string.card_value_unit,
+            if (reading.approximate) context.getString(R.string.card_spoken_approximate, speed) else speed,
+            context.getString(when (prefs.speedUnit) {
+                SpeedUnit.KNOTS -> R.string.spoken_knots
+                SpeedUnit.KILOMETRES_PER_HOUR -> R.string.spoken_kilometres_per_hour
+                SpeedUnit.METRES_PER_SECOND -> R.string.spoken_metres_per_second
+            })))
     }
     val ready = result.blockAt(now) ?: return@withContext views
     val formatter = cardTimeFormatter(locale, zone)
@@ -179,6 +193,8 @@ private fun Context.readingLine(reading: CardReading, prefs: ReadingPreferences,
                 SpeedUnit.METRES_PER_SECOND -> R.string.unit_metres_per_second
             })
             val value = getString(if (reading.approximate) R.string.card_value_unit_approximate else R.string.card_value_unit, speed, unit)
+            // Moving water with an unknown set: its speed and a rotation symbol, no phase word or set (list §6.2).
+            if (reading.directionUnknown) return "$value $ROTATION_SYMBOL"
             val direction = reading.setDegrees?.let { degrees ->
                 val arrow = listOf("↑","↗","→","↘","↓","↙","←","↖")[Math.floorMod((degrees / 45).roundToInt(), 8)]
                 val set = if (prefs.setFormat == SetFormat.DEGREES) formatSet(degrees, true)

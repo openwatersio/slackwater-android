@@ -82,9 +82,13 @@ class OnlineWindowVectorsTest {
         assertEquals(listOf(-1.0, -1.0, -1.0, -1.0), models.blocks().single().points.map { it.speedKnots })
     }
 
-    @Test fun aSpeedWithoutADirectionNeverReplacesAnAxisOnlySample() = withStore { models, store ->
+    @Test fun aMeasuredSpeedWithoutADirectionReplacesAnAxisOnlySample() = withStore { models, store ->
+        // As iOS's vector block absorbs the axis-only samples it covers, the new measurement keeps its 1.2 kn.
         store.save(id, OnlineWindowBlock((0..1).map { CurrentPoint(t(it), 0.2) }, 135.0, 315.0), start)
-        store.save(id, OnlineWindowBlock(fillUnknownAxis(listOf(unknown(1, 0.2), known(2, 1.0, 1.0, 135.0))), 135.0, 315.0), start)
-        assertEquals(CurrentPoint(t(1), 0.2), models.blocks().single().points[1])
+        store.save(id, OnlineWindowBlock(fillUnknownAxis(listOf(unknown(1, 1.2), known(2, 1.0, 1.0, 135.0))), 135.0, 315.0), start)
+        val point = models.blocks().single().points[1]
+        assertTrue(point.magnitudeIsKnown)
+        assertNull(point.directionDegrees)
+        assertEquals(1.2, point.magnitudeKnots, 0.0)
     }
 }
