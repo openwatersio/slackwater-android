@@ -50,18 +50,6 @@
   "station_calendar_active": "Fo-sgrìobhte",
   "station_calendar_failed": "Cha b' urrainn dhuinn am mìosachan ùrachadh. Thoir sùil air a' chead-inntrigidh agus feuch ris a-rithist.",
   "station_calendar_pending_remove": "Ri thoirt air falbh",
-  "chart_minutes": {
-    "one": "%d mion",
-    "two": "%d mion",
-    "few": "%d mion",
-    "other": "%d mion"
-  },
-  "chart_hours": {
-    "one": "%d u",
-    "two": "%d u",
-    "few": "%d u",
-    "other": "%d u"
-  },
   "detail_related_currents": "Sruthan aig %1$s",
   "detail_namesakes": "Àiteachan eile (%1$d)",
   "detail_position": "Ionad",

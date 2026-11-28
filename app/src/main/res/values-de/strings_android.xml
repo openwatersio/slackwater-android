@@ -48,14 +48,6 @@
     <string name="station_calendar_active">"Abonniert"</string>
     <string name="station_calendar_failed">"Der Kalender konnte nicht aktualisiert werden. Prüfe den Zugriff und versuche es erneut."</string>
     <string name="station_calendar_pending_remove">"Entfernung ausstehend"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d Minute"</item>
-        <item quantity="other">"%1$d Minuten"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d Stunde"</item>
-        <item quantity="other">"%1$d Stunden"</item>
-    </plurals>
     <string name="detail_related_currents">"Strömungen bei %1$s"</string>
     <string name="detail_namesakes">"Andere Orte (%1$d)"</string>
     <string name="detail_position">"Position"</string>

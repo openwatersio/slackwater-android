@@ -236,7 +236,8 @@ internal fun localizedStationCalendarTitle(context: Context, station: StationIde
     if (context.resources.configuration.locales[0].language == "en") return stationCalendarTitle(station)
     return when (station.series) {
         StationSeries.Tide -> context.getString(R.string.panel_port, station.name)
-        StationSeries.Current -> context.getString(R.string.detail_related_currents, station.name)
+        // The app's name is a proper name, the same in every language.
+        StationSeries.Current -> context.getString(R.string.detail_related_currents, station.name) + station.calendarSuffix()
         null -> null
     }
 }

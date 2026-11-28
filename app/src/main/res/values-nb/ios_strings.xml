@@ -45,6 +45,15 @@
     <string name="chart_max_ebb">"Maks. utgående"</string>
     <string name="chart_min_flood">"Minimum inngående"</string>
     <string name="chart_min_ebb">"Minimum utgående"</string>
+    <string name="spoken_max_flood">"Maksimal inngående strøm"</string>
+    <string name="spoken_max_ebb">"Maksimal utgående strøm"</string>
+    <string name="spoken_min_flood">"Minimal inngående strøm"</string>
+    <string name="spoken_min_ebb">"Minimal utgående strøm"</string>
+    <string name="spoken_slack">"Strømstille"</string>
+    <string name="spoken_high">"Høyvann"</string>
+    <string name="spoken_low">"Lavvann"</string>
+    <string name="spoken_rise">"Raskest stigende tidevann"</string>
+    <string name="spoken_fall">"Raskest synkende tidevann"</string>
     <string name="chart_fast_rise">"Raskest stigning"</string>
     <string name="chart_fast_fall">"Raskest synking"</string>
     <string name="chart_window">"Strømstillevindu"</string>

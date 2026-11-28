@@ -45,6 +45,15 @@
     <string name="chart_max_ebb">"Max. ebstroom"</string>
     <string name="chart_min_flood">"Minimale vloedstroom"</string>
     <string name="chart_min_ebb">"Minimale ebstroom"</string>
+    <string name="spoken_max_flood">"Maximale vloedstroom"</string>
+    <string name="spoken_max_ebb">"Maximale ebstroom"</string>
+    <string name="spoken_min_flood">"Minimale vloedstroom"</string>
+    <string name="spoken_min_ebb">"Minimale ebstroom"</string>
+    <string name="spoken_slack">"Kentering"</string>
+    <string name="spoken_high">"Hoogwater"</string>
+    <string name="spoken_low">"Laagwater"</string>
+    <string name="spoken_rise">"Snelst stijgend tij"</string>
+    <string name="spoken_fall">"Snelst dalend tij"</string>
     <string name="chart_fast_rise">"Snelste stijging"</string>
     <string name="chart_fast_fall">"Snelste daling"</string>
     <string name="chart_window">"Kenteringsvenster"</string>

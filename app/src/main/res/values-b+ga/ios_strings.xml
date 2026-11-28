@@ -45,6 +45,15 @@
     <string name="chart_max_ebb">"Buaic aife"</string>
     <string name="chart_min_flood">"Íosmhéid tuile"</string>
     <string name="chart_min_ebb">"Íosmhéid aife"</string>
+    <string name="spoken_max_flood">"Sruth tuile ag a bhuaic"</string>
+    <string name="spoken_max_ebb">"Sruth aife ag a bhuaic"</string>
+    <string name="spoken_min_flood">"Sruth tuile is laige"</string>
+    <string name="spoken_min_ebb">"Sruth aife is laige"</string>
+    <string name="spoken_slack">"Fáfall srutha"</string>
+    <string name="spoken_high">"Lán mara"</string>
+    <string name="spoken_low">"Lag trá"</string>
+    <string name="spoken_rise">"An taoide ag líonadh is tapúla"</string>
+    <string name="spoken_fall">"An taoide ag trá is tapúla"</string>
     <string name="chart_fast_rise">"Líonadh is tapúla"</string>
     <string name="chart_fast_fall">"Trá is tapúla"</string>
     <string name="chart_window">"Tréimhse fáfaill"</string>
