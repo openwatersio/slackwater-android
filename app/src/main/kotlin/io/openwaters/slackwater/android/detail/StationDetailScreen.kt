@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.openwaters.slackwater.CurrentEventKind
@@ -189,10 +190,13 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
         val statusBar = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
         val statusBarHeight = statusBar.getTop(LocalDensity.current)
         val pageTop = with(LocalDensity.current) { statusBarHeight.toDp() } + PagePadding
+        // The side safe areas pad inside the scroll container, not outside it: a vertical scroll clips its content
+        // to its own width plus 30 dp, which would cut the strip off short of a camera cutout in landscape.
         Column(Modifier.fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
             .then(page.viewportModifier).onGloballyPositioned { page.measureViewport(it, scroll, statusBarHeight) }
-            .verticalScroll(scroll).windowInsetsPadding(statusBar).padding(PagePadding),
+            .verticalScroll(scroll).windowInsetsPadding(statusBar)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(PagePadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val selected = timeline?.state?.let { if (it.home) null else it.selected }
             val link = detailShareLink(metadata?.route, timeline?.state?.selected.takeUnless { missing }, timeline?.state?.now ?: clock, zone)
@@ -295,13 +299,18 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         }) else null
         val input: (String) -> Modifier = { spoken -> Modifier.detailTimelineInput(timeline, spoken, press, directAlert,
             if (timeline.mode == TimelineMode.PREVIEW) null else pick) }
+        // The page insets its content from the side safe areas; the strip and sky paint on under them while their time
+        // axis, centre line and controls stay on the content, as the iOS strip stretches rather than widens.
+        val sideInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
+        val direction = LocalLayoutDirection.current
         TimelineCanvas(station, series, timeline.days, state.selected, state.now, inputModifier = input,
             thresholdKnots = threshold, alertMoments = marks, useFeet = units == HeightUnits.IMPERIAL,
             speedUnit = SpeedUnitKind.valueOf(prefs.speedUnit.name), bearingDegrees = prefs.setFormat == SetFormat.DEGREES,
             approximate = cap == StationCapabilities.BOUNDED_CURRENT || cap == StationCapabilities.PROVISIONAL_CURRENT,
             chartModel = detail.ready.chartModel, modelYear = state.now.atZone(timeline.zone).year,
             showSky = prefs.showSky, fixedWindow = timeline.mode != TimelineMode.CONTINUOUS,
-            parked = parked?.epochSecond?.div(60) == state.selected.epochSecond / 60, bleed = PagePadding, pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })
+            parked = parked?.epochSecond?.div(60) == state.selected.epochSecond / 60, bleed = PagePadding, paintStart = sideInsets.calculateStartPadding(direction),
+            paintEnd = sideInsets.calculateEndPadding(direction), pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })
         val active = state.selected.takeIf { state.motion == TimelineMotion.RESTING && (!state.home || parked?.epochSecond?.div(60) == it.epochSecond / 60) }
         if (supportsAlerts) AlertLine(active?.let { plotSelection(series, base, it, units) } ?: base, active != null, rules, state.now, edit)
         detail.ready.slackErrorBoundMinutes?.let { Text(stringResource(R.string.detail_bound, station.name, it)) }
