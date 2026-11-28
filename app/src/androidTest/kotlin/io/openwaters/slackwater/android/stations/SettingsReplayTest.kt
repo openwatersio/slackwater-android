@@ -63,7 +63,10 @@ class SettingsReplayTest {
             val row = compose.onAllNodesWithTag("footerSettings")
             if (row.fetchSemanticsNodes().isEmpty()) false else { row[0].performClick(); true }
         }
-        compose.onNodeWithText(context.getString(R.string.tour_replay_title)).performScrollTo().performClick()
+        // The settings sheet opens after the tap, so its replay row can arrive a frame or more later.
+        val title = context.getString(R.string.tour_replay_title)
+        compose.waitUntil("Settings sheet shows the replay row", 30_000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(title).performScrollTo().performClick()
     }
 
     @Test fun seenTourReplaysAtTheCachedFixWithTheSkyRestored() {
