@@ -72,6 +72,11 @@
     <string name="detail_all">"Alle"</string>
     <string name="detail_tides">"Tidevand"</string>
     <string name="detail_currents">"Strømme"</string>
+    <string name="kind_tide_noaa">"Tidevand · NOAA"</string>
+    <string name="kind_tide_source">"Tidevand · %1$s"</string>
+    <string name="kind_tide_chs">"Tidevand · CHS"</string>
+    <string name="kind_current_noaa">"Strøm · NOAA"</string>
+    <string name="kind_current_chs">"Strøm · CHS"</string>
     <string name="detail_none">"Ingen målt"</string>
     <string name="detail_network_missing">"Offline til og med %1$s"</string>
     <string name="detail_context">"Baggrund for stort tidevand: %1$s. Dette er ikke en prognose for denne passage."</string>

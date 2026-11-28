@@ -72,6 +72,11 @@
     <string name="detail_all">"Kaikki"</string>
     <string name="detail_tides">"Vuorovedet"</string>
     <string name="detail_currents">"Virtaukset"</string>
+    <string name="kind_tide_noaa">"Vuorovesi · NOAA"</string>
+    <string name="kind_tide_source">"Vuorovesi · %1$s"</string>
+    <string name="kind_tide_chs">"Vuorovesi · CHS"</string>
+    <string name="kind_current_noaa">"Virtaus · NOAA"</string>
+    <string name="kind_current_chs">"Virtaus · CHS"</string>
     <string name="detail_none">"Ei mittauksia"</string>
     <string name="detail_network_missing">"Ilman verkkoyhteyttä %1$s asti"</string>
     <string name="detail_context">"Suurten vuorovesien tausta: %1$s. Tämä ei ole ennuste tälle salmelle."</string>

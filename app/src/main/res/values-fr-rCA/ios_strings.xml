@@ -72,6 +72,11 @@
     <string name="detail_all">"Toutes"</string>
     <string name="detail_tides">"Marées"</string>
     <string name="detail_currents">"Courants"</string>
+    <string name="kind_tide_noaa">"Marée · NOAA"</string>
+    <string name="kind_tide_source">"Marée · %1$s"</string>
+    <string name="kind_tide_chs">"Marée · CHS"</string>
+    <string name="kind_current_noaa">"Courant · NOAA"</string>
+    <string name="kind_current_chs">"Courant · CHS"</string>
     <string name="detail_none">"Aucun mesuré"</string>
     <string name="detail_network_missing">"Disponible hors ligne jusqu’au %1$s"</string>
     <string name="detail_context">"Contexte des grandes marées : %1$s. Il ne s’agit pas d’une prévision pour ce passage."</string>

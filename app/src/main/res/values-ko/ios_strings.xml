@@ -72,6 +72,11 @@
     <string name="detail_all">"전체"</string>
     <string name="detail_tides">"조석"</string>
     <string name="detail_currents">"조류"</string>
+    <string name="kind_tide_noaa">"조석 · NOAA"</string>
+    <string name="kind_tide_source">"조석 · %1$s"</string>
+    <string name="kind_tide_chs">"조석 · CHS"</string>
+    <string name="kind_current_noaa">"조류 · NOAA"</string>
+    <string name="kind_current_chs">"조류 · CHS"</string>
     <string name="detail_none">"측정값 없음"</string>
     <string name="detail_network_missing">"%1$s까지 오프라인 사용 가능"</string>
     <string name="detail_context">"큰 조석에 관한 정보: %1$s. 이 해협의 예측은 아닙니다."</string>

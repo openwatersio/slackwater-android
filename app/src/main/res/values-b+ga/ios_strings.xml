@@ -72,6 +72,11 @@
     <string name="detail_all">"Uile"</string>
     <string name="detail_tides">"Taoidí"</string>
     <string name="detail_currents">"Sruthanna"</string>
+    <string name="kind_tide_noaa">"Taoide · NOAA"</string>
+    <string name="kind_tide_source">"Taoide · %1$s"</string>
+    <string name="kind_tide_chs">"Taoide · CHS"</string>
+    <string name="kind_current_noaa">"Sruth · NOAA"</string>
+    <string name="kind_current_chs">"Sruth · CHS"</string>
     <string name="detail_none">"Gan tomhas"</string>
     <string name="detail_network_missing">"As líne go dtí %1$s"</string>
     <string name="detail_context">"Comhthéacs taoidí móra: %1$s. Ní tuar don turas seo é."</string>

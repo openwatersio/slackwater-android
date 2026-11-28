@@ -72,6 +72,11 @@
     <string name="detail_all">"Todas"</string>
     <string name="detail_tides">"Marés"</string>
     <string name="detail_currents">"Correntes"</string>
+    <string name="kind_tide_noaa">"Maré · NOAA"</string>
+    <string name="kind_tide_source">"Maré · %1$s"</string>
+    <string name="kind_tide_chs">"Maré · CHS"</string>
+    <string name="kind_current_noaa">"Corrente · NOAA"</string>
+    <string name="kind_current_chs">"Corrente · CHS"</string>
     <string name="detail_none">"Nenhuma medida"</string>
     <string name="detail_network_missing">"Sem ligação até %1$s"</string>
     <string name="detail_context">"Contexto de marés grandes: %1$s. Isto não é uma previsão para esta passagem."</string>
