@@ -20,20 +20,26 @@ class BundledCurrentRecordsTest {
         val at = Instant.parse("2026-12-19T12:00:00Z")
         val station = requireNotNull(BundledCurrentRecords(assets).harmonic("noaa/CHB9904"))
         val point = station.speeds(at, at, 1.0).single()
-        // Slackwater's TypeScript engine at the pinned revision, with the bundled station inputs.
-        assertEquals(-0.21295381993412227, point.speedKnots, 1e-6)
-        assertEquals(0.21338205337380495, point.magnitudeKnots, 1e-6)
-        assertEquals(157.26945660434467, requireNotNull(point.directionDegrees), 1e-5)
+        val record = assets.openStationDatabase("currents.tcdb").station("noaa/CHB9904")
+        assertEquals(Station.NodeCorrections.SCHUREMAN, record?.nodeCorrections)
+        // TypeScript beta.16 using the JSON axes and the TCDB's Schureman definitions.
+        assertEquals(-0.21695710097093557, point.speedKnots, 1e-6)
+        assertEquals(0.2173033938388449, point.magnitudeKnots, 1e-6)
+        // Cross-engine projection of the rounded axes differs by about 0.000013 degrees.
+        assertEquals(157.66492882484317, requireNotNull(point.directionDegrees), 2e-5)
     }
 
     @Test fun subordinateCurrentMatchesTheTypeScriptReferenceReduction() {
         val at = Instant.parse("2026-12-19T07:40:00Z")
         val records = BundledCurrentRecords(assets)
         val row = requireNotNull(records["noaa/PCT3896"])
-        val reference = requireNotNull(records.harmonic(row.getString("reference")))
+        val referenceId = row.getString("reference")
+        val reference = requireNotNull(records.harmonic(referenceId))
+        val referenceRecord = assets.openStationDatabase("currents.tcdb").station(referenceId)
+        assertEquals(Station.NodeCorrections.SCHUREMAN, referenceRecord?.nodeCorrections)
         val station = row.subordinateCurrent(reference)
         // The engines find reference events separately before interpolating the subordinate speed.
-        assertEquals(-0.5131688336090767, station.speeds(at, at, 1.0).single().speedKnots, 2e-4)
+        assertEquals(-0.512080513380702, station.speeds(at, at, 1.0).single().speedKnots, 2e-4)
     }
 }
 

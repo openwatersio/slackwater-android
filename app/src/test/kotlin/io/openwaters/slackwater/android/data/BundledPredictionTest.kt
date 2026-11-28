@@ -26,8 +26,9 @@ class BundledPredictionTest {
         val harbor = requireNotNull(database.station("noaa/9449880"))
         val at = Instant.parse("2026-12-19T12:00:00Z")
         val model = tideReference(harbor)
-        // Slackwater's TypeScript engine at the pinned revision, with the bundled station inputs.
-        assertEquals(1.6079792021908887, model.heights(at, at).single().heightMetres, 1e-6)
+        assertEquals(DatabaseCorrections.SCHUREMAN, harbor.nodeCorrections)
+        // TypeScript beta.16 with the bundled harmonic terms and Schureman definitions.
+        assertEquals(1.6103914327367537, model.heights(at, at).single().heightMetres, 1e-6)
     }
 
     @Test fun engineAcceptsEveryPackagedTideModel() {
