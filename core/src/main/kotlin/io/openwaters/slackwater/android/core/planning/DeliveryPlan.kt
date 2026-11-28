@@ -40,8 +40,12 @@ data class DeliveryPlan(
     ): DeliveryPlan {
         fun eligible(entry: AlertOccurrence): Boolean = entry.key !in deliveredKeys &&
             entry.fire <= horizon && entitlement.allows(maxOf(now, entry.fire))
+        // A rule edit brings forward one reminder, so a plan never holds two for one rule, including a plan an older
+        // build wrote.
+        val brought = mutableSetOf<UUID>()
         val pending = notifications.filter {
-            eligible(it) && (it.fire >= now || ((keepDueBroadcasts || it.originalFire != null) && it.isDeliverableAt(now)))
+            eligible(it) && (it.fire >= now || ((keepDueBroadcasts || it.originalFire != null) && it.isDeliverableAt(now))) &&
+                (it.originalFire == null || brought.add(it.ruleId))
         }
         val remaining = pending + overflow.filter { eligible(it) && it.fire >= now }
         return copy(notifications = remaining.take(REMINDER_BUDGET), overflow = remaining.drop(REMINDER_BUDGET))
@@ -65,16 +69,17 @@ fun deliveryPlan(
     val calendar = calendarOccurrences.filter { it.event > now && it.event <= calendarEnd }.sortedBy { it.event }
     val enabled = rules.filter { it.enabled && !it.heightNeedsReview && !it.isExpired(now) }.distinctBy { it.id }.associateBy { it.id }
     val alreadyScheduled = previous?.notifications.orEmpty().associateBy { it.key }
-    // Alerts §5.2 and §6 at the pinned documents: "Immediate reminders are limited to one occurrence per rule edit."
-    // A rule with a reminder already due but still waiting in Android has used its one, whichever event that is, and
-    // Android keeps it. Otherwise the walk, in event order, gives it to the soonest overdue event, or keeps one an
-    // earlier pass brought forward.
+    // Alerts §6 at 96567d88: "Immediate reminders are limited to one occurrence per rule edit." A rule with a reminder
+    // already due and waiting in the plan has used its one, whichever event that is; an edit sends that one now, under
+    // its own key, which replaces any alarm Android still holds for it, since the plan cannot tell whether one does.
+    // Otherwise the walk, in event order, gives the slot to the soonest overdue event, or keeps one an earlier pass
+    // brought forward.
     // The same keep conditions as the walk, so a slot goes only to a reminder the walk will keep. "Waiting" covers one
     // never brought forward (unchanged) and one an earlier edit brought forward (its reminder time unchanged).
     val immediateRules = occurrences.filter {
         val waiting = alreadyScheduled[it.key]
         it.ruleId in enabled && it.key !in deliveredKeys && it.isDeliverableAt(now) && it.fire < now &&
-            entitlement.allows(now) && (waiting == it || waiting?.originalFire == it.fire)
+            entitlement.allows(now) && (waiting == it || (waiting?.originalFire == it.fire && it.event > now))
     }.mapTo(mutableSetOf()) { it.ruleId }
     val notifications = occurrences.sortedBy { it.event }.mapNotNull { occurrence ->
         val rule = enabled[occurrence.ruleId] ?: return@mapNotNull null
@@ -84,8 +89,11 @@ fun deliveryPlan(
 
         val pending = alreadyScheduled[occurrence.key]
         // Android can still deliver a previously scheduled inexact alarm after its fire time. It stays, and as a
-        // reminder that is due it takes the rule's one overdue slot.
-        if (pending == occurrence) return@mapNotNull occurrence.also { immediateRules.add(rule.id) }
+        // reminder that is due it takes the rule's one overdue slot; an edit of its rule sends it now.
+        if (pending == occurrence) {
+            immediateRules.add(rule.id)
+            return@mapNotNull if (rule.id in newlySavedRuleIds) occurrence.copy(fire = now, originalFire = occurrence.fire) else occurrence
+        }
         if (occurrence.event <= now) return@mapNotNull null
         // One an earlier edit brought forward keeps its place; the pre-check gave its rule the slot.
         if (pending?.originalFire == occurrence.fire) {
