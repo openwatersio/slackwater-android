@@ -140,7 +140,6 @@
     <string name="panel_lat">"Lowest astronomical tide · %1$s"</string>
     <string name="panel_turn">"Selected turn · %1$s"</string>
     <string name="panel_ratio">"Yearly change · %1$.1f× the daily tide"</string>
-    <string name="panel_slack_compared">"Slack lasts %1$d minutes around this maximum, compared with about %2$d minutes here usually."</string>
     <string name="panel_swing_explain">"The difference between this swing’s high and low, %1$s."</string>
     <string name="panel_springs_follow">"Springs follow the new and full moon."</string>
     <string name="panel_orbit_scale">"The orbit’s shape is exaggerated to show the change in distance."</string>

@@ -150,7 +150,6 @@
   "panel_lat": "An taoide réalteolaíoch is ísle · %1$s",
   "panel_turn": "Casadh roghnaithe · %1$s",
   "panel_ratio": "Athrú bliantúil · %1$.1f× an taoide laethúil",
-  "panel_slack_compared": "Maireann an t-uisce marbh %1$d nóiméad timpeall an uasluais seo, i gcomparáid le thart ar %2$d nóiméad anseo de ghnáth.",
   "panel_swing_explain": "An difríocht idir lán mara agus lag trá an raoin seo, %1$s.",
   "panel_springs_follow": "Leanann rabharta an ghealach nua agus an ghealach lán.",
   "panel_orbit_scale": "Tá cruth na fithise áibhéalta chun an t-athrú faid a léiriú.",

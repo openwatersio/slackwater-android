@@ -138,7 +138,6 @@
   "panel_lat": "最低天文潮位 · %1$s",
   "panel_turn": "選択した転換点 · %1$s",
   "panel_ratio": "年間の変動 · 日々の潮汐の%1$.1f倍",
-  "panel_slack_compared": "この最強流前後の転流時間帯は%1$d分で、通常の約%2$d分と比較しています。",
   "panel_swing_explain": "この潮汐の満潮と干潮の差、%1$s。",
   "panel_springs_follow": "大潮は新月と満月の後に起こります。",
   "panel_orbit_scale": "距離の変化を示すため、軌道の形を誇張しています。",

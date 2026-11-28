@@ -140,7 +140,6 @@
     <string name="panel_lat">"Laagste astronomische getij · %1$s"</string>
     <string name="panel_turn">"Geselecteerd keerpunt · %1$s"</string>
     <string name="panel_ratio">"Jaarlijkse verandering · %1$.1f× het dagelijkse getij"</string>
-    <string name="panel_slack_compared">"Rond dit maximum duurt de kentering %1$d minuten, vergeleken met de gebruikelijke circa %2$d minuten hier."</string>
     <string name="panel_swing_explain">"Het verschil tussen hoog- en laagwater van dit getij, %1$s."</string>
     <string name="panel_springs_follow">"Springtij volgt op nieuwe en volle maan."</string>
     <string name="panel_orbit_scale">"De vorm van de baan is overdreven om de afstandsverandering te tonen."</string>

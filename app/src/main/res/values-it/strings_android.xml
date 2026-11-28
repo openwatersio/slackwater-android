@@ -144,7 +144,6 @@
     <string name="panel_lat">"Minima marea astronomica · %1$s"</string>
     <string name="panel_turn">"Inversione di marea selezionata · %1$s"</string>
     <string name="panel_ratio">"Variazione annuale · %1$.1f× la marea giornaliera"</string>
-    <string name="panel_slack_compared">"La stanca dura %1$d minuti intorno a questo massimo, rispetto ai circa %2$d minuti abituali qui."</string>
     <string name="panel_swing_explain">"La differenza tra l\'alta e la bassa marea di questa escursione, %1$s."</string>
     <string name="panel_springs_follow">"Le maree sizigiali seguono la luna nuova e la luna piena."</string>
     <string name="panel_orbit_scale">"La forma dell\'orbita è esagerata per mostrare la variazione di distanza."</string>

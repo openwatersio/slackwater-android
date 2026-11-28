@@ -140,7 +140,6 @@
     <string name="panel_lat">"Laveste astronomiske tidevand · %1$s"</string>
     <string name="panel_turn">"Valgt vendepunkt · %1$s"</string>
     <string name="panel_ratio">"Årlig ændring · %1$.1f× det daglige tidevand"</string>
-    <string name="panel_slack_compared">"Strømstille varer %1$d minutter omkring dette maksimum mod normalt ca. %2$d minutter her."</string>
     <string name="panel_swing_explain">"Forskellen mellem høj- og lavvande i dette udsving, %1$s."</string>
     <string name="panel_springs_follow">"Springflod følger ny- og fuldmåne."</string>
     <string name="panel_orbit_scale">"Banens form er overdrevet for at vise ændringen i afstand."</string>
