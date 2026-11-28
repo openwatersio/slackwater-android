@@ -85,6 +85,11 @@
     <string name="detail_all">"Alle"</string>
     <string name="detail_tides">"Gezeiten"</string>
     <string name="detail_currents">"Strömungen"</string>
+    <string name="kind_tide_noaa">"Gezeiten · NOAA"</string>
+    <string name="kind_tide_source">"Gezeiten · %1$s"</string>
+    <string name="kind_tide_chs">"Gezeiten · CHS"</string>
+    <string name="kind_current_noaa">"Strömung · NOAA"</string>
+    <string name="kind_current_chs">"Strömung · CHS"</string>
     <string name="detail_none">"Keine gemessen"</string>
     <string name="detail_network_missing">"Offline bis %1$s"</string>
     <string name="detail_context">"Einordnung bei großem Tidenhub: %1$s. Dies ist keine Vorhersage für diese Passage."</string>

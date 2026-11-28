@@ -85,6 +85,11 @@
     <string name="detail_all">"Alle"</string>
     <string name="detail_tides">"Tidevann"</string>
     <string name="detail_currents">"Strømmer"</string>
+    <string name="kind_tide_noaa">"Tidevann · NOAA"</string>
+    <string name="kind_tide_source">"Tidevann · %1$s"</string>
+    <string name="kind_tide_chs">"Tidevann · CHS"</string>
+    <string name="kind_current_noaa">"Strøm · NOAA"</string>
+    <string name="kind_current_chs">"Strøm · CHS"</string>
     <string name="detail_none">"Ingen målt"</string>
     <string name="detail_network_missing">"Frakoblet til og med %1$s"</string>
     <string name="detail_context">"Bakgrunn for store tidevann: %1$s. Dette er ikke en prognose for dette sundet."</string>

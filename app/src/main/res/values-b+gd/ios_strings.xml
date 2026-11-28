@@ -85,6 +85,11 @@
     <string name="detail_all">"Na h-uile"</string>
     <string name="detail_tides">"Seòlan-mara"</string>
     <string name="detail_currents">"Sruthan"</string>
+    <string name="kind_tide_noaa">"Seòl-mara · NOAA"</string>
+    <string name="kind_tide_source">"Seòl-mara · %1$s"</string>
+    <string name="kind_tide_chs">"Seòl-mara · CHS"</string>
+    <string name="kind_current_noaa">"Sruth · NOAA"</string>
+    <string name="kind_current_chs">"Sruth · CHS"</string>
     <string name="detail_none">"Cha deach gin a thomhas"</string>
     <string name="detail_network_missing">"Far loidhne gu ruige %1$s"</string>
     <string name="detail_context">"Co-theacsa seòl-mara mhòir: %1$s. Chan e ro-innse a tha seo airson an turais seo."</string>

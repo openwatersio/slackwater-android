@@ -120,4 +120,35 @@ class CalendarLifecycleTest {
             access.update(prior)
         }
     }
+
+    /**
+     * Alerts §5.1: a subscription whose forecast had no events stays on without a calendar. Its later passes are
+     * settled even when the forecast cannot be read, rather than asking JobScheduler to retry with backoff.
+     */
+    @Test fun aSubscriptionWaitingForItsFirstEventSettlesWithoutACalendar() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        grantCalendarPermissions(app)
+        val id = StationId("chs-arran-rapids")
+        val access = ReminderAccessStore.get(app)
+        val prior = access.current()
+        val state = CalendarStateStore.get(app)
+        val before = state.state.first()
+        val models = ModelStore.get(app)
+        val window = (models.read(id, ModelKind.ONLINE_WINDOW) as? io.openwaters.slackwater.android.data.StoredModel.Ready)?.record
+        val repo = CalendarRepository.get(app)
+        try {
+            access.update(ReminderEntitlement.Purchased)
+            // No saved predictions, so the plan has no events to publish.
+            models.remove(id, ModelKind.ONLINE_WINDOW)
+            state.edit { it.copy(subscriptions = listOf(StationSubscription(id, null, CalendarOrigin.PURCHASED, pendingWork = false)),
+                invalidations = emptyMap()) }
+            assertTrue(repo.reconcile())
+            assertNull(state.state.first().subscriptions.single().calendarId)
+            assertEquals(0, repo.eventCount(id))
+        } finally {
+            state.edit { before }
+            window?.let { models.write(id, ModelKind.ONLINE_WINDOW, it) }
+            access.update(prior)
+        }
+    }
 }
