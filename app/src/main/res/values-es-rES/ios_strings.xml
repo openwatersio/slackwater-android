@@ -43,6 +43,10 @@
     <string name="chart_low">"Bajamar"</string>
     <string name="chart_max_flood">"Máximo flujo"</string>
     <string name="chart_max_ebb">"Máximo reflujo"</string>
+    <string name="widget_max_flood">"Máximo flujo %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Máximo reflujo %1$s %2$s"</string>
+    <string name="widget_min_flood">"Mínimo flujo %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Mínimo reflujo %1$s %2$s"</string>
     <string name="chart_min_flood">"Mínimo flujo"</string>
     <string name="chart_min_ebb">"Mínimo reflujo"</string>
     <string name="spoken_max_flood">"Corriente máxima de flujo"</string>

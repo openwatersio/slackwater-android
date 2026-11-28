@@ -43,6 +43,10 @@
     <string name="chart_low">"Bassa"</string>
     <string name="chart_max_flood">"Flusso max"</string>
     <string name="chart_max_ebb">"Riflusso max"</string>
+    <string name="widget_max_flood">"Flusso max %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Riflusso max %1$s %2$s"</string>
+    <string name="widget_min_flood">"Flusso minimo %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Riflusso minimo %1$s %2$s"</string>
     <string name="chart_min_flood">"Flusso minimo"</string>
     <string name="chart_min_ebb">"Riflusso minimo"</string>
     <string name="spoken_max_flood">"Corrente massima di flusso"</string>

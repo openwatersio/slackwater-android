@@ -5,10 +5,13 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.ChsCurrentFit
+import io.openwaters.slackwater.CurrentEvent
 import io.openwaters.slackwater.CurrentEventKind
+import io.openwaters.slackwater.CurrentPoint
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.prediction.*
 import io.openwaters.slackwater.android.core.station.StationId
+import io.openwaters.slackwater.android.core.station.formatSpeedValue
 import io.openwaters.slackwater.android.data.*
 import java.io.File
 import java.time.Instant
@@ -35,6 +38,41 @@ class WidgetRenderingTest {
             view = remote.apply(context, FrameLayout(context))
         }
         return view
+    }
+
+    /** A current's caption names its next confirmed event of any kind, a maximum or minimum with its speed. */
+    @Test fun aCurrentCaptionNamesItsNextEventOfAnyKind() = runBlocking {
+        val id = StationId("current:noaa/PCT1391")
+        val prefs = ReadingPreferences(speedUnit = SpeedUnit.METRES_PER_SECOND)
+        val unit = context.getString(R.string.unit_metres_per_second)
+        fun ms(knots: Double) = formatSpeedValue(knots, io.openwaters.slackwater.android.core.station.SpeedUnitKind.METRES_PER_SECOND, context.resources.configuration.locales[0])
+        // From now, speed eases to a 0.7 kn lull at +1 h and builds to 2.3 kn at +4 h, every 6 hours, so each event has
+        // its turn after it.
+        fun repo(events: List<CurrentEvent>, sign: Double = 1.0, capabilities: StationCapabilities = StationCapabilities.HARMONIC_CURRENT,
+                 speed: (Double) -> Double = { hours -> 1.5 + 0.8 * kotlin.math.cos(Math.PI * (hours - 4) / 3) }) =
+            object : PredictionRepository {
+                override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) = PredictionResult.Ready(id, span,
+                    "fixture", capabilities, PredictionSeries.Current((0..96).map {
+                        val time = span.start.plusSeconds(it * 1800L)
+                        CurrentPoint(time, sign * speed(java.time.Duration.between(now, time).seconds / 3600.0))
+                    }, events, 60.0, 240.0))
+            }
+        fun caption(repo: PredictionRepository) = runBlocking { rendered(repo, id, prefs = prefs) }
+            .findViewById<TextView>(R.id.widget_event).text.toString()
+        val lull = listOf(CurrentEvent(now.plusSeconds(3600), 0.7, CurrentEventKind.MIN_FLOOD))
+        assertTrue(caption(repo(lull)).startsWith(context.getString(R.string.widget_min_flood, ms(0.7), unit) + " · "))
+        val ebbLull = listOf(CurrentEvent(now.plusSeconds(3600), -0.7, CurrentEventKind.MIN_EBB))
+        assertTrue(caption(repo(ebbLull, -1.0)).startsWith(context.getString(R.string.widget_min_ebb, ms(0.7), unit) + " · "))
+        val flood = listOf(CurrentEvent(now.plusSeconds(4 * 3600L), 2.3, CurrentEventKind.MAX_FLOOD))
+        assertTrue(caption(repo(flood)).startsWith(context.getString(R.string.widget_max_flood, ms(2.3), unit) + " · "))
+        val ebb = listOf(CurrentEvent(now.plusSeconds(4 * 3600L), -2.3, CurrentEventKind.MAX_EBB))
+        assertTrue(caption(repo(ebb, -1.0)).startsWith(context.getString(R.string.widget_max_ebb, ms(2.3), unit) + " · "))
+        // An approximate model's speed is marked as its reading is.
+        val provisional = caption(repo(flood, capabilities = StationCapabilities.PROVISIONAL_CURRENT))
+        assertTrue(provisional, provisional.startsWith(context.getString(R.string.widget_max_flood, "~" + ms(2.3), unit) + " · "))
+        // A maximum the samples never turn from, as where a downloaded block ends mid-rise, is not named.
+        val rising = caption(repo(flood, speed = { hours -> 1.0 + 0.1 * (hours + 24) }))
+        assertFalse(rising, rising.contains(context.getString(R.string.widget_max_flood, ms(2.3), unit)))
     }
 
     @Test fun provisionalSettingsAndInvalidRecordReachTheLauncherCard() = runBlocking {

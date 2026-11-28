@@ -10,7 +10,7 @@ With both emulator radios off and the app process absent, the launcher retained 
 
 An online current station needs a saved uninterrupted prediction covering the requested widget span. A current fit must pass the same recipe and fit-window checks used in the app. The rendering tests use an expired Arran Rapids window and compatible and incompatible Johnstone Strait fits. Settings tests exercise station successors and selection by tide or current.
 
-“Nearest” uses the last station IDs found under the current location permission from the app’s foreground fix or a usable last-known system fix read during configuration. The widget never requests background location. WorkManager schedules periodic refresh and can defer it. Each card includes its snapshot time. A measured current window can show its observed closing as a station-local time.
+“Nearest” uses the last station IDs found under the current location permission from the app’s foreground fix or a usable last-known system fix read during configuration. The widget never requests background location. WorkManager schedules periodic refresh and can defer it. Each card includes its snapshot time. A measured current window can show its observed closing as a station-local time. Otherwise the caption names the next event: a high or low, or for a current a slack where the water is truly slack, or a maximum or same-direction minimum with its speed once a later sample confirms the turn ("Minimum flood 0.7 kn", "~" from an approximate model). The wording is the iOS accessory widget's; the iOS home-screen widgets show no such line. `WidgetRenderingTest.aCurrentCaptionNamesItsNextEventOfAnyKind` covers the current labels.
 
 ## Saved stations and model replacement
 

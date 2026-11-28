@@ -40,6 +40,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import io.openwaters.slackwater.android.core.prediction.confirmedEvents
+import io.openwaters.slackwater.android.map.unitLabel
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -103,16 +105,28 @@ internal suspend fun renderStationWidget(
     val close = curve?.windowClosing(now)
     val event = when (val series = ready.series) {
         is PredictionSeries.Tide -> series.events.firstOrNull { it.time > now }?.let {
-            (if (it.kind == ExtremeKind.HIGH) R.string.chart_high else R.string.chart_low) to it.time
+            context.getString(if (it.kind == ExtremeKind.HIGH) R.string.chart_high else R.string.chart_low) to it.time
         }
-        is PredictionSeries.Current -> series.events.firstOrNull { it.time > now && it.kind == io.openwaters.slackwater.CurrentEventKind.SLACK }
-            ?.let { R.string.card_slack to it.time }
-        is PredictionSeries.Derived -> series.slacks.firstOrNull { it.time > now }?.let { R.string.card_slack to it.time }
+        // The next confirmed event of any kind, worded as the iOS accessory widget words it: a maximum or same-direction
+        // minimum carries its speed, marked "~" from an approximate model as the reading is.
+        is PredictionSeries.Current -> series.confirmedEvents().firstOrNull { it.time > now }?.let {
+            val value = formatSpeedValue(abs(it.speedKnots), prefs.speedUnit.kind, locale)
+            val speed = if (ready.approximate) "~$value" else value
+            val unit = context.getString(prefs.speedUnit.unitLabel)
+            when (it.kind) {
+                io.openwaters.slackwater.CurrentEventKind.SLACK -> context.getString(R.string.card_slack)
+                io.openwaters.slackwater.CurrentEventKind.MAX_FLOOD -> context.getString(R.string.widget_max_flood, speed, unit)
+                io.openwaters.slackwater.CurrentEventKind.MAX_EBB -> context.getString(R.string.widget_max_ebb, speed, unit)
+                io.openwaters.slackwater.CurrentEventKind.MIN_FLOOD -> context.getString(R.string.widget_min_flood, speed, unit)
+                io.openwaters.slackwater.CurrentEventKind.MIN_EBB -> context.getString(R.string.widget_min_ebb, speed, unit)
+            } to it.time
+        }
+        is PredictionSeries.Derived -> series.slacks.firstOrNull { it.time > now }?.let { context.getString(R.string.card_slack) to it.time }
     }
     fun eventTime(time: Instant): String = if (time.atZone(zone).toLocalDate() == now.atZone(zone).toLocalDate())
         formatter.format(time) else stamp.format(time)
     val caption = if (close != null) context.getString(R.string.widget_event_time, context.getString(R.string.chart_closes), eventTime(close))
-        else event?.let { (label, time) -> context.getString(R.string.widget_event_time, context.getString(label), eventTime(time)) }
+        else event?.let { (label, time) -> context.getString(R.string.widget_event_time, label, eventTime(time)) }
     if (caption != null) {
         views.setTextViewText(R.id.widget_event, caption)
         views.setViewVisibility(R.id.widget_event, View.VISIBLE)

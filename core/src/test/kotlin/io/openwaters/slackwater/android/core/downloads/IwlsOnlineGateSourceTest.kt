@@ -30,10 +30,11 @@ class IwlsOnlineGateSourceTest {
     private val anchor = Instant.parse("2026-08-22T21:00:00Z")
     private val first = Instant.parse("2026-08-22T00:00:00Z")
 
-    @Test fun usesBothOfficialSeriesAndLeavesUnpairedInstantsUncovered() = runBlocking {
-        // Sechelt's recorded IWLS flood-to-ebb transition, with one direction removed.
+    @Test fun keepsFullVectorsAndBearinglessSpeeds() = runBlocking {
+        // Sechelt's recorded IWLS flood-to-ebb transition, with one direction removed, one set 15° off the axis and
+        // two a degree off its bearings.
         val speeds = listOf(3.895, 2.922, 1.971, 1.083, 0.29, 0.379)
-        val directions = listOf(135, 135, null, 135, 135, 315)
+        val directions = listOf(135, 135, null, 150, 134, 314)
         val end = Instant.parse("2026-09-21T07:00:00Z")
         val plan = IwlsFetch.chunkPlan(32.0, end)
         val calls = mutableListOf<URL>()
@@ -59,9 +60,27 @@ class IwlsOnlineGateSourceTest {
             .map { it.toString() }, calls.drop(2).map { it.toString() })
         assertEquals(135.0, fetched.floodDirection, 0.0)
         assertEquals(315.0, fetched.ebbDirection, 0.0)
-        assertEquals(listOf(0, 1, 3, 4, 5).map { first.plus(Duration.ofMinutes(15L * it)) }, fetched.points.map { it.time })
+        // CHS data model §4: every measured instant is kept, with its full speed and direction beside the axis value.
+        assertEquals((0..5).map { first.plus(Duration.ofMinutes(15L * it)) }, fetched.points.map { it.time })
         assertEquals(3.895, fetched.points.first().speedKnots, 1e-10)
+        assertEquals(3.895, fetched.points.first().magnitudeKnots, 1e-10)
+        assertEquals(135.0, fetched.points.first().directionDegrees!!, 0.0)
         assertEquals(-0.379, fetched.points.last().speedKnots, 1e-10)
+        assertEquals(0.379, fetched.points.last().magnitudeKnots, 1e-10)
+        assertEquals(315.0, fetched.points.last().directionDegrees!!, 0.0)
+        // A set a degree off a bearing reads along it; one further off keeps its set and projects onto the axis.
+        assertEquals(0.29, fetched.points[4].speedKnots, 1e-10)
+        assertEquals(135.0, fetched.points[4].directionDegrees!!, 0.0)
+        assertEquals(1.083 * kotlin.math.cos(15 * kotlin.math.PI / 180), fetched.points[3].speedKnots, 1e-10)
+        assertEquals(150.0, fetched.points[3].directionDegrees!!, 0.0)
+        // The instant without a direction keeps its measured speed, with direction unknown and an axis estimate
+        // between its neighbours, clamped to that speed.
+        val unknown = fetched.points[2]
+        assertEquals(1.971, unknown.magnitudeKnots, 1e-10)
+        assertNull(unknown.directionDegrees)
+        assertTrue(unknown.magnitudeIsKnown)
+        // Its neighbours interpolate to 1.984 kn on the axis, more than its own 1.971 kn, so the estimate is clamped.
+        assertEquals(1.971, unknown.speedKnots, 1e-10)
     }
 
     @Test fun invalidOrMissingGateTimezoneUsesUtcAcrossDevices() {

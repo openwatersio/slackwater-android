@@ -43,6 +43,10 @@
     <string name="chart_low">"Lav"</string>
     <string name="chart_max_flood">"Maks. flod"</string>
     <string name="chart_max_ebb">"Maks. ebbe"</string>
+    <string name="widget_max_flood">"Maks. flod %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Maks. ebbe %1$s %2$s"</string>
+    <string name="widget_min_flood">"Minimum flod %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Minimum ebbe %1$s %2$s"</string>
     <string name="chart_min_flood">"Minimum flod"</string>
     <string name="chart_min_ebb">"Minimum ebbe"</string>
     <string name="spoken_max_flood">"Maksimal flodstrøm"</string>

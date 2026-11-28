@@ -43,6 +43,10 @@
     <string name="chart_low">"Lag trá"</string>
     <string name="chart_max_flood">"Buaic tuile"</string>
     <string name="chart_max_ebb">"Buaic aife"</string>
+    <string name="widget_max_flood">"Buaic tuile %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Buaic aife %1$s %2$s"</string>
+    <string name="widget_min_flood">"Íosmhéid tuile %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Íosmhéid aife %1$s %2$s"</string>
     <string name="chart_min_flood">"Íosmhéid tuile"</string>
     <string name="chart_min_ebb">"Íosmhéid aife"</string>
     <string name="spoken_max_flood">"Sruth tuile ag a bhuaic"</string>

@@ -43,6 +43,10 @@
     <string name="chart_low">"Tràigh"</string>
     <string name="chart_max_flood">"Braise lìonaidh"</string>
     <string name="chart_max_ebb">"Braise tràghaidh"</string>
+    <string name="widget_max_flood">"Braise lìonaidh %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Braise tràghaidh %1$s %2$s"</string>
+    <string name="widget_min_flood">"Lìonadh as laige %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Tràghadh as laige %1$s %2$s"</string>
     <string name="chart_min_flood">"Lìonadh as laige"</string>
     <string name="chart_min_ebb">"Tràghadh as laige"</string>
     <string name="spoken_max_flood">"Braise an t-srutha-lìonaidh"</string>
