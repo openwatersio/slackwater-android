@@ -1,6 +1,7 @@
 package io.openwaters.slackwater.android.core.prediction
 
 import io.openwaters.slackwater.*
+import io.openwaters.slackwater.android.core.downloads.isUnknownVector
 import io.openwaters.slackwater.android.core.station.StationId
 import java.time.Duration
 import java.time.Instant
@@ -57,7 +58,9 @@ object BoundedPredictions {
             val block = points.subList(start, i)
             val coverage = intersect(block.first().time, block.last().time, span)
             if (coverage != null) {
-                val events = sampleEvents(block).filter { it.time in coverage }
+                // Only a slack where the full speed is zero: a crossing with water still running across is not one.
+                val events = sampleEvents(block).filter { it.time in coverage && (it.kind != CurrentEventKind.SLACK ||
+                    readCurrent(it.time, block, listOf(it), null, null)?.state == CurrentState.SLACK) }
                 covered += PredictionResult.Ready(id, coverage, "CHS", StationCapabilities.ONLINE_CURRENT,
                     PredictionSeries.Current(slice(block,coverage) { it.time }, events, flood, ebb))
             }
@@ -70,17 +73,40 @@ object BoundedPredictions {
         }
     }
 
+    /**
+     * Scrubber §13.2: a slack at an exact-zero sample or a linear crossing between opposite-sign samples, and each signed
+     * run's largest sample as its maximum, scanning only samples whose direction is known. A run's maximum is omitted
+     * when a faster sample with unknown direction sits in or next to it, since its axis maximum is then uncertain, and
+     * no event is placed inside an unknown sample's span (as the iOS reference's sampleEvents). [current] then keeps a
+     * slack only where the full speed is zero.
+     */
     private fun sampleEvents(points: List<CurrentPoint>): List<CurrentEvent> {
+        val known = points.filter { !it.isUnknownVector }
+        val unknown = points.filter { it.isUnknownVector }
+        val unknownTimes = unknown.map { it.time }
+        // Indices of the unknown samples from [from] through [to]; sample times are distinct.
+        fun unknownIn(from: Instant, to: Instant) = unknownTimes.binarySearch(from).let { if (it < 0) -it - 1 else it } until
+            unknownTimes.binarySearch(to).let { if (it < 0) -it - 1 else it + 1 }
         val events = mutableListOf<CurrentEvent>()
         var peak: CurrentPoint? = null
+        var runFirst = -1
+        var runLast = -1
         fun finishRun() {
-            peak?.let { events += CurrentEvent(it.time, it.speedKnots,
-                if (it.speedKnots > 0) CurrentEventKind.MAX_FLOOD else CurrentEventKind.MAX_EBB) }
+            val top = peak
+            if (top != null) {
+                // The first and last runs reach the block's ends, past any unknown samples there.
+                val from = known.getOrNull(runFirst - 1)?.time ?: points.first().time
+                val to = known.getOrNull(runLast + 1)?.time ?: points.last().time
+                val uncertain = unknownIn(from, to).any { unknown[it].magnitudeKnots > abs(top.speedKnots) }
+                if (!uncertain) events += CurrentEvent(top.time, top.speedKnots,
+                    if (top.speedKnots > 0) CurrentEventKind.MAX_FLOOD else CurrentEventKind.MAX_EBB)
+            }
             peak = null
+            runFirst = -1
         }
-        if (points.size < 2) return emptyList()
-        for ((i, p) in points.withIndex()) {
-            val prev = points.getOrNull(i-1)
+        if (known.size < 2) return emptyList()
+        for ((i, p) in known.withIndex()) {
+            val prev = known.getOrNull(i - 1)
             if (p.speedKnots == 0.0) {
                 if (prev != null && prev.speedKnots != 0.0) {
                     finishRun()
@@ -90,13 +116,29 @@ object BoundedPredictions {
                 if (prev != null && prev.speedKnots * p.speedKnots < 0) {
                     finishRun()
                     val fraction = prev.speedKnots / (prev.speedKnots - p.speedKnots)
-                    val t = prev.time.plusNanos((Duration.between(prev.time,p.time).toNanos() * fraction).roundToLong())
+                    val t = prev.time.plusNanos((Duration.between(prev.time, p.time).toNanos() * fraction).roundToLong())
                     events += CurrentEvent(t, 0.0, CurrentEventKind.SLACK)
                 }
+                if (runFirst < 0) runFirst = i
+                runLast = i
                 if (peak == null || abs(p.speedKnots) > abs(requireNotNull(peak).speedKnots)) peak = p
             }
         }
         finishRun()
-        return events.sortedBy { it.time }
+        // No event inside an unknown sample's span, between the samples either side of it, and no peak at its edge that
+        // the unknown sample may exceed.
+        // Only a sample next to the event's position can hold it in its span.
+        val times = points.map { it.time }
+        return events.filter { e ->
+            val at = times.binarySearch(e.time)
+            val near = if (at >= 0) (at - 1)..(at + 1) else (-at - 2)..(-at - 1)
+            near.none { n ->
+                val p = points.getOrNull(n)?.takeIf { it.isUnknownVector } ?: return@none false
+                val from = points.getOrNull(n - 1)?.time ?: p.time
+                val to = points.getOrNull(n + 1)?.time ?: p.time
+                (e.time > from && e.time < to) ||
+                    ((e.time == from || e.time == to) && e.kind != CurrentEventKind.SLACK && p.magnitudeKnots > abs(e.speedKnots))
+            }
+        }.sortedBy { it.time }
     }
 }

@@ -49,12 +49,18 @@ class IwlsOnlineGateSource internal constructor(cacheDirectory: File, transport:
             speeds += series(ChsCurrentFit.SPEED_SERIES)
             directions += series(ChsCurrentFit.DIRECTION_SERIES)
         }
-        val points = ChsCurrentFit.project(speeds, directions, flood)
-            .filter { it.time in start..end }
-            .distinctBy { it.time }
-            .sortedBy { it.time }
-            .map { CurrentPoint(it.time, it.value) }
-        if (points.isEmpty()) throw IwlsException.Permanent("${station.name}: IWLS returned no paired current samples")
-        FetchedOnlineGate(points, flood, ebb)
+        // CHS data model §4: keep the full speed and direction beside the flood-axis projection, and keep a measured
+        // speed whose direction is missing as a known speed with unknown direction rather than dropping it.
+        val speedAt = LinkedHashMap<Instant, Double>()
+        for (s in speeds) if (s.value.isFinite() && s.value >= 0 && s.time in start..end) speedAt.putIfAbsent(s.time, s.value)
+        val directionAt = HashMap<Instant, Double>()
+        for (d in directions) if (d.value.isFinite()) directionAt.putIfAbsent(d.time, d.value)
+        val points = speedAt.entries.sortedBy { it.key }.map { (time, speed) ->
+            val direction = directionAt[time]
+            if (direction != null) vectorPoint(time, speed, direction, flood, ebb)
+            else CurrentPoint(time, 0.0, speed, null, magnitudeIsKnown = speed > 0)
+        }
+        if (points.isEmpty()) throw IwlsException.Permanent("${station.name}: IWLS returned no current speeds")
+        FetchedOnlineGate(fillUnknownAxis(points), flood, ebb)
     }
 }
