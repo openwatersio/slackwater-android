@@ -274,6 +274,51 @@
       "english": "Minimum ebb"
     },
     {
+      "name": "spoken_max_flood",
+      "key": "Maximum flood current",
+      "english": "Maximum flood current"
+    },
+    {
+      "name": "spoken_max_ebb",
+      "key": "Maximum ebb current",
+      "english": "Maximum ebb current"
+    },
+    {
+      "name": "spoken_min_flood",
+      "key": "Minimum flood current",
+      "english": "Minimum flood current"
+    },
+    {
+      "name": "spoken_min_ebb",
+      "key": "Minimum ebb current",
+      "english": "Minimum ebb current"
+    },
+    {
+      "name": "spoken_slack",
+      "key": "Slack current",
+      "english": "Slack current"
+    },
+    {
+      "name": "spoken_high",
+      "key": "High tide",
+      "english": "High tide"
+    },
+    {
+      "name": "spoken_low",
+      "key": "Low tide",
+      "english": "Low tide"
+    },
+    {
+      "name": "spoken_rise",
+      "key": "Fastest rising tide",
+      "english": "Fastest rising tide"
+    },
+    {
+      "name": "spoken_fall",
+      "key": "Fastest falling tide",
+      "english": "Fastest falling tide"
+    },
+    {
       "name": "chart_fast_rise",
       "key": "Fastest rise",
       "english": "Fastest rise"

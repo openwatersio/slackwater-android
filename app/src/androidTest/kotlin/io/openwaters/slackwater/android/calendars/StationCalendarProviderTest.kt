@@ -124,6 +124,20 @@ class StationCalendarProviderTest {
         assertNotEquals(row, rows(id).keys.single())
     }
 
+    /** A calendar published under an earlier title, such as "Name Currents", is renamed in place, not replaced. */
+    @Test fun aNewTitleRenamesTheSameCalendar() {
+        val id = provider.reconcile(station, null, "Same station name Currents", listOf(entry(3600)), now).also(cleanup::add)
+        assertEquals(id, provider.reconcile(station, id, "Same station name Currents · Slackwater", listOf(entry(3600)), now))
+        resolver.query(Calendars.CONTENT_URI, arrayOf(Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME), "${Calendars.NAME}=? AND ${Calendars.DELETED}=0",
+            arrayOf("station/${station.value}"), null)!!.use {
+            assertEquals(1, it.count)
+            assertTrue(it.moveToFirst())
+            assertEquals(id, it.getLong(0))
+            assertEquals("Same station name Currents · Slackwater", it.getString(1))
+        }
+        assertEquals(1, rows(id).size)
+    }
+
     @Test fun legacyRowKeepsItsIdAndLinkAcrossTwoAppLanguages() {
         val legacy = entry(3600).copy(title = "High tide 1.25 m", heightM = 1.25)
         val id = provider.reconcile(station, null, title, emptyList(), now).also(cleanup::add)

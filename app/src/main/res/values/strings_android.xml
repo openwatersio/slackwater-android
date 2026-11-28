@@ -48,14 +48,6 @@
     <string name="station_calendar_active">"Subscribed"</string>
     <string name="station_calendar_failed">"Calendar could not be updated. Check access and try again."</string>
     <string name="station_calendar_pending_remove">"Removal pending"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d minute"</item>
-        <item quantity="other">"%1$d minutes"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d hour"</item>
-        <item quantity="other">"%1$d hours"</item>
-    </plurals>
     <string name="detail_related_currents">"Currents at %1$s"</string>
     <string name="detail_namesakes">"Other locations (%1$d)"</string>
     <string name="detail_position">"Position"</string>

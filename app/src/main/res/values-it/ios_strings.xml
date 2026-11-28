@@ -45,6 +45,15 @@
     <string name="chart_max_ebb">"Riflusso max"</string>
     <string name="chart_min_flood">"Flusso minimo"</string>
     <string name="chart_min_ebb">"Riflusso minimo"</string>
+    <string name="spoken_max_flood">"Corrente massima di flusso"</string>
+    <string name="spoken_max_ebb">"Corrente massima di riflusso"</string>
+    <string name="spoken_min_flood">"Corrente minima di flusso"</string>
+    <string name="spoken_min_ebb">"Corrente minima di riflusso"</string>
+    <string name="spoken_slack">"Stanca della corrente"</string>
+    <string name="spoken_high">"Alta marea"</string>
+    <string name="spoken_low">"Bassa marea"</string>
+    <string name="spoken_rise">"Marea in salita più rapida"</string>
+    <string name="spoken_fall">"Marea in discesa più rapida"</string>
     <string name="chart_fast_rise">"Salita più rapida"</string>
     <string name="chart_fast_fall">"Discesa più rapida"</string>
     <string name="chart_window">"Finestra di stanca"</string>

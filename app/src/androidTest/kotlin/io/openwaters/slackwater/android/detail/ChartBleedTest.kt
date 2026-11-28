@@ -23,6 +23,14 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import io.openwaters.slackwater.TidePoint
 import io.openwaters.slackwater.TideRatePoint
 import io.openwaters.slackwater.android.core.prediction.PredictionSeries
@@ -32,6 +40,7 @@ import io.openwaters.slackwater.android.core.station.StationKind
 import io.openwaters.slackwater.android.core.timeline.SkyBody
 import io.openwaters.slackwater.android.core.timeline.SkyFrame
 import java.time.Instant
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,5 +107,47 @@ class ChartBleedTest {
             val pixel = header[x, y]
             pixel.red > 0.9f && pixel.green > 0.9f && pixel.blue > 0.9f
         } })
+    }
+
+    /**
+     * A side safe area, such as a camera cutout in landscape: the strip paints on under it to the screen's edge, while
+     * its box, and so its centre line, touch area and controls, stay on the page's content. The page pads the inset
+     * inside its vertical scroll, which clips content 30 dp past its own width; 60 dp is past that allowance.
+     */
+    @Test fun theStripPaintsUnderASideInsetWhileItsCentreStaysOnTheContent() {
+        val fridayHarbor = StationIdentity(StationId("noaa/9449880"), "Friday Harbor", "", 48.5453, -123.0125, StationKind.Tide)
+        val points = (-6..6).map { TidePoint(now.plusSeconds(it * 3600L), 1.0 + it * 0.05) }
+        val series = PredictionSeries.Tide(points, points.map { TideRatePoint(it.time, 0.05) }, emptyList())
+        var layout by mutableStateOf(LayoutDirection.Ltr)
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides layout) {
+                Column(Modifier.testTag("page").width(300.dp).height(500.dp).verticalScroll(rememberScrollState())
+                    .padding(start = 60.dp).padding(16.dp)) {
+                    TimelineCanvas(fridayHarbor, series, emptyList(), now, now, Modifier.testTag("plot"),
+                        controlsVisible = false, showSky = false, bleed = 16.dp, paintStart = 60.dp)
+                }
+            }
+        }
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            compose.runOnIdle { layout = direction }
+            compose.waitForIdle()
+            val plot = compose.onNodeWithTag("plot").getUnclippedBoundsInRoot()
+            // The content runs 76 dp to 284 dp from the start side; its centre, 180 dp, is the strip's.
+            val centre = (plot.left + plot.right).value / 2
+            assertEquals("$direction centre", if (direction == LayoutDirection.Ltr) 180f else 120f, centre, 0.5f)
+            val page = compose.onNodeWithTag("page").captureToImage().toPixelMap()
+            val y = with(compose.density) { 200.dp.toPx() }.toInt()
+            val edge = with(compose.density) { 3.dp.toPx() }.toInt()
+            val start = if (direction == LayoutDirection.Ltr) edge else page.width - 1 - edge
+            val end = page.width - 1 - start
+            // The sky's gradient runs top to bottom only, so the strip's paint is one colour across a row. The end
+            // edge is inside the strip's own box; below the strip the window's background shows instead.
+            fun same(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color) =
+                abs(a.red - b.red) < 0.03f && abs(a.green - b.green) < 0.03f && abs(a.blue - b.blue) < 0.03f
+            val painted = page[end, y]
+            val below = with(compose.density) { 490.dp.toPx() }.toInt()
+            assertTrue("$direction the end edge is paint, not background", !same(page[start, below], painted))
+            assertTrue("$direction painted under the start inset", same(page[start, y], painted))
+        }
     }
 }

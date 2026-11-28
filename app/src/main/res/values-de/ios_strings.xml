@@ -45,6 +45,15 @@
     <string name="chart_max_ebb">"Max. Ebbstrom"</string>
     <string name="chart_min_flood">"Minimaler Flutstrom"</string>
     <string name="chart_min_ebb">"Minimaler Ebbstrom"</string>
+    <string name="spoken_max_flood">"Maximaler Flutstrom"</string>
+    <string name="spoken_max_ebb">"Maximaler Ebbstrom"</string>
+    <string name="spoken_min_flood">"Minimaler Flutstrom"</string>
+    <string name="spoken_min_ebb">"Minimaler Ebbstrom"</string>
+    <string name="spoken_slack">"Stauwasser"</string>
+    <string name="spoken_high">"Hochwasser"</string>
+    <string name="spoken_low">"Niedrigwasser"</string>
+    <string name="spoken_rise">"Schnellster Wasseranstieg"</string>
+    <string name="spoken_fall">"Schnellster Wasserrückgang"</string>
     <string name="chart_fast_rise">"Schnellster Anstieg"</string>
     <string name="chart_fast_fall">"Schnellster Abfall"</string>
     <string name="chart_window">"Stauwasserfenster"</string>

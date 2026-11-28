@@ -154,8 +154,9 @@ internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, rea
         if (kotlin.math.abs(it) < 0.05) stringResource(R.string.detail_none) else "%.2f kn".format(it)) }
 }
 
+/** [moment] is the selected time a report carries; with none, the report carries the time it is sent. */
 @Composable
-internal fun DetailFeedback(station: StationIdentity, moment: Instant, link: String?, unavailable: Boolean = false) {
+internal fun DetailFeedback(station: StationIdentity, moment: Instant?, link: String?, unavailable: Boolean = false) {
     var menu by remember(LocalDialogSession.current) { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -163,7 +164,7 @@ internal fun DetailFeedback(station: StationIdentity, moment: Instant, link: Str
         menu = false
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         val body = listOfNotNull(title, "", "—", station.name, station.id.value,
-            moment.atZone(station.plotZone()).toString(), link, "Slackwater $version").joinToString("\n")
+            (moment ?: Instant.now()).atZone(station.plotZone()).toString(), link, "Slackwater $version").joinToString("\n")
         val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:slackwater@openwaters.io?subject=" +
             Uri.encode(title) + "&body=" + Uri.encode(body)))
         try { context.startActivity(intent) } catch (_: ActivityNotFoundException) {

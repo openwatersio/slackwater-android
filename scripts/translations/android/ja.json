@@ -46,14 +46,6 @@
   "station_calendar_active": "登録済み",
   "station_calendar_failed": "カレンダーを更新できませんでした。アクセス権を確認して、もう一度お試しください。",
   "station_calendar_pending_remove": "削除待ち",
-  "chart_minutes": {
-    "one": "%d分",
-    "other": "%d分"
-  },
-  "chart_hours": {
-    "one": "%d時間",
-    "other": "%d時間"
-  },
   "detail_related_currents": "%1$sの潮流",
   "detail_namesakes": "その他の地点（%1$d）",
   "detail_position": "位置",

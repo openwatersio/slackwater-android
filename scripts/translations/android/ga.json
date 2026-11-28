@@ -52,20 +52,6 @@
   "station_calendar_active": "Liostáilte",
   "station_calendar_failed": "Níorbh fhéidir an féilire a nuashonrú. Seiceáil an rochtain agus bain triail eile as.",
   "station_calendar_pending_remove": "Baint ar feitheamh",
-  "chart_minutes": {
-    "one": "%d nóim",
-    "two": "%d nóim",
-    "few": "%d nóim",
-    "many": "%d nóim",
-    "other": "%d nóim"
-  },
-  "chart_hours": {
-    "one": "%d u",
-    "two": "%d u",
-    "few": "%d u",
-    "many": "%d u",
-    "other": "%d u"
-  },
   "detail_related_currents": "Sruthanna ag %1$s",
   "detail_namesakes": "Suíomhanna eile (%1$d)",
   "detail_position": "Suíomh",

@@ -48,14 +48,6 @@
     <string name="station_calendar_active">"Geabonneerd"</string>
     <string name="station_calendar_failed">"De agenda kon niet worden bijgewerkt. Controleer de toegang en probeer het opnieuw."</string>
     <string name="station_calendar_pending_remove">"Verwijdering in wachtrij"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d minuut"</item>
-        <item quantity="other">"%1$d minuten"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d uur"</item>
-        <item quantity="other">"%1$d uur"</item>
-    </plurals>
     <string name="detail_related_currents">"Stroming bij %1$s"</string>
     <string name="detail_namesakes">"Andere locaties (%1$d)"</string>
     <string name="detail_position">"Positie"</string>
