@@ -65,6 +65,9 @@ internal val FloodBlue = Color(0xFF4A9FD8)
 internal val EbbAmber = Color(0xFFE8A33D)
 internal val CardGoGreen = Color(0xFF88B868)
 
+/** The circular symbol for moving water whose set is unknown (list §6.2, scrubber §9.2). */
+internal const val ROTATION_SYMBOL = "↻"
+
 internal val SpeedUnit.kind get() = when (this) {
     SpeedUnit.KNOTS -> SpeedUnitKind.KNOTS
     SpeedUnit.KILOMETRES_PER_HOUR -> SpeedUnitKind.KILOMETRES_PER_HOUR
@@ -115,6 +118,17 @@ private fun readingText(reading: CardReading, preferences: ReadingPreferences): 
             }
             val spokenState = listOfNotNull(state.lowercase(locale), set?.let { stringResource(R.string.card_spoken_set, it) })
                 .joinToString(" ")
+            val spokenValue = if (reading.approximate) stringResource(R.string.card_spoken_approximate, value) else value
+            // Moving water with an unknown set: its speed and a rotation symbol, no phase word or set (list §6.2).
+            if (reading.directionUnknown) return ReadingText(
+                value = stringResource(if (reading.approximate) R.string.card_value_unit_approximate else R.string.card_value_unit, value, printed),
+                state = "",
+                stateColor = MaterialTheme.colorScheme.onSurface,
+                glyph = ROTATION_SYMBOL,
+                glyphColor = MaterialTheme.colorScheme.onSurface,
+                glyphRotation = 0f,
+                spoken = stringResource(R.string.card_value_unit, spokenValue, spokenUnit),
+            )
             ReadingText(
                 value = stringResource(if (reading.approximate) R.string.card_value_unit_approximate else R.string.card_value_unit, value, printed),
                 state = if (set != null) stringResource(R.string.card_state_set, state, set) else state,
@@ -258,7 +272,7 @@ fun StationCard(
                     Column(Modifier.widthIn(max = 180.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         text.value?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(text.state, style = MaterialTheme.typography.bodyMedium, color = text.stateColor)
+                            if (text.state.isNotEmpty()) Text(text.state, style = MaterialTheme.typography.bodyMedium, color = text.stateColor)
                             text.glyph?.let { Text(it, color = text.glyphColor, modifier = Modifier.rotate(text.glyphRotation)) }
                         }
                     }

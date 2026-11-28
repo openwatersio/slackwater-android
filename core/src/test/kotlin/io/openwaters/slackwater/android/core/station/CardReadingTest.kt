@@ -174,4 +174,38 @@ class CardReadingTest {
         assertEquals(Duration.ofSeconds((6.21 * 3600 * 1.5).toLong()), Duration.between(span.start, t0))
         assertEquals(Duration.ofSeconds((6.21 * 3600 * 2.5).toLong()), Duration.between(t0, span.end))
     }
+
+    /** List §6.2: moving water whose set is unknown reads its full speed with no phase or set. */
+    @Test fun aSpeedWithoutADirectionReadsAsRotationWithNoPhase() {
+        val points = io.openwaters.slackwater.android.core.downloads.fillUnknownAxis(listOf(
+            CurrentPoint(at(0), 1.0, 1.0, 135.0),
+            CurrentPoint(at(15), 0.0, 1.2, null, magnitudeIsKnown = true),
+            CurrentPoint(at(30), 1.0, 1.0, 135.0),
+        ))
+        val result = BoundedPredictions.current(id, TimeSpan(at(0), at(30)), points, 135.0, 315.0)
+        val unknown = cardReading(result, at(15)) as CardReading.Current
+        assertTrue(unknown.directionUnknown)
+        assertNull(unknown.setDegrees)
+        assertEquals(1.2, unknown.speedKnots, 1e-9)
+        // Between a known sample and the bearingless one, the set is still unknown.
+        assertTrue((cardReading(result, at(5)) as CardReading.Current).directionUnknown)
+        val known = cardReading(result, at(0)) as CardReading.Current
+        assertFalse(known.directionUnknown)
+        assertEquals(135.0, known.setDegrees!!, 1e-9)
+    }
+
+    /** A bearingless speed whose chart estimate is clamped to its own speed is still of unknown set, at and beside it. */
+    @Test fun aClampedBearinglessSpeedStillReadsAsRotation() {
+        fun unknownAt(points: List<CurrentPoint>, vararg minutes: Long) {
+            val result = BoundedPredictions.current(id, TimeSpan(points.first().time, points.last().time),
+                io.openwaters.slackwater.android.core.downloads.fillUnknownAxis(points), 135.0, 315.0)
+            for (m in minutes) assertTrue("at $m", (cardReading(result, at(m)) as CardReading.Current).directionUnknown)
+        }
+        val unknown = CurrentPoint(at(15), 0.0, 1.0, null, magnitudeIsKnown = true)
+        // Its neighbours interpolate to 2 kn, so the estimate is clamped to its 1 kn: speed equals magnitude.
+        unknownAt(listOf(CurrentPoint(at(0), 2.0, 2.0, 135.0), unknown, CurrentPoint(at(30), 2.0, 2.0, 135.0)), 15, 20)
+        // At a block's end it has no known sample on one side, and its estimate is 0.
+        unknownAt(listOf(CurrentPoint(at(0), 2.0, 2.0, 135.0), unknown), 15)
+        unknownAt(listOf(unknown.copy(time = at(0)), unknown), 0, 10, 15)
+    }
 }

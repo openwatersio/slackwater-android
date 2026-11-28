@@ -75,6 +75,38 @@ class WidgetRenderingTest {
         assertFalse(rising, rising.contains(context.getString(R.string.widget_max_flood, ms(2.3), unit)))
     }
 
+    /** List §6.2: moving water whose set is unknown reads its full speed and a rotation symbol, with no phase or set. */
+    @Test fun aSpeedWithoutADirectionReadsAsRotation() = runBlocking {
+        val id = StationId("chs-arran-rapids")
+        val repo = object : PredictionRepository {
+            override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) = PredictionResult.Ready(id, span,
+                "CHS", StationCapabilities.ONLINE_CURRENT, PredictionSeries.Current((-8..96).map {
+                    val time = now.plusSeconds(it * 900L)
+                    if (it == 0) CurrentPoint(time, 1.0, 2.4, null, magnitudeIsKnown = true) else CurrentPoint(time, 1.0, 1.0, 60.0)
+                }, emptyList(), 60.0, 240.0))
+        }
+        val view = rendered(repo, id).findViewById<TextView>(R.id.widget_reading)
+        val speed = formatSpeedValue(2.4, io.openwaters.slackwater.android.core.station.SpeedUnitKind.KNOTS, context.resources.configuration.locales[0])
+        assertEquals(context.getString(R.string.card_value_unit, speed, context.getString(R.string.unit_knots)) + " ↻", view.text.toString())
+        assertEquals(context.getString(R.string.card_value_unit, speed, context.getString(R.string.spoken_knots)), view.contentDescription)
+        // Once the set is known, a render onto the same view clears the spoken speed it no longer matches.
+        val known = object : PredictionRepository {
+            override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) = PredictionResult.Ready(id, span,
+                "CHS", StationCapabilities.ONLINE_CURRENT, PredictionSeries.Current((-8..96).map {
+                    CurrentPoint(now.plusSeconds(it * 900L), 1.0, 1.0, 60.0)
+                }, emptyList(), 60.0, 240.0))
+        }
+        val remote = renderStationWidget(context, 0, id, WidgetSize(320f, 160f), 1, now, known, ReadingPreferences())
+        val host = view.rootView
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { remote.reapply(context, host) }
+        assertNull(host.findViewById<TextView>(R.id.widget_reading).contentDescription)
+        // So does a render that resolves no station.
+        val spoken = rendered(repo, id).rootView
+        val none = renderStationWidget(context, 0, StationId("noaa/withdrawn"), WidgetSize(320f, 160f), 1, now, known, ReadingPreferences())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { none.reapply(context, spoken) }
+        assertNull(spoken.findViewById<TextView>(R.id.widget_reading).contentDescription)
+    }
+
     @Test fun provisionalSettingsAndInvalidRecordReachTheLauncherCard() = runBlocking {
         val directory = File(context.cacheDir, "widget-fit-${UUID.randomUUID()}")
         val store = ModelStore(directory)
