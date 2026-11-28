@@ -112,6 +112,36 @@ class DeliveryPlanTest {
         assertEquals(listOf(events[2].copy(fire = now, originalFire = events[2].fire), events.last()), plan(early.id).notifications)
     }
 
+    /** Alerts §5.2 and §6: a saved rule sends at most one overdue reminder, its soonest, however many are overdue. */
+    @Test fun savingARuleBringsForwardOnlyItsSoonestOverdueOccurrence() {
+        val early = rule.copy(leadSeconds = 3600)
+        // Two events inside the hour's lead, so both reminder times are past, and one whose reminder is still ahead.
+        val events = listOf(occurrence(40, early), occurrence(10, early), occurrence(90, early))
+        val plan = deliveryPlan(listOf(early), events, emptyList(), now, purchased, setOf(early.id))
+        assertEquals(listOf(events[1].copy(fire = now, originalFire = events[1].fire), events[2]), plan.notifications)
+        // Another rule saved in the same pass gets its own one.
+        val other = early.copy(id = UUID.randomUUID(), trigger = AlertTrigger.TideExtreme(false))
+        val others = occurrence(20, other)
+        val both = deliveryPlan(listOf(early, other), events + others, emptyList(), now, purchased,
+            setOf(early.id, other.id)).notifications
+        assertEquals(listOf(events[1].copy(fire = now, originalFire = events[1].fire), others.copy(fire = now, originalFire = others.fire),
+            events[2]), both)
+        // An overdue reminder Android still holds, delayed past its time, is that rule's one: the save adds none.
+        val waiting = deliveryPlan(listOf(early), listOf(events[1]), emptyList(), now.minusSeconds(3600), purchased)
+        assertEquals(listOf(events[1]), deliveryPlan(listOf(early), events, emptyList(), now, purchased, setOf(early.id),
+            previous = waiting).notifications.filter { it.fire < now || it.originalFire != null })
+        // Also when the waiting reminder is the later event and the edit adds an earlier one: Android keeps the one it
+        // holds, and the edit brings nothing forward.
+        val later = deliveryPlan(listOf(early), listOf(events[0]), emptyList(), now.minusSeconds(3600), purchased)
+        assertEquals(listOf(events[0]), deliveryPlan(listOf(early), events, emptyList(), now, purchased, setOf(early.id),
+            previous = later).notifications.filter { it.fire < now || it.originalFire != null })
+        // And when the waiting reminder is one an earlier edit brought forward: a second edit that adds an earlier event
+        // keeps it rather than replacing it.
+        val edited = deliveryPlan(listOf(early), listOf(events[0]), emptyList(), now.minusSeconds(60), purchased, setOf(early.id))
+        val second = deliveryPlan(listOf(early), events, emptyList(), now, purchased, setOf(early.id), previous = edited).notifications
+        assertEquals(listOf(events[0].key), second.filter { it.originalFire != null }.map { it.key })
+    }
+
     @Test fun pendingImmediateIsRevalidatedAgainstFreshRulesOccurrencesAndEntitlement() {
         val early = rule.copy(leadSeconds = 1800)
         val original = occurrence(10, early)

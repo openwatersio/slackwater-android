@@ -49,17 +49,18 @@ class AlertRuleStore private constructor(private val data: DataStore<Preferences
         prefs.records().mapNotNull(::decodeAlertRule)
     }.distinctUntilChanged()
 
-    suspend fun upsert(rule: AlertRule) = save(rule, heightConfirmed = false)
+    /** Whether the stored rules changed: saving a rule exactly as stored writes nothing and returns false. */
+    suspend fun upsert(rule: AlertRule): Boolean = save(rule, heightConfirmed = false)
 
     /** A user-entered height is measured against the selected station's current datum. */
-    suspend fun confirmHeight(rule: AlertRule, heightM: Double) {
+    suspend fun confirmHeight(rule: AlertRule, heightM: Double): Boolean {
         val crossing = requireNotNull(rule.trigger as? AlertTrigger.TideCrossing)
-        save(rule.copy(trigger = crossing.copy(heightM = heightM)), heightConfirmed = true)
+        return save(rule.copy(trigger = crossing.copy(heightM = heightM)), heightConfirmed = true)
     }
 
-    private suspend fun save(rule: AlertRule, heightConfirmed: Boolean) {
+    private suspend fun save(rule: AlertRule, heightConfirmed: Boolean): Boolean {
         val resolution = catalog.resolve(rule.stationId)
-        edit { rows ->
+        return edit { rows ->
             val index = rows.indexOfFirst { decodeAlertRule(it)?.id == rule.id }
             val previous = rows.getOrNull(index)?.let(::decodeAlertRule)
             val review = rule.trigger is AlertTrigger.TideCrossing && !heightConfirmed &&
@@ -74,12 +75,16 @@ class AlertRuleStore private constructor(private val data: DataStore<Preferences
 
     suspend fun expire(now: Instant) = edit { rows -> rows.removeAll { decodeAlertRule(it)?.isExpired(now) == true } }
 
-    private suspend fun edit(change: (MutableList<String>) -> Unit): Unit = alertInputLock.withLock {
+    /** Whether [change] altered the stored rules. */
+    private suspend fun edit(change: (MutableList<String>) -> Unit): Boolean = alertInputLock.withLock {
+        var changed = false
         data.edit { prefs ->
             val previous = prefs.records()
             val next = previous.toMutableList().apply(change)
-            if (next != previous) prefs[rulesKey] = JSONArray(next).toString()
+            changed = next != previous
+            if (changed) prefs[rulesKey] = JSONArray(next).toString()
         }
+        changed
     }
 
     companion object {

@@ -84,8 +84,9 @@ class AlertReconciliation private constructor(context: Context) {
     suspend fun save(rule: AlertRule, confirmHeight: Boolean = false): Boolean {
         if (!entitlement.current().activeAt(clock.instant())) return false
         val crossing = rule.trigger as? AlertTrigger.TideCrossing
-        if (confirmHeight && crossing != null) rules.confirmHeight(rule, crossing.heightM) else rules.upsert(rule)
-        passes.request(rule.id)
+        val changed = if (confirmHeight && crossing != null) rules.confirmHeight(rule, crossing.heightM) else rules.upsert(rule)
+        // Only an edit can bring an overdue reminder forward; saving the rule unchanged is not one (alerts §6).
+        passes.request(if (changed) rule.id else null)
         return true
     }
 

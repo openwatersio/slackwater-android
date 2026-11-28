@@ -54,7 +54,10 @@ class AlertRuleStoreTest {
                 store.upsert(edited)
                 assertTrue(store.rules.first().single().heightNeedsReview)
                 assertFalse(store.rules.first().single().enabled)
-                store.confirmHeight(edited, heightM = 1.1)
+                assertTrue(store.confirmHeight(edited, heightM = 1.1))
+                // Saving the rule exactly as stored writes nothing, and is not an edit (alerts §6).
+                assertFalse(store.confirmHeight(edited, heightM = 1.1))
+                assertFalse(store.upsert(store.rules.first().single()))
                 store.expire(now)
                 assertFalse(store.rules.first().single().heightNeedsReview)
             }
