@@ -81,6 +81,11 @@
     <string name="detail_all">"すべて"</string>
     <string name="detail_tides">"潮汐"</string>
     <string name="detail_currents">"潮流"</string>
+    <string name="kind_tide_noaa">"潮汐 · NOAA"</string>
+    <string name="kind_tide_source">"潮汐 · %1$s"</string>
+    <string name="kind_tide_chs">"潮汐 · CHS"</string>
+    <string name="kind_current_noaa">"潮流 · NOAA"</string>
+    <string name="kind_current_chs">"潮流 · CHS"</string>
     <string name="detail_none">"計測値なし"</string>
     <string name="detail_network_missing">"%1$sまでオフラインで利用可能"</string>
     <string name="detail_context">"大きな潮差の参考情報：%1$s。この水道の予測ではありません。"</string>
