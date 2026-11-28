@@ -52,18 +52,6 @@
     <string name="station_calendar_active">"Fo-sgrìobhte"</string>
     <string name="station_calendar_failed">"Cha b\' urrainn dhuinn am mìosachan ùrachadh. Thoir sùil air a\' chead-inntrigidh agus feuch ris a-rithist."</string>
     <string name="station_calendar_pending_remove">"Ri thoirt air falbh"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d mion"</item>
-        <item quantity="two">"%1$d mion"</item>
-        <item quantity="few">"%1$d mion"</item>
-        <item quantity="other">"%1$d mion"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d u"</item>
-        <item quantity="two">"%1$d u"</item>
-        <item quantity="few">"%1$d u"</item>
-        <item quantity="other">"%1$d u"</item>
-    </plurals>
     <string name="detail_related_currents">"Sruthan aig %1$s"</string>
     <string name="detail_namesakes">"Àiteachan eile (%1$d)"</string>
     <string name="detail_position">"Ionad"</string>

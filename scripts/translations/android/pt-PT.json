@@ -48,16 +48,6 @@
   "station_calendar_active": "Subscrito",
   "station_calendar_failed": "Não foi possível atualizar o calendário. Verifique o acesso e tente novamente.",
   "station_calendar_pending_remove": "Remoção pendente",
-  "chart_minutes": {
-    "one": "%d minuto",
-    "other": "%d minutos",
-    "many": "%d minutos"
-  },
-  "chart_hours": {
-    "one": "%d hora",
-    "other": "%d horas",
-    "many": "%d horas"
-  },
   "detail_related_currents": "Correntes em %1$s",
   "detail_namesakes": "Outros locais (%1$d)",
   "detail_position": "Posição",

@@ -46,14 +46,6 @@
   "station_calendar_active": "Subscribed",
   "station_calendar_failed": "Calendar could not be updated. Check access and try again.",
   "station_calendar_pending_remove": "Removal pending",
-  "chart_minutes": {
-    "one": "%d minute",
-    "other": "%d minutes"
-  },
-  "chart_hours": {
-    "one": "%d hour",
-    "other": "%d hours"
-  },
   "detail_related_currents": "Currents at %1$s",
   "detail_namesakes": "Other locations (%1$d)",
   "detail_position": "Position",

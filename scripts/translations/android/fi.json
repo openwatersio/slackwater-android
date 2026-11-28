@@ -46,14 +46,6 @@
   "station_calendar_active": "Tilattu",
   "station_calendar_failed": "Kalenteria ei voitu päivittää. Tarkista käyttöoikeus ja yritä uudelleen.",
   "station_calendar_pending_remove": "Poisto odottaa",
-  "chart_minutes": {
-    "one": "%d minuutti",
-    "other": "%d minuuttia"
-  },
-  "chart_hours": {
-    "one": "%d tunti",
-    "other": "%d tuntia"
-  },
   "detail_related_currents": "Virtaukset: %1$s",
   "detail_namesakes": "Muut sijainnit (%1$d)",
   "detail_position": "Sijainti",
