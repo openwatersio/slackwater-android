@@ -143,8 +143,8 @@ class OnlineWindowStore(private val models: ModelStore) {
         }
 
         // Later entries win overlapping timestamps and supply the bearings for the joined trace, except that a sample
-        // without a direction never replaces one with a known direction, and a speed with unknown direction never
-        // replaces an axis-only sample, which was paired with a direction when it was saved. A retained sample whose
+        // without a direction never replaces one with a known direction. A newly measured speed with unknown direction
+        // does replace an axis-only sample at the same time. A retained sample whose
         // direction is known is projected again onto those bearings, and an axis-only one changes sign if the flood
         // bearing turned past 90°, so one trace never joins projections onto different axes. Runs split at gaps over
         // 15 minutes.
@@ -153,8 +153,7 @@ class OnlineWindowStore(private val models: ModelStore) {
             blocks.forEachIndexed { index, block ->
                 for (point in block.points) if (point.time >= cutoff) {
                     val held = samples[point.time]?.first
-                    if (held != null && point.directionDegrees == null && (held.directionDegrees != null ||
-                            (point.isUnknownVector && !held.isUnknownVector))) continue
+                    if (held != null && point.directionDegrees == null && held.directionDegrees != null) continue
                     samples[point.time] = point to index
                 }
             }

@@ -1,5 +1,6 @@
 package io.openwaters.slackwater.android.core.station
 
+import io.openwaters.slackwater.android.core.prediction.directionUnknownAt
 import io.openwaters.slackwater.CurrentState
 import io.openwaters.slackwater.ExtremeKind
 import io.openwaters.slackwater.android.core.prediction.PredictionResult
@@ -35,15 +36,17 @@ sealed interface CardReading {
     data class Tide(val heightMetres: Double, val rising: Boolean) : CardReading
 
     /**
-     * [speedKnots] is the full water speed. [setDegrees] is null for the neutral dot: below
-     * [CARD_NEUTRAL_SET_KNOTS] or with no known bearing.
-     * [approximate] marks an early or bounded Canadian model, printed with "~".
+     * [speedKnots] is the full water speed. [setDegrees] is null for the neutral dot, below
+     * [CARD_NEUTRAL_SET_KNOTS] or with no known bearing, and for the rotation symbol of [directionUnknown].
+     * [approximate] marks an early or bounded Canadian model, printed with "~". [directionUnknown] marks moving water
+     * whose set is unknown: the card prints its speed with a rotation symbol and no phase word or set (list §6.2).
      */
     data class Current(
         val speedKnots: Double,
         val state: CardCurrentState,
         val setDegrees: Double?,
         val approximate: Boolean,
+        val directionUnknown: Boolean = false,
     ) : CardReading
 
     data class Derived(val phase: CardCurrentState) : CardReading
@@ -81,7 +84,7 @@ private fun readSeries(result: PredictionResult.Ready, at: Instant): CardReading
             CurrentState.EBBING, CurrentState.MAX_EBB, CurrentState.MIN_EBB -> CardCurrentState.EBBING
         }
         val set = reading.directionDegrees?.takeIf { reading.magnitudeKnots >= CARD_NEUTRAL_SET_KNOTS }
-        CardReading.Current(reading.magnitudeKnots, state, set, result.approximate)
+        CardReading.Current(reading.magnitudeKnots, state, set, result.approximate, series.directionUnknownAt(at, reading))
     } ?: CardReading.Unavailable
     is PredictionSeries.Derived -> derivedPhase(series.slacks, at)?.let(CardReading::Derived) ?: CardReading.Unavailable
 }

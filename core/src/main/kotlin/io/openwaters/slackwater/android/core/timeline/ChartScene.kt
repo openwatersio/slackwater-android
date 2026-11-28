@@ -4,6 +4,7 @@ import io.openwaters.slackwater.*
 import io.openwaters.slackwater.android.core.prediction.PredictionSeries
 import io.openwaters.slackwater.android.core.prediction.ChartModel
 import io.openwaters.slackwater.android.core.prediction.readingAt
+import io.openwaters.slackwater.android.core.prediction.directionUnknownAt
 import io.openwaters.slackwater.android.core.station.*
 import java.time.Duration
 import java.time.Instant
@@ -31,7 +32,9 @@ data class ChartLead(
     val unit: String = "",
     val set: String = "",
     val bearing: Double? = null,
-    val rate: Double? = null
+    val rate: Double? = null,
+    /** Moving water whose set is unknown: no phase word or set, a rotation symbol instead (scrubber §9.2). */
+    val rotaryUnknown: Boolean = false,
 )
 
 class ChartScene(
@@ -194,8 +197,9 @@ class ChartScene(
                     it.state != CurrentState.SLACK ||
                             series.hasCrossAxis && it.magnitudeKnots * speed.perKnot >= 0.05
                 }
+                val unknown = series.directionUnknownAt(time, it)
                 ChartLead(
-                    when (it.state) {
+                    if (unknown) "" else when (it.state) {
                         CurrentState.MIN_FLOOD -> "Minimum flood"
                         CurrentState.MIN_EBB -> "Minimum ebb"
                         else -> it.state.name.lowercase().replace('_', ' ').replaceFirstChar(Char::uppercase)
@@ -203,7 +207,8 @@ class ChartScene(
                     formatSpeedValue(it.magnitudeKnots, speed, locale),
                     unit,
                     set?.let { angle -> formatSet(angle, degrees) }.orEmpty(),
-                    set
+                    set,
+                    rotaryUnknown = unknown,
                 )
             }
 
