@@ -48,16 +48,6 @@
   "station_calendar_active": "Abonnement actif",
   "station_calendar_failed": "Impossible de mettre à jour le calendrier. Vérifiez les autorisations et réessayez.",
   "station_calendar_pending_remove": "Suppression en attente",
-  "chart_minutes": {
-    "one": "%d minute",
-    "other": "%d minutes",
-    "many": "%d minutes"
-  },
-  "chart_hours": {
-    "one": "%d heure",
-    "other": "%d heures",
-    "many": "%d heures"
-  },
   "detail_related_currents": "Courants à %1$s",
   "detail_namesakes": "Autres emplacements (%1$d)",
   "detail_position": "Position",

@@ -45,6 +45,15 @@
     <string name="chart_max_ebb">"Max ebb"</string>
     <string name="chart_min_flood">"Minimal flod"</string>
     <string name="chart_min_ebb">"Minimal ebb"</string>
+    <string name="spoken_max_flood">"Maximal flodström"</string>
+    <string name="spoken_max_ebb">"Maximal ebbström"</string>
+    <string name="spoken_min_flood">"Minimal flodström"</string>
+    <string name="spoken_min_ebb">"Minimal ebbström"</string>
+    <string name="spoken_slack">"Strömstilla"</string>
+    <string name="spoken_high">"Högvatten"</string>
+    <string name="spoken_low">"Lågvatten"</string>
+    <string name="spoken_rise">"Snabbast stigande tidvatten"</string>
+    <string name="spoken_fall">"Snabbast sjunkande tidvatten"</string>
     <string name="chart_fast_rise">"Snabbast stigning"</string>
     <string name="chart_fast_fall">"Snabbast fall"</string>
     <string name="chart_window">"Strömstilla period"</string>

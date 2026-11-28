@@ -59,6 +59,11 @@ class PublishedTextLocalizationTest {
         assertEquals("Friday Harbor Tides", localizedStationCalendarTitle(context.createConfigurationContext(english), station))
         assertEquals("Gezeiten von Friday Harbor", localizedStationCalendarTitle(context, station))
         assertEquals("Strömungen bei Friday Harbor", localizedStationCalendarTitle(context, station.copy(kind = StationKind.DerivedGate)))
+        // Alerts §5.1: a current-window calendar carries the app's name; a derived gate's slack-time calendar does not.
+        val current = station.copy(kind = StationKind.Current)
+        assertEquals("Friday Harbor Currents · Slackwater", localizedStationCalendarTitle(context.createConfigurationContext(english), current))
+        assertEquals("Strömungen bei Friday Harbor · Slackwater", localizedStationCalendarTitle(context, current))
+        assertEquals("Strömungen bei Friday Harbor · Slackwater", localizedStationCalendarTitle(context, station.copy(kind = StationKind.CanadianCurrent)))
         assertNull(localizedStationCalendarTitle(context, station.copy(kind = StationKind.Restricted)))
     }
 }

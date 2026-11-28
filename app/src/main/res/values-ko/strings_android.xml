@@ -48,14 +48,6 @@
     <string name="station_calendar_active">"구독 중"</string>
     <string name="station_calendar_failed">"캘린더를 업데이트하지 못했습니다. 접근 권한을 확인하고 다시 시도하세요."</string>
     <string name="station_calendar_pending_remove">"삭제 대기 중"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d분"</item>
-        <item quantity="other">"%1$d분"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d시간"</item>
-        <item quantity="other">"%1$d시간"</item>
-    </plurals>
     <string name="detail_related_currents">"%1$s의 조류"</string>
     <string name="detail_namesakes">"다른 위치(%1$d)"</string>
     <string name="detail_position">"위치"</string>
