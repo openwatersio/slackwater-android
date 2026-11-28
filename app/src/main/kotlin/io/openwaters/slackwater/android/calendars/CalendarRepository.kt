@@ -185,7 +185,9 @@ class CalendarRepository private constructor(private val app: Context) {
                 if (!sub.publishes(access.current(), writingAt)) {
                     provider.clearFuture(id, calendarId, writingAt)
                 } else if (plan.events != null && plan.title != null && plan.source != null) {
-                    calendarId = provider.reconcile(id, calendarId, plan.title, plan.events, writingAt)
+                    // Alerts §5.1: an empty forecast keeps the subscription on but creates no calendar until an
+                    // event exists. A calendar the station already has is still brought up to date.
+                    calendarId = provider.reconcileOrWait(id, calendarId, plan.title, plan.events, writingAt)
                     source = plan.source
                 } else if (plan.rejected && plan.source != null &&
                     (invalidation != null || (source != plan.source && (calendarId != null || source != null)))) {
@@ -201,8 +203,9 @@ class CalendarRepository private constructor(private val app: Context) {
                     provider.clearFuture(id, calendarId, writingAt)
                     source = plan.source
                 } else {
-                    // Short coverage or an unreadable model cannot establish that published rows are obsolete.
-                    return sub.calendarId != null && !sub.pendingWork && invalidation == null
+                    // Short coverage or an unreadable model cannot establish that published rows are obsolete. A settled
+                    // subscription, including one still waiting for its first event, has nothing more to do.
+                    return !sub.pendingWork && invalidation == null
                 }
             }
             state.edit { current ->
