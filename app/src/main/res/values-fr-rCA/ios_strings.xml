@@ -43,6 +43,10 @@
     <string name="chart_low">"Basse mer"</string>
     <string name="chart_max_flood">"Flot maximal"</string>
     <string name="chart_max_ebb">"Jusant maximal"</string>
+    <string name="widget_max_flood">"Flot maximal %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Jusant maximal %1$s %2$s"</string>
+    <string name="widget_min_flood">"Flot minimal %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Jusant minimal %1$s %2$s"</string>
     <string name="chart_min_flood">"Flot minimal"</string>
     <string name="chart_min_ebb">"Jusant minimal"</string>
     <string name="spoken_max_flood">"Courant de flot maximal"</string>

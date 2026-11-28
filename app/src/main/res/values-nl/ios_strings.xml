@@ -43,6 +43,10 @@
     <string name="chart_low">"Laagwater"</string>
     <string name="chart_max_flood">"Max. vloedstroom"</string>
     <string name="chart_max_ebb">"Max. ebstroom"</string>
+    <string name="widget_max_flood">"Max. vloedstroom %1$s %2$s"</string>
+    <string name="widget_max_ebb">"Max. ebstroom %1$s %2$s"</string>
+    <string name="widget_min_flood">"Minimale vloedstroom %1$s %2$s"</string>
+    <string name="widget_min_ebb">"Minimale ebstroom %1$s %2$s"</string>
     <string name="chart_min_flood">"Minimale vloedstroom"</string>
     <string name="chart_min_ebb">"Minimale ebstroom"</string>
     <string name="spoken_max_flood">"Maximale vloedstroom"</string>
