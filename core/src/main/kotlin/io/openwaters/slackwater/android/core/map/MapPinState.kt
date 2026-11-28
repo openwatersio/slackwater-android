@@ -1,6 +1,7 @@
 package io.openwaters.slackwater.android.core.map
 
 import io.openwaters.slackwater.*
+import io.openwaters.slackwater.android.core.downloads.isUnknownVector
 import io.openwaters.slackwater.android.core.station.StationId
 import java.time.Duration
 import java.time.Instant
@@ -125,8 +126,21 @@ fun subordinateCurrentSpeed(now: Instant, referenceEvents: List<CurrentEvent>, s
     return left.second + (right.second - left.second) * (1 - cos(PI * fraction)) / 2
 }
 
-fun doddMapVector(signed: Double?, floodBearing: Double?, ebbBearing: Double?, now: Instant): CurrentVector? {
-    if (signed == null || !signed.isFinite()) return null
-    return listOf(CurrentPoint(now, signed)).vectorAt(now, floodBearing, ebbBearing)
-        ?.takeIf { it.directionDegrees != null }
+/**
+ * CHS data model §6: the Dodd Narrows arrow follows the downloaded full vector, and a fitted Dodd, whose samples carry
+ * its published flood or ebb bearing, takes that bearing. A zero vector, or water moving with no known direction, has no
+ * arrow.
+ */
+fun doddMapVector(points: List<CurrentPoint>, floodBearing: Double?, ebbBearing: Double?, now: Instant): CurrentVector? =
+    points.vectorAt(now, floodBearing, ebbBearing)?.takeIf { it.directionDegrees != null && it.magnitudeKnots.isFinite() }
+
+/**
+ * CHS data model §6: a patch anchor's signed axis share, or null where the reading rests on a measured speed whose
+ * direction is missing, so the patch is omitted rather than drawn from a chart estimate.
+ */
+fun patchAnchorSpeed(points: List<CurrentPoint>, now: Instant): Double? {
+    val at = points.binarySearchBy(now) { it.time }
+    val near = if (at >= 0) listOf(at) else listOf(-at - 2, -at - 1)
+    if (near.any { points.getOrNull(it)?.isUnknownVector == true }) return null
+    return points.speedAt(now)?.takeIf { it.isFinite() }
 }

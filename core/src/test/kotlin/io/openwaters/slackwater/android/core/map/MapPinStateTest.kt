@@ -87,10 +87,45 @@ class MapPinStateTest {
         assertEquals("#f8d997", pin(0.01).state)
         assertEquals("#ef9f77", pin(-8.0).state)
         assertEquals(pin(-6.0).state, pin(6.0).state)
-        assertEquals(CurrentVector(6.0, 155.0), doddMapVector(-6.0, 355.0, 155.0, now))
-        assertEquals(CurrentVector(6.0, 355.0), doddMapVector(6.0, 355.0, 155.0, now))
-        for (missing in listOf(null, 0.0)) assertNull(doddMapVector(missing, 355.0, 155.0, now))
-        assertNull(doddMapVector(6.0, null, null, now))
+        // A fitted Dodd's one-axis samples take the published bearing for their sign.
+        fun axis(speed: Double) = listOf(CurrentPoint(now, speed))
+        assertEquals(CurrentVector(6.0, 155.0), doddMapVector(axis(-6.0), 355.0, 155.0, now))
+        assertEquals(CurrentVector(6.0, 355.0), doddMapVector(axis(6.0), 355.0, 155.0, now))
+        assertNull(doddMapVector(axis(0.0), 355.0, 155.0, now))
+        assertNull(doddMapVector(emptyList(), 355.0, 155.0, now))
+        assertNull(doddMapVector(axis(6.0), null, null, now))
+    }
+
+    /** CHS data model §6: the Dodd arrow follows the downloaded full vector, and a patch omits an anchor without a set. */
+    @Test fun doddFollowsTheDownloadedSetAndAPatchOmitsAnUnknownOne() {
+        // A downloaded 3 kn setting 340°, its share on the 355° flood axis.
+        val downloaded = listOf(CurrentPoint(now, 3.0 * kotlin.math.cos(15 * kotlin.math.PI / 180), 3.0, 340.0))
+        assertEquals(340.0, doddMapVector(downloaded, 355.0, 155.0, now)!!.directionDegrees!!, 1e-9)
+        assertEquals(3.0, doddMapVector(downloaded, 355.0, 155.0, now)!!.magnitudeKnots, 1e-9)
+        assertEquals(downloaded.single().speedKnots, patchAnchorSpeed(downloaded, now)!!, 0.0)
+        // A measured speed with no direction draws no arrow, and its patch is left out.
+        val unknown = listOf(CurrentPoint(now, 0.0, 2.0, null, magnitudeIsKnown = true))
+        assertNull(doddMapVector(unknown, 355.0, 155.0, now))
+        assertNull(patchAnchorSpeed(unknown, now))
+        // Calm water keeps its patch at zero; a fitted anchor keeps its axis share, near zero or with no bearings.
+        assertEquals(0.0, patchAnchorSpeed(listOf(CurrentPoint(now, 0.0)), now)!!, 0.0)
+        assertEquals(-1.5, patchAnchorSpeed(listOf(CurrentPoint(now, -1.5)), now)!!, 0.0)
+        assertEquals(3e-10, patchAnchorSpeed(listOf(CurrentPoint(now, 3e-10, 3e-10, 20.0)), now)!!, 0.0)
+        // Between a known set and a bearingless speed, the patch is left out too.
+        val later = now.plusSeconds(900)
+        val mixed = listOf(CurrentPoint(now, 2.0, 2.0, 355.0), CurrentPoint(later, 0.0, 2.0, null, magnitudeIsKnown = true))
+        assertNull(patchAnchorSpeed(mixed, now.plusSeconds(450)))
+        assertNull(doddMapVector(mixed, 355.0, 155.0, now.plusSeconds(450)))
+    }
+
+    /** Dodd's bearings are not reciprocal, so across a reversal its arrow turns through the vectors, as iOS draws it. */
+    @Test fun doddsArrowTurnsThroughAReversal() {
+        val later = now.plusSeconds(900)
+        val reversal = listOf(CurrentPoint(now, 1.0, 1.0, 355.0),
+            CurrentPoint(later, 1.0 * kotlin.math.cos(160 * kotlin.math.PI / 180), 1.0, 155.0))
+        assertEquals(355.0, doddMapVector(reversal, 355.0, 155.0, now)!!.directionDegrees!!, 1e-9)
+        assertEquals(75.0, doddMapVector(reversal, 355.0, 155.0, now.plusSeconds(450))!!.directionDegrees!!, 1e-6)
+        assertEquals(155.0, doddMapVector(reversal, 355.0, 155.0, later)!!.directionDegrees!!, 1e-9)
     }
 
     @Test fun subordinateSpeedsReuseReferenceEventsAndMatchTheEngineCurve() {
