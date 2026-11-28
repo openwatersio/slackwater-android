@@ -41,10 +41,10 @@ class CurrentWindowsTest {
         val run = series(listOf(-1.0,-0.1,0.1,-0.1,-1.0),150,250).windows(0.5,step).single()
         assertEquals(listOf(t(150),t(250)),run.slacks)
     }
-    @Test fun vectorLeadAndSignedPinAreIndependent() {
+    @Test fun vectorLeadAndSignedAxisSpeedAreIndependent() {
         val reading = PredictionSeries.Current(listOf(CurrentPoint(t(0),0.0,0.7,99.0)),
             listOf(CurrentEvent(t(0),0.0,CurrentEventKind.SLACK)),30.0,225.0)
-        assertEquals(0.0,reading.pinSpeedKnots(t(0))!!,0.0)
+        assertEquals(0.0,reading.axisSpeedKnots(t(0))!!,0.0)
         assertEquals(0.7,reading.readingAt(t(0))!!.magnitudeKnots,0.0)
         assertEquals(99.0,reading.readingAt(t(0))!!.directionDegrees!!,0.0)
         assertEquals(225.0,series(listOf(-1.0,1.0)).readingAt(t(0))!!.directionDegrees!!,0.0)

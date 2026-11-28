@@ -109,8 +109,10 @@ class StationMapModel(context: Context, private val models: ModelStore = ModelSt
         val reference = row.optString("reference")
         if (reference.isEmpty()) {
             val station = currentModel(stationId) ?: return MapPinState()
-            return format.current(station.speeds(at, at, 1.0).speedAt(at),
-                station.floodDirectionDegrees, station.ebbDirectionDegrees, detailed)
+            val points = station.speeds(at, at, 1.0)
+            val vector = points.vectorAt(at, station.floodDirectionDegrees, station.ebbDirectionDegrees)
+            return format.current(points.speedAt(at), station.floodDirectionDegrees, station.ebbDirectionDegrees, detailed,
+                vector?.magnitudeKnots, vector?.directionDegrees)
         }
         val harmonic = currentModel(reference) ?: return MapPinState()
         val station = row.subordinateCurrent(harmonic)
@@ -184,8 +186,9 @@ private class PinFormat(private val context: Context, private val prefs: Reading
     fun height(value: Double): String = context.getString(R.string.card_value_unit, formatHeightValue(value, imperial, locale),
         context.getString(if (imperial) R.string.unit_feet else R.string.unit_metres))
 
-    fun current(signed: Double?, flood: Double?, ebb: Double?, detailed: Boolean): MapPinState =
-        currentPinState(signed, flood, ebb, detailed) { speed ->
+    fun current(signed: Double?, flood: Double?, ebb: Double?, detailed: Boolean,
+                magnitude: Double? = null, set: Double? = null): MapPinState =
+        currentPinState(signed, flood, ebb, detailed, magnitude, set) { speed ->
             context.getString(R.string.card_value_unit, formatSpeedValue(speed, speedUnit, locale),
                 context.getString(prefs.speedUnit.unitLabel))
         }

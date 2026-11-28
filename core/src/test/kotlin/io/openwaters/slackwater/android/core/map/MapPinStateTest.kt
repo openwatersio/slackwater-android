@@ -60,10 +60,30 @@ class MapPinStateTest {
         assertNull(state(ExtremeKind.LOW).gauge)
     }
 
+    /** Current charts §2 and §6.1: a pin reads the full vector, and is green only at a true zero. */
+    @Test fun aHarmonicPinReadsItsFullVector() {
+        fun pin(signed: Double, magnitude: Double, set: Double?) =
+            currentPinState(signed, 355.0, 155.0, true, magnitude, set) { "$it kn" }
+        // At the major axis's crossing, 0.4 kn still runs across the channel.
+        val crossing = pin(0.0, 0.4, 245.0)
+        assertEquals(currentPinState(0.4, 355.0, 155.0, true) { "$it kn" }.state, crossing.state)
+        assertEquals("0.4 kn", crossing.reading)
+        assertEquals(245.0, crossing.bearing)
+        // Full speed sets the colour whatever the axis says, and the set the arrow. Above the ramp's 3 kn floor, so
+        // the axis's 4 kn and the vector's 8 kn colour differently.
+        assertEquals(pin(4.0, 8.0, 300.0).state, currentPinState(8.0, 355.0, 155.0, true) { "$it kn" }.state)
+        assertNotEquals(pin(4.0, 8.0, 300.0).state, currentPinState(4.0, 355.0, 155.0, true) { "$it kn" }.state)
+        assertEquals(300.0, pin(-1.0, 3.0, 300.0).bearing)
+        // Without a known set, the published bearing for the speed's sign.
+        assertEquals(155.0, pin(-1.0, 3.0, null).bearing)
+        assertEquals(MapPinState("#88b868", "0.0 kn", null), pin(0.0, 0.0, null))
+    }
+
     @Test fun majorAxisColorAndDoddVectorKeepTheirDistinctSlackBehavior() {
         fun pin(speed: Double?) = currentPinState(speed, 355.0, 155.0, true) { "$it kn" }
         assertEquals(MapPinState(), pin(null))
-        assertEquals(MapPinState("#88b868", "0.0 kn", 355.0), pin(0.0))
+        // A true zero is slack: the go colour and no arrow, since there is no set.
+        assertEquals(MapPinState("#88b868", "0.0 kn", null), pin(0.0))
         assertEquals("#f8d997", pin(0.01).state)
         assertEquals("#ef9f77", pin(-8.0).state)
         assertEquals(pin(-6.0).state, pin(6.0).state)

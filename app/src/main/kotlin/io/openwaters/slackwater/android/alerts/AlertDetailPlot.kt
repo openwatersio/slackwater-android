@@ -153,7 +153,7 @@ fun AlertDetailPlot(
             is PredictionSeries.Tide -> series.points.heightAt(readingTime)?.let {
                 if (heightUnits == HeightUnits.IMPERIAL) "%.1f ft".format(displayHeight(it, heightUnits)) else "%.2f m".format(it)
             }
-            is PredictionSeries.Current -> series.pinSpeedKnots(readingTime)?.let { "%.1f kn".format(it) }
+            is PredictionSeries.Current -> series.axisSpeedKnots(readingTime)?.let { "%.1f kn".format(it) }
             is PredictionSeries.Derived -> null
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -20,7 +20,7 @@ fun PredictionSeries.Current.directionUnknownAt(time: Instant, reading: CurrentR
     return near.any { points.getOrNull(it)?.isUnknownVector == true }
 }
 
-fun PredictionSeries.Current.pinSpeedKnots(time: Instant): Double? = points.speedAt(time)
+fun PredictionSeries.Current.axisSpeedKnots(time: Instant): Double? = points.speedAt(time)
 
 /**
  * The events a reader can be told about ahead of time: a slack only where the water is truly slack, as iOS's
