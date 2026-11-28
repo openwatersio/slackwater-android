@@ -21,6 +21,18 @@ data class StationIdentity(
     val license: String? = null,
 )
 
+private val providerNames = mapOf(
+    "noaa" to "NOAA", "ticon" to "TICON-4", "jma" to "JMA", "dmi" to "DMI",
+    "linz" to "LINZ", "kartverket" to "Kartverket", "jhod" to "Japan Coast Guard",
+)
+
+/** Whose data the station is, as Nearby cards print it: "NOAA", "JMA", "CHS". Proper names, never translated. */
+fun StationIdentity.provider(): String {
+    if (id.value.startsWith("chs-")) return "CHS"
+    val prefix = id.value.removePrefix("current:").substringBefore('/')
+    return providerNames[prefix] ?: source?.takeIf(String::isNotBlank) ?: prefix
+}
+
 fun StationIdentity.currentGateZone(): ZoneId =
     timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
 

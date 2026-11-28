@@ -88,14 +88,8 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
         shown.forEach { row ->
             key(row.id) {
                 StationCard(row.identity, row.distanceKm, now, prefs, { at, threshold -> model.card(row.id, at, threshold) }, { open(row.id) })
-                val provider = when {
-                    row.id.value.startsWith("chs-") -> "CHS"
-                    row.id.value.removePrefix("current:").startsWith("noaa/") -> "NOAA"
-                    else -> row.identity.source
-                }
-                val kind = stringResource(if (row.identity.series == StationSeries.Tide) R.string.detail_tides else R.string.detail_currents)
-                Text(listOfNotNull(kind, provider, bearingText(station.coordinate, row.identity.coordinate)).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall)
+                Text(listOf(kindLabel(row.identity), bearingText(station.coordinate, row.identity.coordinate)).joinToString(" · "),
+                    Modifier.testTag("nearby-kind-${row.id.value}"), style = MaterialTheme.typography.bodySmall)
             }
         }
         if (shown.isNotEmpty()) NearbyMap(station, shown, open)
@@ -217,4 +211,18 @@ internal fun DetailProvenance(station: StationIdentity, metadata: DetailMetadata
         flood?.let { stringResource(R.string.detail_flood, Math.round(it).toInt()) }).joinToString(" ")
     if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall)
     metadata?.credit?.takeIf { it.isNotBlank() && it != basis }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+}
+
+/** "Tide · NOAA", "Tide · JMA", "Current · CHS": what the station measures and whose data it is (detail §11). */
+@Composable
+internal fun kindLabel(station: StationIdentity): String {
+    val provider = station.provider()
+    val tide = station.series == StationSeries.Tide
+    return when {
+        provider == "NOAA" -> stringResource(if (tide) R.string.kind_tide_noaa else R.string.kind_current_noaa)
+        provider == "CHS" -> stringResource(if (tide) R.string.kind_tide_chs else R.string.kind_current_chs)
+        tide -> stringResource(R.string.kind_tide_source, provider)
+        // As on iOS, every current that is not CHS's is NOAA's; NearbyProviderTest holds the catalog to that.
+        else -> stringResource(R.string.kind_current_noaa)
+    }
 }
