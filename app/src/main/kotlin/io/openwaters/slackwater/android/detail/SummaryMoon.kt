@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import io.openwaters.almanac.*
+import io.openwaters.slackwater.android.core.timeline.moonTiltDegrees
 import java.time.*
 import kotlin.math.*
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,7 @@ internal fun rememberMoonContext(day: LocalDate, zone: ZoneId, observer: Observe
 
 @Composable
 internal fun MoonDisc(time: Instant, observer: Observer, moon: MoonIllumination, eclipse: String?) {
-    val orientation = remember(time.epochSecond / 60, observer) { moonOrientation(time, observer) }
+    val tilt = remember(time.epochSecond / 60, observer) { moonTiltDegrees(time, observer) }
     Canvas(Modifier.size(30.dp)) {
         val radius = size.minDimension / 2
         drawCircle(Color(0xFF374254), radius)
@@ -58,7 +59,7 @@ internal fun MoonDisc(time: Instant, observer: Observer, moon: MoonIllumination,
             path.lineTo(center.x + radius * x, center.y + radius * y)
         }
         path.close()
-        rotate((orientation.brightLimbAngleDeg - orientation.parallacticAngleDeg - 90).toFloat()) {
+        rotate(tilt.toFloat()) {
             drawPath(path, if (eclipse == null) Color(0xFFEFE4CC) else Color(0xFFAD7356))
         }
     }

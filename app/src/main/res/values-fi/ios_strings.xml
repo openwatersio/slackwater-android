@@ -49,6 +49,15 @@
     <string name="widget_min_ebb">"Heikoin laskuvirtaus %1$s %2$s"</string>
     <string name="chart_min_flood">"Heikoin nousuvirtaus"</string>
     <string name="chart_min_ebb">"Heikoin laskuvirtaus"</string>
+    <string name="spoken_max_flood">"Suurin nousuvirtaus"</string>
+    <string name="spoken_max_ebb">"Suurin laskuvirtaus"</string>
+    <string name="spoken_min_flood">"Heikoin nousuvirtaus"</string>
+    <string name="spoken_min_ebb">"Heikoin laskuvirtaus"</string>
+    <string name="spoken_slack">"Lähes tyyni virtaus"</string>
+    <string name="spoken_high">"Ylävesi"</string>
+    <string name="spoken_low">"Alavesi"</string>
+    <string name="spoken_rise">"Vesi nousee nopeimmin"</string>
+    <string name="spoken_fall">"Vesi laskee nopeimmin"</string>
     <string name="chart_fast_rise">"Nopein nousu"</string>
     <string name="chart_fast_fall">"Nopein lasku"</string>
     <string name="chart_window">"Heikon virtauksen jakso"</string>

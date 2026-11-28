@@ -49,6 +49,15 @@
     <string name="widget_min_ebb">"Mínimo reflujo %1$s %2$s"</string>
     <string name="chart_min_flood">"Mínimo flujo"</string>
     <string name="chart_min_ebb">"Mínimo reflujo"</string>
+    <string name="spoken_max_flood">"Corriente máxima de flujo"</string>
+    <string name="spoken_max_ebb">"Corriente máxima de reflujo"</string>
+    <string name="spoken_min_flood">"Corriente mínima de flujo"</string>
+    <string name="spoken_min_ebb">"Corriente mínima de reflujo"</string>
+    <string name="spoken_slack">"Corriente en estoa"</string>
+    <string name="spoken_high">"Pleamar"</string>
+    <string name="spoken_low">"Bajamar"</string>
+    <string name="spoken_rise">"Marea subiendo más rápido"</string>
+    <string name="spoken_fall">"Marea bajando más rápido"</string>
     <string name="chart_fast_rise">"Subida más rápida"</string>
     <string name="chart_fast_fall">"Bajada más rápida"</string>
     <string name="chart_window">"Ventana de estoa"</string>

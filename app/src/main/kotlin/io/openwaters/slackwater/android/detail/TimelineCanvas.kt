@@ -13,9 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.layout.layout
@@ -61,6 +62,9 @@ internal fun TimelineCanvas(
     modelYear: Int = now.atZone(ZoneOffset.UTC).year,
     parked: Boolean = false,
     bleed: Dp = 0.dp,
+    /** How far the strip and sky paint past their own box under a side safe area; the time axis stays in the box. */
+    paintStart: Dp = 0.dp,
+    paintEnd: Dp = 0.dp,
     pageTop: Dp = 0.dp,
     inputModifier: (String) -> Modifier = { Modifier },
 ) {
@@ -222,6 +226,14 @@ internal fun TimelineCanvas(
             .height(height.dp).background(Color(0xff06182c))
     ) {
         val width = maxWidth.value
+        // In right-to-left the start side is the right. The extra unit covers rounding at fractional densities.
+        val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+        val startPaint = if (paintStart > 0.dp) paintStart.value + 1 else 0f
+        val endPaint = if (paintEnd > 0.dp) paintEnd.value + 1 else 0f
+        val paintLeft = -(if (ltr) startPaint else endPaint)
+        val paintRight = width + (if (ltr) endPaint else startPaint)
+        // The vertical fit covers every hour the curve paints, so a turn under a side inset is not cut off.
+        val fitWidth = 2 * maxOf(width / 2 - paintLeft, paintRight - width / 2)
         val stop = candidate?.takeIf {
             !fixedWindow || first != null && last != null &&
                     TimelineWindow(first, last).clamp(it.at, width.toDouble()) == it.at
@@ -229,9 +241,9 @@ internal fun TimelineCanvas(
         val warning = lead.rate?.let { Color(warningInk(it, sky)) }
         // Continuous chunks share a decoded model. A bounded source publishes a whole replacement block.
         val scale = key(station.id, if (fixedWindow) series else chartModel) {
-            var held by remember { mutableStateOf(scene.fit(selected, width, fixedWindow)) }
-            LaunchedEffect(selected, width) {
-                val next = scene.fit(selected, width, fixedWindow)
+            var held by remember { mutableStateOf(scene.fit(selected, fitWidth, fixedWindow)) }
+            LaunchedEffect(selected, fitWidth) {
+                val next = scene.fit(selected, fitWidth, fixedWindow)
                 if (held.shouldAdopt(next, if (scene.tide) 1.06 else 1.05)) held = next
             }
             val tween = tween<Float>(if (reduceMotion) 0 else 300, easing = Easing { it * it * (3 - 2 * it) })
@@ -244,7 +256,7 @@ internal fun TimelineCanvas(
                 val native = canvas.nativeCanvas
                 native.save()
                 native.scale(density.density, density.density)
-                ChartDrawing(native, width, selected, now).sky(
+                ChartDrawing(native, width, selected, now, paintLeft, paintRight).sky(
                     sky, 186f + extra, twinkle.value,
                     leadSize.width / density.density, leadSize.height / density.density, bodies = showSky,
                     rise = rise / density.density + pageTop.value, floor = height
@@ -252,12 +264,17 @@ internal fun TimelineCanvas(
                 native.restore()
             }
         }
-        Canvas(Modifier.fillMaxSize().clipToBounds().then(modifier).then(inputModifier(description))) {
+        // Clipped to the box widened by the paint extensions, so the strip runs on under a side safe area while its
+        // layout, and so its centre line and touch area, stay on the page's content.
+        val unit = density.density
+        Canvas(Modifier.fillMaxSize().drawWithContent { clipRect(left = paintLeft * unit,
+            right = size.width + (paintRight - width) * unit) { this@drawWithContent.drawContent() } }
+            .then(modifier).then(inputModifier(description))) {
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
                 native.save()
                 native.scale(density.density, density.density)
-                val drawing = ChartDrawing(native, width, selected, now)
+                val drawing = ChartDrawing(native, width, selected, now, paintLeft, paintRight)
                 native.translate(0f, extra)
                 drawing.plot(
                     scene,
@@ -354,22 +371,22 @@ internal fun TimelineCanvas(
                     stop.stop.glyph,
                     countdown
                 ).filter { it.isNotBlank() }.joinToString(" ")
-                val spoken =
-                    resources.getString(if (stop.stop == ChartStop.Close) R.string.chart_closes else stop.stop.resource())
-                val hours = duration.toInt() / 60
-                val minutes = duration.toInt() % 60
-                val spokenDuration = listOfNotNull(
-                    if (hours > 0) resources.getQuantityString(
-                        R.plurals.chart_hours,
-                        hours,
-                        hours
-                    ) else null,
-                    if (minutes > 0 || hours == 0) resources.getQuantityString(
-                        R.plurals.chart_minutes,
-                        minutes,
-                        minutes
-                    ) else null,
-                ).joinToString(" ")
+                // The pill is compact; its label names the whole event and reads the duration in full,
+                // "Minimum ebb current in 4 hours, 36 minutes" (scrubber §10).
+                val spoken = resources.getString(when (stop.stop) {
+                    ChartStop.High -> R.string.spoken_high
+                    ChartStop.Low -> R.string.spoken_low
+                    ChartStop.Rise -> R.string.spoken_rise
+                    ChartStop.Fall -> R.string.spoken_fall
+                    ChartStop.Slack -> R.string.spoken_slack
+                    ChartStop.Flood -> R.string.spoken_max_flood
+                    ChartStop.Ebb -> R.string.spoken_max_ebb
+                    ChartStop.MinFlood -> R.string.spoken_min_flood
+                    ChartStop.MinEbb -> R.string.spoken_min_ebb
+                    ChartStop.Close -> R.string.chart_closes
+                    ChartStop.Open, ChartStop.Sunrise, ChartStop.Sunset -> stop.stop.resource()
+                })
+                val spokenDuration = spokenDuration(duration, locale)
                 Box(Modifier.align(Alignment.TopCenter).padding(top = pillTop)) {
                     ChartPill(
                         text,
@@ -463,4 +480,16 @@ private fun localizedState(state: String, resources: Resources): String {
     return resources.getString(id) + if (state.startsWith("Rising ") || state.startsWith("Falling ")) " " + state.substringAfter(
         ' '
     ) else ""
+}
+
+/** A countdown in full words, as many units as it needs up to hours and minutes: "1 hour, 15 minutes". */
+internal fun spokenDuration(minutes: Long, locale: java.util.Locale): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    val measures = listOfNotNull(
+        if (hours > 0) android.icu.util.Measure(hours, android.icu.util.MeasureUnit.HOUR) else null,
+        if (rest > 0 || hours == 0L) android.icu.util.Measure(rest, android.icu.util.MeasureUnit.MINUTE) else null,
+    )
+    return android.icu.text.MeasureFormat.getInstance(locale, android.icu.text.MeasureFormat.FormatWidth.WIDE)
+        .formatMeasures(*measures.toTypedArray())
 }

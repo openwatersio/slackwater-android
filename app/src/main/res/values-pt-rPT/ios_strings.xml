@@ -49,6 +49,15 @@
     <string name="widget_min_ebb">"Vazante mínima %1$s %2$s"</string>
     <string name="chart_min_flood">"Enchente mínima"</string>
     <string name="chart_min_ebb">"Vazante mínima"</string>
+    <string name="spoken_max_flood">"Corrente máxima de enchente"</string>
+    <string name="spoken_max_ebb">"Corrente máxima de vazante"</string>
+    <string name="spoken_min_flood">"Corrente mínima de enchente"</string>
+    <string name="spoken_min_ebb">"Corrente mínima de vazante"</string>
+    <string name="spoken_slack">"Estofo da corrente"</string>
+    <string name="spoken_high">"Preia-mar"</string>
+    <string name="spoken_low">"Baixa-mar"</string>
+    <string name="spoken_rise">"Maré a subir mais depressa"</string>
+    <string name="spoken_fall">"Maré a descer mais depressa"</string>
     <string name="chart_fast_rise">"Subida mais rápida"</string>
     <string name="chart_fast_fall">"Descida mais rápida"</string>
     <string name="chart_window">"Período de estofo"</string>

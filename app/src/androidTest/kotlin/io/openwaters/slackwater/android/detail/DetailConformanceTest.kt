@@ -171,8 +171,21 @@ class DetailConformanceTest {
             compose.onNodeWithText("Waiting for signal").assertExists()
             compose.onNodeWithTag("detailTimeline").assertDoesNotExist()
             compose.onNodeWithText("Schedule").assertDoesNotExist()
-            compose.onNodeWithText("Predictions — not for navigation").assertDoesNotExist()
-            compose.onNodeWithText("Concerns or Feedback").assertDoesNotExist()
+            // Detail §12.3: the navigation notice and report menu follow the alternative, with no provenance note,
+            // and the star still works.
+            compose.onNodeWithText("Predictions — not for navigation").assertExists()
+            compose.onNodeWithText("Concerns or Feedback").performScrollTo().performClick()
+            compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.detail_wrong_prediction)).assertExists()
+            androidx.test.espresso.Espresso.pressBack()
+            // The star toggles whatever the stored favorites hold, and is put back as it was.
+            val add = hasContentDescription("Add to favorites")
+            val remove = hasContentDescription("Remove from favorites")
+            val wasFavorite = compose.onAllNodes(remove).fetchSemanticsNodes().isNotEmpty()
+            compose.onNode(if (wasFavorite) remove else add).performScrollTo().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodes(if (wasFavorite) add else remove).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(if (wasFavorite) add else remove).performClick()
+            compose.waitUntil(10_000) { compose.onAllNodes(if (wasFavorite) remove else add).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.detail_official), substring = true).assertDoesNotExist()
             compose.onNodeWithText("Publish calendar").assertDoesNotExist()
             compose.onNodeWithText("instead", substring = true).performScrollTo().performClick()
             val alternative = requireNotNull(opened)

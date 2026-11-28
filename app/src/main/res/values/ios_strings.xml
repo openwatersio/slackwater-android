@@ -49,6 +49,15 @@
     <string name="widget_min_ebb">"Minimum ebb %1$s %2$s"</string>
     <string name="chart_min_flood">"Minimum flood"</string>
     <string name="chart_min_ebb">"Minimum ebb"</string>
+    <string name="spoken_max_flood">"Maximum flood current"</string>
+    <string name="spoken_max_ebb">"Maximum ebb current"</string>
+    <string name="spoken_min_flood">"Minimum flood current"</string>
+    <string name="spoken_min_ebb">"Minimum ebb current"</string>
+    <string name="spoken_slack">"Slack current"</string>
+    <string name="spoken_high">"High tide"</string>
+    <string name="spoken_low">"Low tide"</string>
+    <string name="spoken_rise">"Fastest rising tide"</string>
+    <string name="spoken_fall">"Fastest falling tide"</string>
     <string name="chart_fast_rise">"Fastest rise"</string>
     <string name="chart_fast_fall">"Fastest fall"</string>
     <string name="chart_window">"Slack window"</string>

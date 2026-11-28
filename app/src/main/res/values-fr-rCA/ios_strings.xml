@@ -49,6 +49,15 @@
     <string name="widget_min_ebb">"Jusant minimal %1$s %2$s"</string>
     <string name="chart_min_flood">"Flot minimal"</string>
     <string name="chart_min_ebb">"Jusant minimal"</string>
+    <string name="spoken_max_flood">"Courant de flot maximal"</string>
+    <string name="spoken_max_ebb">"Courant de jusant maximal"</string>
+    <string name="spoken_min_flood">"Courant de flot minimal"</string>
+    <string name="spoken_min_ebb">"Courant de jusant minimal"</string>
+    <string name="spoken_slack">"Étale"</string>
+    <string name="spoken_high">"Marée haute"</string>
+    <string name="spoken_low">"Marée basse"</string>
+    <string name="spoken_rise">"Marée montante la plus rapide"</string>
+    <string name="spoken_fall">"Marée descendante la plus rapide"</string>
     <string name="chart_fast_rise">"Montée la plus rapide"</string>
     <string name="chart_fast_fall">"Descente la plus rapide"</string>
     <string name="chart_window">"Fenêtre d’étale"</string>

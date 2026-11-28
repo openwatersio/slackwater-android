@@ -49,6 +49,15 @@
     <string name="widget_min_ebb">"Tràghadh as laige %1$s %2$s"</string>
     <string name="chart_min_flood">"Lìonadh as laige"</string>
     <string name="chart_min_ebb">"Tràghadh as laige"</string>
+    <string name="spoken_max_flood">"Braise an t-srutha-lìonaidh"</string>
+    <string name="spoken_max_ebb">"Braise an t-srutha-tràghaidh"</string>
+    <string name="spoken_min_flood">"Sruth-lìonaidh as laige"</string>
+    <string name="spoken_min_ebb">"Sruth-tràghaidh as laige"</string>
+    <string name="spoken_slack">"Marbh-shruth"</string>
+    <string name="spoken_high">"Muir-làn"</string>
+    <string name="spoken_low">"Muir-tràigh"</string>
+    <string name="spoken_rise">"Am muir ag èirigh as luaithe"</string>
+    <string name="spoken_fall">"Am muir a\' tuiteam as luaithe"</string>
     <string name="chart_fast_rise">"An èirigh as luaithe"</string>
     <string name="chart_fast_fall">"An tuiteam as luaithe"</string>
     <string name="chart_window">"Tràth marbh-shruth"</string>

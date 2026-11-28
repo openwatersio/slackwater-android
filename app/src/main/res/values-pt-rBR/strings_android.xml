@@ -50,16 +50,6 @@
     <string name="station_calendar_active">"Assinado"</string>
     <string name="station_calendar_failed">"Não foi possível atualizar o calendário. Verifique o acesso e tente novamente."</string>
     <string name="station_calendar_pending_remove">"Remoção pendente"</string>
-    <plurals name="chart_minutes">
-        <item quantity="one">"%1$d minuto"</item>
-        <item quantity="other">"%1$d minutos"</item>
-        <item quantity="many">"%1$d minutos"</item>
-    </plurals>
-    <plurals name="chart_hours">
-        <item quantity="one">"%1$d hora"</item>
-        <item quantity="other">"%1$d horas"</item>
-        <item quantity="many">"%1$d horas"</item>
-    </plurals>
     <string name="detail_related_currents">"Correntes em %1$s"</string>
     <string name="detail_namesakes">"Outros locais (%1$d)"</string>
     <string name="detail_position">"Posição"</string>

@@ -49,6 +49,15 @@
     <string name="widget_min_ebb">"最小下げ潮流 %1$s %2$s"</string>
     <string name="chart_min_flood">"最小上げ潮流"</string>
     <string name="chart_min_ebb">"最小下げ潮流"</string>
+    <string name="spoken_max_flood">"最大上げ潮流"</string>
+    <string name="spoken_max_ebb">"最大下げ潮流"</string>
+    <string name="spoken_min_flood">"最小上げ潮流"</string>
+    <string name="spoken_min_ebb">"最小下げ潮流"</string>
+    <string name="spoken_slack">"潮止まり"</string>
+    <string name="spoken_high">"満潮"</string>
+    <string name="spoken_low">"干潮"</string>
+    <string name="spoken_rise">"潮位上昇が最速"</string>
+    <string name="spoken_fall">"潮位下降が最速"</string>
     <string name="chart_fast_rise">"最速上昇"</string>
     <string name="chart_fast_fall">"最速下降"</string>
     <string name="chart_window">"潮止まり時間帯"</string>
