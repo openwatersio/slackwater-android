@@ -30,5 +30,10 @@ class AlarmSchedulerTest {
         assertEquals(expected, alarmsToSchedule(plan, now, access))
         assertEquals(expected, alarmsToSchedule(plan, now, access.copy(exactAllowed = true)))
         assertEquals(emptyMap<String, Instant>(), alarmsToSchedule(plan, now, access.copy(notificationsAllowed = false)))
+
+        // An alarm a failed sync skipped goes now while its event is ahead.
+        val skipped = entries[3]
+        val passed = entries[4]
+        assertEquals(expected + (skipped.key to now), alarmsToSchedule(plan, now, access, setOf(skipped.key, passed.key)))
     }
 }

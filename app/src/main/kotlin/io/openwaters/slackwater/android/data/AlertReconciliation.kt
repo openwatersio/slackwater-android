@@ -29,11 +29,12 @@ internal fun <T> Flow<T>.retryAlertReads(backoffMillis: Long = 1000): Flow<T> =
 
 /**
  * Each pass reads the latest inputs, saves a plan, then installs its alarms. Changes during a pass wake the same
- * worker once more.
+ * worker once more. A failed alarm sync wakes it again after a backoff that starts at [retryMillis].
  */
 internal class AlertPassQueue(
     scope: CoroutineScope,
     sync: suspend () -> Unit,
+    retryMillis: Long = 1000,
     plan: suspend (Set<UUID>) -> Unit,
 ) {
     private val wake = Channel<Unit>(Channel.CONFLATED)
@@ -41,21 +42,39 @@ internal class AlertPassQueue(
 
     init {
         scope.launch {
+            // Only this worker touches these.
+            var syncFailures = 0
+            var retry: Job? = null
+            fun retryLater() {
+                val wait = retryMillis * (1L shl syncFailures.coerceAtMost(6))
+                syncFailures++
+                retry?.cancel()
+                retry = launch {
+                    delay(wait)
+                    request()
+                }
+            }
             for (signal in wake) {
                 val ids = synchronized(saved) { saved.toSet().also { saved.clear() } }
                 try {
                     plan(ids)
                 } catch (e: IOException) {
                     synchronized(saved) { saved.addAll(ids) }
-                    Log.w("Slackwater", "Alert storage unavailable; retrying on the next change", e)
+                    // A retry that cannot plan keeps retrying, or the failed sync's alarms wait for another change.
+                    if (syncFailures > 0) retryLater()
+                    else Log.w("Slackwater", "Alert storage unavailable; retrying on the next change", e)
                     continue
                 }
                 // The saved plan holds the edits and their immediate reminders, so a failure here must not hand the
                 // edits to the next pass, which would bring forward another reminder (alerts §6 at 96567d88).
                 try {
                     sync()
+                    syncFailures = 0
+                    retry?.cancel()
                 } catch (e: IOException) {
-                    Log.w("Slackwater", "Reminder alarms unavailable; retrying on the next change", e)
+                    // A reminder planned in this pass may be due before any other change arrives, so try again soon.
+                    if (syncFailures == 0) Log.w("Slackwater", "Reminder alarms unavailable; will retry", e)
+                    retryLater()
                 }
             }
         }
@@ -80,7 +99,7 @@ class AlertReconciliation private constructor(context: Context) {
     private val plans = DeliveryPlanStore.get(context)
     private val entitlement = ReminderAccessStore.get(context)
     private val alarms = AlarmScheduler.get(context)
-    private val passes = AlertPassQueue(scope, alarms::syncLatest, ::reconcile)
+    private val passes = AlertPassQueue(scope, alarms::syncLatest, plan = ::reconcile)
 
     init {
         scope.launch {

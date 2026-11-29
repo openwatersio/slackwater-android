@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.Context
 import io.openwaters.slackwater.android.core.planning.AlertOccurrence
 import io.openwaters.slackwater.android.core.planning.DeliveryPlan
+import java.io.IOException
 import java.time.Instant
 import java.util.UUID
 import androidx.test.platform.app.InstrumentationRegistry
@@ -33,6 +34,103 @@ class AlarmSchedulerDeviceTest {
         AlarmScheduler.get(context).access()
         val notifications = context.getSystemService(NotificationManager::class.java)
         assertNotNull(notifications.getNotificationChannel(AlarmScheduler.CHANNEL_ID))
+    }
+
+    @Test fun aSaveAfterAFailedInventoryCommitWritesTheFileEvenWhenMemoryMatches() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = "alarm-test-${UUID.randomUUID()}"
+        val disk = app.getSharedPreferences(file, Context.MODE_PRIVATE)
+        val inventory = FailingInventory(disk)
+        val scheduler = AlarmScheduler(app, inventory)
+        val now = Instant.now()
+        val access = AlarmAccess(true, false)
+        fun entry(hours: Long) = AlertOccurrence(UUID.randomUUID(), now.plusSeconds(hours * 3600 + 1800), now.plusSeconds(hours * 3600))
+        val kept = entry(2)
+        val dropped = entry(3)
+        val plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(kept, dropped), emptyList())
+        fun pending(entry: AlertOccurrence) = PendingIntent.getBroadcast(app, 0, AlarmScheduler.intent(app, entry.key),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+        try {
+            scheduler.applyPlan(plan, now, access)
+            inventory.failing = true
+            val shorter = plan.copy(notifications = listOf(kept))
+            assertThrows(IOException::class.java) { scheduler.applyPlan(shorter, now, access) }
+            inventory.failing = false
+            assertEquals(setOf(kept.key), inventory.getStringSet("keys", null))
+            assertEquals(setOf(kept.key, dropped.key), disk.getStringSet("keys", null))
+
+            // While the file still cannot be written, a pass still installs alarms the file already lists. Cancel the
+            // kept alarm first, so only this pass can install it again.
+            pending(kept)!!.cancel()
+            inventory.failing = true
+            assertThrows(IOException::class.java) { scheduler.applyPlan(shorter, now, access) }
+            inventory.failing = false
+            assertNotNull(pending(kept))
+
+            // The same plan again: the alarms are already right, and the file catches up with memory.
+            scheduler.applyPlan(shorter, now, access)
+            assertEquals(setOf(kept.key), FailingInventory(disk).getStringSet("keys", null))
+
+            // When only the first commit fails, the old list goes back to the file too.
+            val failedBefore = inventory.failed
+            inventory.failNext = 1
+            assertThrows(IOException::class.java) { scheduler.applyPlan(plan, now, access) }
+            assertEquals("Only the first commit fails; the restore saves", failedBefore + 1, inventory.failed)
+            assertNull(pending(dropped))
+            assertEquals(setOf(kept.key), inventory.getStringSet("keys", null))
+            assertEquals(setOf(kept.key), FailingInventory(disk).getStringSet("keys", null))
+        } finally {
+            inventory.failing = false
+            scheduler.applyPlan(null, now, access)
+            app.deleteSharedPreferences(file)
+        }
+    }
+
+    @Test fun aFailedInventoryCommitListsNoAlarmItSkippedAndTheNextPassInstallsIt() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = "alarm-test-${UUID.randomUUID()}"
+        val inventory = FailingInventory(app.getSharedPreferences(file, Context.MODE_PRIVATE))
+        val scheduler = AlarmScheduler(app, inventory)
+        val now = Instant.now()
+        val access = AlarmAccess(true, false)
+        // Hours ahead, so neither alarm can fire while the test runs.
+        fun entry(hours: Long) = AlertOccurrence(UUID.randomUUID(), now.plusSeconds(hours * 3600 + 1800), now.plusSeconds(hours * 3600))
+        val installed = entry(2)
+        val added = entry(3)
+        fun pending(entry: AlertOccurrence) = PendingIntent.getBroadcast(app, 0, AlarmScheduler.intent(app, entry.key),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+        val plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(installed, added), emptyList())
+        try {
+            scheduler.applyPlan(plan.copy(notifications = listOf(installed)), now, access)
+            assertNotNull(pending(installed))
+
+            inventory.failing = true
+            assertThrows(IOException::class.java) { scheduler.applyPlan(plan, now, access) }
+            inventory.failing = false
+            assertNull(pending(added))
+            assertEquals(setOf(installed.key), inventory.getStringSet("keys", null))
+
+            // Past its reminder time, an entry listed in the inventory would count as an inexact alarm Android still
+            // holds, and none would be installed. The missed alarm goes now instead, as a delayed one would.
+            scheduler.applyPlan(plan, added.fire.plusSeconds(1), access)
+            assertNotNull(pending(added))
+            // The first entry's event has passed by then, so its alarm is gone.
+            assertEquals(setOf(added.key), inventory.getStringSet("keys", null))
+
+            // Denying notifications ends what a failed sync still owed, as it does for installed alarms.
+            val later = entry(5)
+            val laterPlan = plan.copy(notifications = listOf(later))
+            inventory.failing = true
+            assertThrows(IOException::class.java) { scheduler.applyPlan(laterPlan, now, access) }
+            inventory.failing = false
+            scheduler.applyPlan(laterPlan, now, access.copy(notificationsAllowed = false))
+            scheduler.applyPlan(laterPlan, later.fire.plusSeconds(1), access)
+            assertNull(pending(later))
+        } finally {
+            inventory.failing = false
+            scheduler.applyPlan(null, now, access)
+            app.deleteSharedPreferences(file)
+        }
     }
 
     @Test fun repeatRestoreAndPermissionDenialCancelOnlyTrackedAlarms() {
