@@ -33,6 +33,7 @@ class StationMapModel(context: Context, private val models: ModelStore = ModelSt
     private val referenceEvents = ReferenceCurrentEvents()
     private val tideReferences = LruCache<String, Station>(512)
     private val currentReferences = LruCache<String, CurrentStation>(192)
+    private val currentAxes = LruCache<String, CurrentStation>(192)
     private val ranks = ConcurrentHashMap<StationId, Double>()
 
     private val currents = BundledCurrentRecords(assets)
@@ -116,7 +117,12 @@ class StationMapModel(context: Context, private val models: ModelStore = ModelSt
         }
         val harmonic = currentModel(reference) ?: return MapPinState()
         val station = row.subordinateCurrent(harmonic)
-        val events = cache.events(StationId(reference), at, harmonic::events)
+        // The engine reduces a subordinate from its reference's major-axis crossings, including the slacks that the
+        // reference's own events drop where it still runs across its axis. Its major-axis twin has exactly those
+        // events; the engine's own axis events are internal (https://github.com/openwatersio/slackwater/issues/588).
+        val events = cache.events(StationId(reference), at) { from, to ->
+            requireNotNull(currentAxisModel(reference)).events(from, to)
+        }
         val speed = subordinateCurrentSpeed(at, events, station) ?: station.speeds(at, at, 1.0).speedAt(at)
         return format.current(speed, station.floodDirectionDegrees, station.ebbDirectionDegrees, detailed)
     }
@@ -126,6 +132,9 @@ class StationMapModel(context: Context, private val models: ModelStore = ModelSt
 
     private fun currentModel(id: String): CurrentStation? =
         currentReferences.get(id) ?: currents.harmonic(id)?.also { currentReferences.put(id, it) }
+
+    private fun currentAxisModel(id: String): CurrentStation? =
+        currentAxes.get(id) ?: currents.harmonic(id, majorAxisOnly = true)?.also { currentAxes.put(id, it) }
 
     private suspend fun canadian(station: StationIdentity, at: Instant, detailed: Boolean, format: PinFormat): StationMapPin {
         if (station.kind == StationKind.CanadianCurrent && gates[station.id]?.online == true) {

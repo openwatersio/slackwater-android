@@ -174,26 +174,104 @@ class MapPinStateTest {
         for (id in listOf("noaa/ACT5176", "noaa/PCT5756", "noaa/ACT7311", "noaa/ACT3196", "noaa/ACT3366", "noaa/PCT5861")) {
             val row = rows.getValue(id)
             val referenceId = row["reference"].asString
-            val source = rows.getValue(referenceId)
-            val constants = source["constituents"].asJsonArray.map {
-                val c = it.asJsonObject
-                HarmonicConstituent(c["name"].asString, c["amplitude"].asDouble, c["phase"].asDouble)
-            }
-            val reference = CurrentStation(constants, offsetKnots = source["meanFlow"].asDouble)
-            val station = SubordinateCurrentStation(reference, row["slackBeforeFloodOffset"].asDouble,
-                row["slackBeforeEbbOffset"].asDouble, row["floodTimeOffset"].asDouble, row["ebbTimeOffset"].asDouble,
-                row["floodSpeedRatio"].asDouble, row["ebbSpeedRatio"].asDouble)
+            val (reference, axis) = shippedReference(rows.getValue(referenceId))
+            val station = shippedSubordinate(row, reference)
             val cache = ReferenceCurrentEvents()
             for (hours in 0 until 24 step 3) {
                 for (seconds in listOf(-1, 0, 1)) {
                     val time = Instant.ofEpochSecond(now.epochSecond / 1800 * 1800 + hours * 3600 + seconds)
-                    val events = cache.events(StationId(referenceId), time, reference::events)
+                    val events = cache.events(StationId(referenceId), time, axis::events)
                     val engine = station.speeds(time, time, 1.0).single().speedKnots
                     assertEquals("$id at $time", engine, subordinateCurrentSpeed(time, events, station)!!, 0.002)
                 }
             }
         }
     }
+
+    /**
+     * Current predictions §4: a subordinate's slacks are its reference's major-axis crossings moved by the published
+     * offsets, even where the reference still runs across its axis. The cross-flow at Chesapeake Bay Entrance drops this
+     * crossing from its own events, so a pin built on them read 0.4 kn at the subordinate's predicted slack.
+     */
+    @Test fun subordinatePinsKeepSlacksTheirReferenceCrossesWithCrossFlow() {
+        val file = File(System.getProperty("mapStationIndex")).resolveSibling("currents.json")
+        val rows = file.reader().use { JsonParser.parseReader(it).asJsonArray }
+            .associate { it.asJsonObject["id"].asString to it.asJsonObject }
+        val row = rows.getValue("noaa/ACT5176")
+        val (reference, axis) = shippedReference(rows.getValue(row["reference"].asString))
+        val station = shippedSubordinate(row, reference)
+        val slack = station.events(Instant.parse("2026-07-15T03:40:00Z"), Instant.parse("2026-07-15T04:00:00Z"))
+            .single { it.kind == CurrentEventKind.SLACK }.time
+        assertEquals(0.0, station.speeds(slack, slack, 1.0).first().speedKnots, 1e-6)
+        // At the engine's slack instant the pin reads a true zero, which is what turns it green.
+        val events = ReferenceCurrentEvents().events(StationId("noaa/cb0102"), slack, axis::events)
+        assertEquals(0.0, subordinateCurrentSpeed(slack, events, station)!!, 0.0)
+        for (seconds in listOf(-1800L, -1L, 1L, 1800L)) {
+            val time = slack.plusSeconds(seconds)
+            val events = ReferenceCurrentEvents().events(StationId("noaa/cb0102"), time, axis::events)
+            assertEquals("at $time", station.speeds(time, time, 1.0).first().speedKnots,
+                subordinateCurrentSpeed(time, events, station)!!, 0.002)
+        }
+        val crossFlowEvents = ReferenceCurrentEvents().events(StationId("noaa/cb0102"), slack, reference::events)
+        assertTrue(kotlin.math.abs(subordinateCurrentSpeed(slack, crossFlowEvents, station)!!) > 0.1)
+    }
+
+    /**
+     * Every shipped subordinate reduces to the engine's own events over thirty days: the pin reads each event's speed at its
+     * instant and the engine's half-cosine between them, so it neither drops nor adds an event.
+     */
+    @Test fun everyShippedSubordinateReducesToTheEngineEvents() {
+        val file = File(System.getProperty("mapStationIndex")).resolveSibling("currents.json")
+        val rows = file.reader().use { JsonParser.parseReader(it).asJsonArray }
+            .associate { it.asJsonObject["id"].asString to it.asJsonObject }
+        val from = Instant.parse("2026-07-15T00:00:00Z")
+        val to = from.plusSeconds(30 * 86400)
+        val references = mutableMapOf<String, Pair<CurrentStation, List<CurrentEvent>>>()
+        var checked = 0
+        for ((id, row) in rows) {
+            val referenceId = row["reference"]?.takeUnless { it.isJsonNull }?.asString ?: continue
+            val (reference, axisEvents) = references.getOrPut(referenceId) {
+                val (full, axis) = shippedReference(rows.getValue(referenceId))
+                full to axis.events(from.minusSeconds(24 * 3600), to.plusSeconds(24 * 3600))
+            }
+            val station = shippedSubordinate(row, reference)
+            val events = station.events(from, to)
+            assertTrue("$id has ${events.size} events", events.size >= 60)
+            for (event in events) {
+                assertEquals("$id at ${event.time}", event.speedKnots, subordinateCurrentSpeed(event.time, axisEvents, station)!!, 1e-9)
+            }
+            for ((left, right) in events.zipWithNext()) {
+                val middle = left.time.plus(java.time.Duration.between(left.time, right.time).dividedBy(2))
+                val fraction = java.time.Duration.between(left.time, middle).toNanos().toDouble() /
+                    java.time.Duration.between(left.time, right.time).toNanos()
+                val engine = left.speedKnots + (right.speedKnots - left.speedKnots) * (1 - kotlin.math.cos(kotlin.math.PI * fraction)) / 2
+                assertEquals("$id at $middle", engine, subordinateCurrentSpeed(middle, axisEvents, station)!!, 1e-9)
+            }
+            checked++
+        }
+        assertTrue("checked $checked", checked > 1000)
+    }
+
+    /** The full reference the engine predicts from, and the major-axis twin a pin takes its events from. */
+    private fun shippedReference(source: com.google.gson.JsonObject): Pair<CurrentStation, CurrentStation> {
+        fun constants(key: String) = source[key].asJsonArray.map {
+            val c = it.asJsonObject
+            HarmonicConstituent(c["name"].asString, c["amplitude"].asDouble, c["phase"].asDouble)
+        }
+        fun optional(key: String) = source[key]?.takeUnless { it.isJsonNull }?.asDouble
+        val major = constants("constituents")
+        val flood = optional("floodDirection")
+        val ebb = optional("ebbDirection")
+        val offset = source["meanFlow"].asDouble
+        val minor = source["minorConstituents"]?.takeUnless { it.isJsonNull }?.let { constants("minorConstituents") }
+        return CurrentStation(major, flood, ebb, offset, minor, optional("minorMeanFlow") ?: 0.0, optional("azimuth")) to
+            CurrentStation(major, flood, ebb, offset)
+    }
+
+    private fun shippedSubordinate(row: com.google.gson.JsonObject, reference: CurrentStation) =
+        SubordinateCurrentStation(reference, row["slackBeforeFloodOffset"].asDouble,
+            row["slackBeforeEbbOffset"].asDouble, row["floodTimeOffset"].asDouble, row["ebbTimeOffset"].asDouble,
+            row["floodSpeedRatio"].asDouble, row["ebbSpeedRatio"].asDouble)
 
     @Test fun realStationDensityStaysBoundedAndHarbourRetainsDetail() {
         val index = File(System.getProperty("mapStationIndex")).reader().use { JsonParser.parseReader(it).asJsonObject }

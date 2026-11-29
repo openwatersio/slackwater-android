@@ -262,11 +262,11 @@ internal fun JSONObject.fittedTide(): Station {
     return Station(record.constants(), record.getDouble("offset"))
 }
 
-internal fun JSONObject.currentStation(record: DatabaseStation) =
+internal fun JSONObject.currentStation(record: DatabaseStation, majorAxisOnly: Boolean = false) =
     CurrentStation(
         constants(), optional("floodDirection"), optional("ebbDirection"), getDouble("meanFlow"),
-        if (isNull("minorConstituents")) null else constants("minorConstituents"),
-        optional("minorMeanFlow") ?: 0.0, optional("azimuth"),
+        if (majorAxisOnly || isNull("minorConstituents")) null else constants("minorConstituents"),
+        if (majorAxisOnly) 0.0 else optional("minorMeanFlow") ?: 0.0, optional("azimuth"),
         definitions = record.engineDefinitions(),
         nodeCorrections = engineNodeCorrections(record.nodeCorrections, record.nodeCorrectionsLatitude),
     )
