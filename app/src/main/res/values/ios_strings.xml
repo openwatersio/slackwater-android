@@ -180,7 +180,7 @@
     <string name="pdf_event">"Event"</string>
     <string name="pdf_height">"Height"</string>
     <string name="pdf_speed">"Speed"</string>
-    <string name="pdf_set">"Set"</string>
+    <string name="pdf_set">"Direction"</string>
     <string name="pdf_day">"Day"</string>
     <string name="pdf_high">"High"</string>
     <string name="pdf_low">"Low"</string>

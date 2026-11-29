@@ -180,7 +180,7 @@
     <string name="pdf_event">"이벤트"</string>
     <string name="pdf_height">"높이"</string>
     <string name="pdf_speed">"속도"</string>
-    <string name="pdf_set">"짐"</string>
+    <string name="pdf_set">"방향"</string>
     <string name="pdf_day">"날짜"</string>
     <string name="pdf_high">"만조"</string>
     <string name="pdf_low">"간조"</string>

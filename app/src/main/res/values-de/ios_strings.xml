@@ -180,7 +180,7 @@
     <string name="pdf_event">"Ereignis"</string>
     <string name="pdf_height">"Höhe"</string>
     <string name="pdf_speed">"Geschwindigkeit"</string>
-    <string name="pdf_set">"Untergang"</string>
+    <string name="pdf_set">"Richtung"</string>
     <string name="pdf_day">"Tag"</string>
     <string name="pdf_high">"Hochwasser"</string>
     <string name="pdf_low">"Niedrigwasser"</string>

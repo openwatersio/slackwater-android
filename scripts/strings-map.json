@@ -1070,11 +1070,8 @@
     },
     {
       "name": "pdf_set",
-      "key": "Set",
-      "english": "Set",
-      "overrides": {
-        "fr-CA": "Direction"
-      }
+      "key": "printable.column.set",
+      "english": "Direction"
     },
     {
       "name": "pdf_day",

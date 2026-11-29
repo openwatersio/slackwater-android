@@ -180,7 +180,7 @@
     <string name="pdf_event">"Hændelse"</string>
     <string name="pdf_height">"Højde"</string>
     <string name="pdf_speed">"Hastighed"</string>
-    <string name="pdf_set">"Nedgang"</string>
+    <string name="pdf_set">"Retning"</string>
     <string name="pdf_day">"Dag"</string>
     <string name="pdf_high">"Høj"</string>
     <string name="pdf_low">"Lav"</string>
