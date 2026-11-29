@@ -80,6 +80,15 @@
     <string name="detail_wrong_name">"관측소 이름 또는 상세 정보가 잘못됨"</string>
     <string name="detail_wrong_prediction">"예측이 잘못된 것 같아요"</string>
     <string name="detail_share_details">"관측소 상세 정보 공유"</string>
+    <string name="detail_report_unavailable">"사용 불가 관측소에 도움을 드릴 수 있습니다"</string>
+    <string name="detail_report_prompt">"(관찰하신 물의 상태와 시간을 알려 주세요.)"</string>
+    <string name="detail_report_prompt_unavailable">"(아시는 내용을 알려 주세요. 이 관측소의 운영자, 연락처 또는 데이터 이용 허가에 관한 정보가 도움이 됩니다.)"</string>
+    <string name="detail_report_details">"— 상세 정보 —"</string>
+    <string name="detail_report_station">"관측소: %1$s (%2$s)"</string>
+    <string name="detail_report_moment">"시점: %1$s"</string>
+    <string name="detail_report_moment_value">"%1$s · %2$s %3$s"</string>
+    <string name="detail_report_link">"링크: %1$s"</string>
+    <string name="detail_report_app">"앱: %1$s"</string>
     <string name="detail_help">"이 관측소의 운영자나 데이터 이용 허가에 관해 아신다면 알려 주세요."</string>
     <string name="detail_mail_unavailable">"메일 사용 불가"</string>
     <string name="detail_all">"전체"</string>

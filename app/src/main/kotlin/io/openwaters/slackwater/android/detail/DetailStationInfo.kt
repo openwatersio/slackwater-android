@@ -4,11 +4,10 @@ import io.openwaters.slackwater.android.LocalDialogSession
 import io.openwaters.slackwater.android.StationDialogContent
 import io.openwaters.slackwater.android.rememberStationDialog
 import io.openwaters.slackwater.android.core.tour.TourStep
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.net.Uri
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
@@ -18,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -160,28 +160,26 @@ internal fun DetailFeedback(station: StationIdentity, moment: Instant?, link: St
     var menu by remember(LocalDialogSession.current) { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    fun report(title: String) {
+    val resources = LocalResources.current
+    val mailer = LocalReportMailer.current
+    fun report(kind: ReportKind) {
         menu = false
-        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        val body = listOfNotNull(title, "", "—", station.name, station.id.value,
-            (moment ?: Instant.now()).atZone(station.plotZone()).toString(), link, "Slackwater $version").joinToString("\n")
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:slackwater@openwaters.io?subject=" +
-            Uri.encode(title) + "&body=" + Uri.encode(body)))
-        try { context.startActivity(intent) } catch (_: ActivityNotFoundException) {
-            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, body))
+        val subject = resources.getString(kind.subject)
+        val body = reportBody(resources, kind, station, moment, link, appVersionLabel(context), station.plotZone(),
+            DateFormat.is24HourFormat(context))
+        if (!mailer.open(context, reportMailUri(subject, body))) {
+            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(subject, reportClipboard(subject, body)))
             copied = true
         }
     }
     Box {
         if (unavailable) Column {
             Text(stringResource(R.string.detail_help))
-            val title = stringResource(R.string.detail_share_details)
-            TextButton(onClick = { report(title) }) { Text(title) }
+            TextButton(onClick = { report(ReportKind.UNAVAILABLE) }) { Text(stringResource(R.string.detail_share_details)) }
         } else TextButton(onClick = { menu = true }) { Text(stringResource(R.string.detail_feedback)) }
         DropdownMenu(menu, { menu = false }) {
-            listOf(R.string.detail_wrong_place, R.string.detail_wrong_name, R.string.detail_wrong_prediction).forEach {
-                val title = stringResource(it)
-                DropdownMenuItem(text = { Text(title) }, onClick = { report(title) })
+            ReportKind.menu.forEach { kind ->
+                DropdownMenuItem(text = { Text(stringResource(kind.subject)) }, onClick = { report(kind) })
             }
         }
     }

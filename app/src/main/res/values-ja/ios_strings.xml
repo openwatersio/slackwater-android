@@ -80,6 +80,15 @@
     <string name="detail_wrong_name">"観測所の名前や詳細が違う"</string>
     <string name="detail_wrong_prediction">"予測が正しくないようです"</string>
     <string name="detail_share_details">"観測所の詳細を共有"</string>
+    <string name="detail_report_unavailable">"利用できない観測所について情報があります"</string>
+    <string name="detail_report_prompt">"（水面や流れの様子と、それを見た日時を教えてください。）"</string>
+    <string name="detail_report_prompt_unavailable">"（ご存じのことを教えてください。この観測所の運営者、連絡先、データの利用許諾など、どのような情報でも構いません。）"</string>
+    <string name="detail_report_details">"— 詳細 —"</string>
+    <string name="detail_report_station">"観測所：%1$s（%2$s）"</string>
+    <string name="detail_report_moment">"日時：%1$s"</string>
+    <string name="detail_report_moment_value">"%1$s · %2$s %3$s"</string>
+    <string name="detail_report_link">"リンク：%1$s"</string>
+    <string name="detail_report_app">"アプリ：%1$s"</string>
     <string name="detail_help">"この観測所の運営者やデータの利用許諾をご存じでしたら、お知らせください。"</string>
     <string name="detail_mail_unavailable">"メールを利用できません"</string>
     <string name="detail_all">"すべて"</string>

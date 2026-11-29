@@ -99,9 +99,20 @@ class DetailConformanceTest {
     }
 
     @Test fun unavailableStationOffersHelpAndNearbyWithoutAStarOrSchedule() {
-        compose.setContent { StationDetailScreen(StationListModel.get(context), StationId("ticon/aigio-aig-grc-cmems"), now, null, {}, {}) }
+        val mail = mutableListOf<android.net.Uri>()
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalReportMailer provides ReportMailer { _, uri -> mail += uri; true }) {
+                StationDetailScreen(StationListModel.get(context), StationId("ticon/aigio-aig-grc-cmems"), now, null, {}, {})
+            }
+        }
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Predictions unavailable").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Share station details").assertExists()
+        // Detail §13: "Share station details" asks for a contact or licence, and there is no moment to report.
+        compose.onNodeWithText("Share station details").performScrollTo().performClick()
+        compose.waitForIdle()
+        val (subject, body) = reportFields(mail.single())
+        assertEquals(context.getString(io.openwaters.slackwater.android.R.string.detail_report_unavailable), subject)
+        assertTrue(body, body.startsWith(context.getString(io.openwaters.slackwater.android.R.string.detail_report_prompt_unavailable) + "\n\n\n"))
+        assertFalse(body, body.contains(context.getString(io.openwaters.slackwater.android.R.string.detail_report_moment, "")))
         compose.onNodeWithText("Nearby").assertExists()
         compose.onNodeWithText("Schedule").assertDoesNotExist()
         compose.onNodeWithContentDescription("Add to favorites").assertDoesNotExist()
@@ -165,7 +176,12 @@ class DetailConformanceTest {
                 }
                 runBlocking { store.save(id, OnlineWindowBlock(points, 40.0, 220.0), now) }
             }
-            compose.setContent { if (visible.value) StationDetailScreen(StationListModel.get(context), id, now, linked, { opened = it }, {}, downloads = downloads) }
+            val mail = mutableListOf<android.net.Uri>()
+            compose.setContent {
+                androidx.compose.runtime.CompositionLocalProvider(LocalReportMailer provides ReportMailer { _, uri -> mail += uri; true }) {
+                    if (visible.value) StationDetailScreen(StationListModel.get(context), id, now, linked, { opened = it }, {}, downloads = downloads)
+                }
+            }
             compose.waitUntil(60_000) { compose.onAllNodesWithText("instead", substring = true).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("No saved predictions cover this week.", substring = true).assertExists()
             compose.onNodeWithText("Waiting for signal").assertExists()
@@ -174,9 +190,24 @@ class DetailConformanceTest {
             // Detail §12.3: the navigation notice and report menu follow the alternative, with no provenance note,
             // and the star still works.
             compose.onNodeWithText("Predictions — not for navigation").assertExists()
-            compose.onNodeWithText("Concerns or Feedback").performScrollTo().performClick()
-            compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.detail_wrong_prediction)).assertExists()
-            androidx.test.espresso.Espresso.pressBack()
+            // With no chart on screen the report carries the time it is sent, not a time the timeline kept.
+            fun reportCarriesTimeSent() {
+                mail.clear()
+                compose.onNodeWithText("Concerns or Feedback").performScrollTo().performClick()
+                val clock24 = android.text.format.DateFormat.is24HourFormat(context)
+                val zone = java.time.ZoneId.of("America/Vancouver")
+                val before = reportMoment(context.resources, Instant.now(), zone, clock24)
+                compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.detail_wrong_prediction)).performClick()
+                compose.waitForIdle()
+                val sent = setOf(before, reportMoment(context.resources, Instant.now(), zone, clock24))
+                val (subject, body) = reportFields(mail.single())
+                assertEquals(context.getString(io.openwaters.slackwater.android.R.string.detail_wrong_prediction), subject)
+                assertTrue(body, body.startsWith(context.getString(io.openwaters.slackwater.android.R.string.detail_report_prompt) + "\n\n\n"))
+                val label = context.getString(io.openwaters.slackwater.android.R.string.detail_report_moment, "")
+                val moment = body.lines().single { it.startsWith(label) }
+                assertTrue("$moment not in $sent", sent.any { moment == label + it })
+            }
+            reportCarriesTimeSent()
             // The star toggles whatever the stored favorites hold, and is put back as it was.
             val add = hasContentDescription("Add to favorites")
             val remove = hasContentDescription("Remove from favorites")
@@ -207,6 +238,11 @@ class DetailConformanceTest {
                 compose.onNodeWithText("Previous week").performClick()
                 compose.waitUntil(60_000) { compose.onAllNodesWithTag("detailTimeline").fetchSemanticsNodes().isNotEmpty() }
                 assertFalse(started.isCompleted)
+                // Back to the uncovered week: the timeline still holds the time chosen on the covered one.
+                compose.waitUntil(30_000) { compose.onAllNodesWithText("Next week").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithText("Next week").performScrollTo().performClick()
+                compose.waitUntil(60_000) { compose.onAllNodesWithText("No saved predictions cover this week.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                reportCarriesTimeSent()
             } else compose.onNodeWithTag("schedule-week").assertDoesNotExist()
             if (connect) {
                 network.value = true

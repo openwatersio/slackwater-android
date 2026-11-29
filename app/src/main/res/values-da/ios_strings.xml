@@ -80,6 +80,15 @@
     <string name="detail_wrong_name">"Stationens navn eller detaljer er forkerte"</string>
     <string name="detail_wrong_prediction">"Forudsigelserne ser forkerte ud"</string>
     <string name="detail_share_details">"Del stationsdetaljer"</string>
+    <string name="detail_report_unavailable">"Jeg kan hjælpe med en utilgængelig station"</string>
+    <string name="detail_report_prompt">"(Fortæl os, hvad du så — hvordan vandet bevægede sig, og hvornår.)"</string>
+    <string name="detail_report_prompt_unavailable">"(Fortæl os, hvad du ved — hvem der driver denne måler, en kontakt der eller noget om, hvordan dataene er licenseret.)"</string>
+    <string name="detail_report_details">"— detaljer —"</string>
+    <string name="detail_report_station">"Station: %1$s (%2$s)"</string>
+    <string name="detail_report_moment">"Tidspunkt: %1$s"</string>
+    <string name="detail_report_moment_value">"%1$s · %2$s %3$s"</string>
+    <string name="detail_report_link">"Link: %1$s"</string>
+    <string name="detail_report_app">"App: %1$s"</string>
     <string name="detail_help">"Fortæl os, hvis du ved, hvem der driver denne station, eller hvordan dens data er licenseret."</string>
     <string name="detail_mail_unavailable">"Mail utilgængelig"</string>
     <string name="detail_all">"Alle"</string>

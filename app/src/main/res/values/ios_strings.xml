@@ -80,6 +80,15 @@
     <string name="detail_wrong_name">"Station name or details are wrong"</string>
     <string name="detail_wrong_prediction">"Predictions look wrong"</string>
     <string name="detail_share_details">"Share station details"</string>
+    <string name="detail_report_unavailable">"I can help with an unavailable station"</string>
+    <string name="detail_report_prompt">"(Tell us what you saw — what the water was doing, and when.)"</string>
+    <string name="detail_report_prompt_unavailable">"(Tell us what you know — who runs this gauge, a contact there, or anything about how its data is licensed.)"</string>
+    <string name="detail_report_details">"— details —"</string>
+    <string name="detail_report_station">"Station: %1$s (%2$s)"</string>
+    <string name="detail_report_moment">"Moment: %1$s"</string>
+    <string name="detail_report_moment_value">"%1$s · %2$s %3$s"</string>
+    <string name="detail_report_link">"Link: %1$s"</string>
+    <string name="detail_report_app">"App: %1$s"</string>
     <string name="detail_help">"If you know who operates this station or how its data is licensed, let us know."</string>
     <string name="detail_mail_unavailable">"Mail unavailable"</string>
     <string name="detail_all">"All"</string>

@@ -80,6 +80,15 @@
     <string name="detail_wrong_name">"Tá ainm nó sonraí an stáisiúin mícheart"</string>
     <string name="detail_wrong_prediction">"Is cosúil go bhfuil na tuartha mícheart"</string>
     <string name="detail_share_details">"Comhroinn sonraí an stáisiúin"</string>
+    <string name="detail_report_unavailable">"Is féidir liom cabhrú le stáisiún nach bhfuil ar fáil"</string>
+    <string name="detail_report_prompt">"(Inis dúinn a bhfaca tú — cad a bhí an t-uisce a dhéanamh, agus cathain.)"</string>
+    <string name="detail_report_prompt_unavailable">"(Inis dúinn a bhfuil ar eolas agat — cé a ritheann an tomhsaire seo, teagmhálaí ann, nó aon rud faoin gcaoi a gceadúnaítear a shonraí.)"</string>
+    <string name="detail_report_details">"— sonraí —"</string>
+    <string name="detail_report_station">"Stáisiún: %1$s (%2$s)"</string>
+    <string name="detail_report_moment">"Am: %1$s"</string>
+    <string name="detail_report_moment_value">"%1$s · %2$s %3$s"</string>
+    <string name="detail_report_link">"Nasc: %1$s"</string>
+    <string name="detail_report_app">"Aip: %1$s"</string>
     <string name="detail_help">"Má tá a fhios agat cé a oibríonn an stáisiún seo nó conas atá a shonraí ceadúnaithe, cuir in iúl dúinn."</string>
     <string name="detail_mail_unavailable">"Níl ríomhphost ar fáil"</string>
     <string name="detail_all">"Uile"</string>

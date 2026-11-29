@@ -80,6 +80,15 @@
     <string name="detail_wrong_name">"O nome ou os detalhes da estação estão errados"</string>
     <string name="detail_wrong_prediction">"As previsões parecem incorretas"</string>
     <string name="detail_share_details">"Compartilhar detalhes da estação"</string>
+    <string name="detail_report_unavailable">"Posso ajudar com uma estação indisponível"</string>
+    <string name="detail_report_prompt">"(Conte o que viu — como estava a água e quando.)"</string>
+    <string name="detail_report_prompt_unavailable">"(Conte o que sabe — quem opera esta estação, um contato ou qualquer informação sobre a licença dos dados.)"</string>
+    <string name="detail_report_details">"— detalhes —"</string>
+    <string name="detail_report_station">"Estação: %1$s (%2$s)"</string>
+    <string name="detail_report_moment">"Momento: %1$s"</string>
+    <string name="detail_report_moment_value">"%1$s · %2$s %3$s"</string>
+    <string name="detail_report_link">"Link: %1$s"</string>
+    <string name="detail_report_app">"App: %1$s"</string>
     <string name="detail_help">"Se sabe quem opera esta estação ou qual é a licença dos dados, conte para nós."</string>
     <string name="detail_mail_unavailable">"Mail indisponível"</string>
     <string name="detail_all">"Todas"</string>
