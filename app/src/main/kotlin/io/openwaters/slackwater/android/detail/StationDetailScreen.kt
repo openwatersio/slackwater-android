@@ -263,7 +263,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                             metadata?.reference?.let { data?.stations?.get(StationId(it))?.name })
                         DetailFeedback(station, timeline?.state?.selected ?: clock, link)
                     }
-                    StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, zone, revision)
+                    StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, zone, revision, onlineEnd)
                 }
                 if (!live) DetailProvenance(station, metadata, null, null)
                 DetailRelated(station, metadata, model, onOpen, nearby = true, now = clock)

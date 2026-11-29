@@ -78,7 +78,10 @@ internal class OnlineGateDownloads(
         val span = TimelineWindow.fixed(day, zone)
         val covered = weekBlock(coverage(id), id, day, zone)
         val quiet = covered != null && !manual
-        if (covered != null && !manual && (!refresh || restricted.value || !online.value || refreshedDay[id] == day ||
+        // A retry ([last]) fetches while the network allows it: a quiet refresh that came back short has already
+        // marked its day refreshed.
+        val retrying = last && online.value && !restricted.value
+        if (covered != null && !manual && !retrying && (!refresh || restricted.value || !online.value || refreshedDay[id] == day ||
                 covered.end >= anchor.plus(Duration.ofDays(30)).minus(Duration.ofHours(12)))) {
             status(id, day, null)
             return Attempt.COVERED
@@ -98,23 +101,26 @@ internal class OnlineGateDownloads(
                 download(station, anchor, clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant())
             }
             val blocks = coverage(id)
-            // A block that now reaches past the known end means CHS has published more: the end lifts.
-            ends.update { known ->
-                val end = known[id]
-                if (end != null && blocks.any { it.start <= end && it.end > end }) known - id else known
-            }
+            // Any saved sample past the known end means CHS has published more, and the end lifts. A block that is
+            // still short keeps the old end until its retry settles the new one, so the week stays served meanwhile.
+            val known = ends.value[id]
+            fun lift() { if (known != null && blocks.any { it.end > known }) ends.update { it - id } }
             if (blocks.none { span.start in it && span.end in it }) {
                 // The fetch asks for a month ahead of the anchor. A block that holds the window's start but stops
-                // before its end came back short; once the retry is spent, its last sample is the known end.
+                // before its end came back short; once the retry is spent, its last sample is the known end. It
+                // must be the last saved sample of all: a later block means a gap, which is no end (scrubber §12.6).
                 val short = blocks.firstOrNull { span.start in it }?.end
-                    ?.takeIf { TimelineWindow.online(day, zone, it).end == it }
-                    ?: throw IwlsException.Permanent("Downloaded predictions do not cover this week")
-                if (!last && !quiet && ends.value[id] != short) {
-                    status(id, day, OnlineDownloadState.WAITING_TO_RETRY)
+                    ?.takeIf { end -> TimelineWindow.online(day, zone, end).end == end && blocks.none { it.end > end } }
+                if (short == null) {
+                    lift()
+                    throw IwlsException.Permanent("Downloaded predictions do not cover this week")
+                }
+                if (!last && known != short) {
+                    if (!quiet) status(id, day, OnlineDownloadState.WAITING_TO_RETRY)
                     return Attempt.RETRY
                 }
                 ends.update { it + (id to short) }
-            }
+            } else lift()
             failedWeeks.remove(id to day)
             status(id, day, null)
             return Attempt.COVERED
@@ -122,7 +128,11 @@ internal class OnlineGateDownloads(
             if (quiet) refreshedDay.remove(id, day)
             throw cancelled
         } catch (failure: Exception) {
-            if (quiet) return Attempt.COVERED
+            if (quiet) {
+                // The week is served. A retry can be quiet after a first attempt that wasn't, so its notice goes too.
+                status(id, day, null)
+                return Attempt.COVERED
+            }
             if (failure !is IwlsException && failure !is IOException) throw failure
             if (last || failure is IwlsException.Permanent) {
                 failedWeeks[id to day] = if (failure is IwlsException.Permanent) Failure.PERMANENT else Failure.TRANSIENT

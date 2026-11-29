@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 /**
  * The end-of-prediction notice, which takes the alert line's row while the selection sits at the end of the source's
  * prediction (alerts §7, scrubber §12.6 at slackwater-ios e8e3c13). It is a notice, not a control: nothing to press.
- * The emoji is decorative, so TalkBack reads only the sentence.
+ * The emoji is decorative, so TalkBack reads only the sentence, and until the sentence exists it reads nothing here.
  */
 @Composable
 internal fun PredictionEndNotice(sentence: String?) {

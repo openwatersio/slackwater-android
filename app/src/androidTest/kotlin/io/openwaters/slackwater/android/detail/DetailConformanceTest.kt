@@ -318,6 +318,8 @@ class DetailConformanceTest {
             compose.onNodeWithTag("detailPredictionEnd").assertIsDisplayed()
             compose.onNodeWithText("Set an alert").assertDoesNotExist()
             compose.onNodeWithText("No saved predictions cover this week.", substring = true).assertDoesNotExist()
+            // The saved block serves through the end's own day, so the validity card doesn't call it expired.
+            compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.gate_expired)).assertDoesNotExist()
             // The selection stops at the end: dragging on toward later keeps the notice.
             strip.performTouchInput { swipe(Offset(width * .8f, centerY), Offset(width * .2f, centerY), 300) }
             compose.waitForIdle()

@@ -550,8 +550,10 @@ internal class ChartDrawing(
             if (from < paintRight) {
                 // The paint's own alpha scales the shader's, so it is set opaque rather than left from the last stroke.
                 pen.color = Color.BLACK
-                pen.shader = LinearGradient(from, 0f, x(end), 0f, Color.TRANSPARENT,
-                    Color.argb((ChartScene.FOG_FULL * 255).roundToInt(), 0, 0, 0), Shader.TileMode.CLAMP)
+                // The scene's ramp is linear, so its two ends give the whole gradient.
+                pen.shader = LinearGradient(from, 0f, x(end), 0f,
+                    Color.argb((scene.fog(end.minus(ChartScene.FOG_SPAN)) * 255).roundToInt(), 0, 0, 0),
+                    Color.argb((scene.fog(end) * 255).roundToInt(), 0, 0, 0), Shader.TileMode.CLAMP)
                 pen.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
                 c.drawRect(max(from, paintLeft), 155f, paintRight, floor, pen)
                 pen.xfermode = null; pen.shader = null

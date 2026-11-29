@@ -19,4 +19,15 @@ class GateDetailStateTest {
         val split = listOf(TimeSpan(window.start, window.start.plusSeconds(900)), TimeSpan(window.start.plusSeconds(1800), end))
         assertNull(coveredThrough(split, window, zone))
     }
+
+    // A block that stops at the gate's known end serves through the end's own day, not "Expired".
+    @Test fun aKnownEndServesThroughItsOwnDay() {
+        val zone = ZoneId.of("America/Vancouver")
+        val today = LocalDate.of(2026, 11, 6)
+        val window = TimelineWindow.fixed(today, zone)
+        val end = today.plusDays(2).atTime(13, 0).atZone(zone).toInstant()
+        val saved = listOf(TimeSpan(window.start, end))
+        assertEquals(today.plusDays(2), savedThrough(saved, today, zone, end))
+        assertTrue(savedThrough(saved, today, zone)!! < today)
+    }
 }

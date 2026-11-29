@@ -50,10 +50,15 @@ internal class DetailTimeline(
 
     init { sync() }
 
-    /** An online gate's known end, which shortens the windows this strip asks for from now on. */
+    /**
+     * An online gate's known end, which shortens the windows this strip asks for from now on. It is observable, so a
+     * day request in flight asks again for the window the new end gives rather than publishing one the controller
+     * would now refuse.
+     */
+    private var endState by mutableStateOf(controller.onlineEnd)
     var onlineEnd: Instant?
-        get() = controller.onlineEnd
-        set(value) { controller.onlineEnd = value }
+        get() = endState
+        set(value) { controller.onlineEnd = value; endState = value }
 
     /**
      * Where this strip's prediction is known to end (scrubber §12.6 at slackwater-ios e8e3c13): a tide preview's last
@@ -63,7 +68,7 @@ internal class DetailTimeline(
     val predictionEnd: Instant?
         get() = when (mode) {
             TimelineMode.PREVIEW -> state.coverage.end
-            TimelineMode.ONLINE -> controller.onlineEnd?.takeIf { it == state.coverage.end }
+            TimelineMode.ONLINE -> onlineEnd?.takeIf { it == state.coverage.end }
             TimelineMode.CONTINUOUS -> null
         }
 
@@ -279,7 +284,9 @@ internal fun OnlineTimelineRequests(timeline: DetailTimeline, available: Boolean
         val transfers = mutableMapOf<LocalDate, Deferred<Boolean>>()
         // A gesture can supersede publication while the same transfer still supplies a later request.
         val owner = this
-        snapshotFlow { Triple(timeline.state.onlineDayRequested, timeline.state.generation, online) }
+        // The known end is part of the key: a new or lifted end changes the window a day asks for.
+        data class Ask(val day: LocalDate?, val generation: Long, val connected: Boolean, val end: Instant?)
+        snapshotFlow { Ask(timeline.state.onlineDayRequested, timeline.state.generation, online, timeline.onlineEnd) }
             .collectLatest { (day, generation, connected) ->
                 if (day != null) try {
                     timeline.online(day, generation) {
