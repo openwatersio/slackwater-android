@@ -1,10 +1,13 @@
 package io.openwaters.slackwater.android.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.openwaters.slackwater.android.core.planning.AlertRule
 import io.openwaters.slackwater.android.core.planning.allows
@@ -16,6 +19,9 @@ import io.openwaters.slackwater.android.core.planning.RuleState
 import java.io.File
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
@@ -28,10 +34,20 @@ private val AlertOccurrence.keepClaimThrough: Instant get() = if (atEventTime) e
 
 private val deliveredKey = stringPreferencesKey("deliveredReminders.v1")
 
+/** Damaged stored data reads as absent, so the next rebuild replaces it instead of failing on it forever. */
+private inline fun <T> String.decodeOrNull(what: String, decode: String.() -> T): T? = try {
+    decode()
+} catch (e: Exception) {
+    Log.w("Slackwater", "Ignoring a damaged saved $what", e)
+    null
+}
+
 private fun Preferences.delivered(now: Instant): MutableMap<String, Instant> {
-    val rows = this[deliveredKey]?.let(::JSONObject) ?: return mutableMapOf()
-    return rows.keys().asSequence().associateWith { Instant.parse(rows.getString(it)) }
-        .filterValues { it >= now }.toMutableMap()
+    val rows = this[deliveredKey]?.decodeOrNull("reminder delivery record", ::JSONObject) ?: return mutableMapOf()
+    // Each claim is read on its own, so one damaged claim cannot release the others to deliver again.
+    return rows.keys().asSequence().mapNotNull { key ->
+        rows.optString(key).decodeOrNull("reminder delivery claim") { key to Instant.parse(this) }
+    }.filter { it.second >= now }.toMap().toMutableMap()
 }
 
 private fun List<AlertOccurrence>.encode() = JSONArray().also { entries ->
@@ -67,12 +83,12 @@ private fun DeliveryPlan.encode() = JSONObject().apply {
     put("states", JSONObject(states.entries.associate { (id, state) -> id.toString() to state.name }))
 }.toString()
 
-private fun String.decodePlan(): DeliveryPlan {
+private fun String.decodePlan(): DeliveryPlan? = decodeOrNull("reminder plan") {
     val saved = JSONObject(this)
     val states = saved.optJSONObject("states")?.let { rows ->
         rows.keys().asSequence().associate { UUID.fromString(it) to RuleState.valueOf(rows.getString(it)) }
     }.orEmpty()
-    return DeliveryPlan(Instant.parse(saved.getString("horizon")), saved.getJSONArray("calendar").occurrences(),
+    DeliveryPlan(Instant.parse(saved.getString("horizon")), saved.getJSONArray("calendar").occurrences(),
         saved.getJSONArray("notifications").occurrences(), saved.getJSONArray("overflow").occurrences(), states)
 }
 
@@ -132,10 +148,18 @@ class DeliveryPlanStore internal constructor(private val data: DataStore<Prefere
         private var shared: DeliveryPlanStore? = null
 
         @Synchronized
-        fun get(context: Context): DeliveryPlanStore = shared ?: DeliveryPlanStore(
-            PreferenceDataStoreFactory.create {
-                File(context.applicationContext.noBackupFilesDir, "delivery_plan.preferences_pb")
-            },
+        fun get(context: Context): DeliveryPlanStore = shared ?: open(
+            File(context.applicationContext.noBackupFilesDir, "delivery_plan.preferences_pb"),
+            CoroutineScope(Dispatchers.IO + SupervisorJob()),
         ).also { shared = it }
+
+        internal fun open(file: File, scope: CoroutineScope) = DeliveryPlanStore(
+            PreferenceDataStoreFactory.create(
+                // The plan is rebuilt from the saved rules on the next pass; a damaged file must not stop reminders.
+                corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                scope = scope,
+                produceFile = { file },
+            ),
+        )
     }
 }

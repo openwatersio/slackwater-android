@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- CHS's own French text of the clause 10 notice (www.marees.gc.ca/fr/accord-de-licence, modified 2023-08-14),
+         quoted word for word like the English, without its name placeholder or the surrounding guillemets. The app's
+         only French is this one, so Android prints it for French from any region. -->
+    <string name="pdf_chs_licence_notice" tools:ignore="Untranslatable">Ce produit ne doit pas être utilisé pour la navigation. Ce produit a été conçu par ou pour l\'Utilisateur à partir de données dont la propriété intellectuelle appartient au Service hydrographique du Canada (ministère des Pêches et des Océans). Les droits d\'auteur sur les données sont et demeurent la propriété de Sa Majesté le Roi du chef du Canada et ne doivent pas être vendus, concédés sous licence, loués, cédés ou donnés à un tiers. L\'incorporation de ces données dans ce produit ne constitue aucunement une approbation du produit par le Service hydrographique du Canada, le ministère des Pêches et des Océans ou Sa Majesté le Roi du chef du Canada.</string>
+</resources>

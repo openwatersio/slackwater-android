@@ -174,4 +174,11 @@ class PrintTableFormat(
     }
 
     internal fun printed() = strings.getString(R.string.pdf_printed, dateFormat("yMMMd").format(table.printedAt))
+
+    /** The CHS licence's clause 10 notice, for a table made from CHS data: a Canadian station or a gate timed from one. */
+    internal fun licenceNotice(): String? = when (table.station.kind) {
+        StationKind.CanadianTide, StationKind.CanadianCurrent, StationKind.DerivedGate ->
+            strings.getString(R.string.pdf_chs_licence_notice)
+        else -> null
+    }
 }
