@@ -1,5 +1,6 @@
 package io.openwaters.slackwater.android.map
 
+import io.openwaters.slackwater.android.data.asDownloaded
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.ChsCurrentFit
 import io.openwaters.slackwater.CurrentEventKind
@@ -117,10 +118,11 @@ class StationMapModelTest {
             assertEquals("unknown", missing.state.state)
             assertNull(model.currentFields(start).dodd)
             val block = JSONObject().put("times", JSONArray(listOf(start.epochSecond, start.epochSecond + 900)))
-                .put("speeds", JSONArray(listOf(1.0, -1.0))).put("floodDirection", 355).put("ebbDirection", 155)
+                .put("speeds", JSONArray(listOf(1.0, -1.0))).put("floodDirection", 355).put("ebbDirection", 155).asDownloaded()
             store.write(id, ModelKind.ONLINE_WINDOW, block)
             assertEquals(355.0, model.currentFields(start).dodd!!.second, 0.0)
-            assertNull(model.currentFields(start.plusSeconds(450)).dodd)
+            // Halfway, 1 kn toward 355° and 1 kn toward 155° average to about 0.17 kn toward 75°, not slack.
+            assertEquals(75.0, model.currentFields(start.plusSeconds(450)).dodd!!.second, 0.5)
             val ebb = pin(900)
             assertEquals(155.0, model.currentFields(start.plusSeconds(900)).dodd!!.second, 0.0)
             assertEquals(missing.state, ebb.state)

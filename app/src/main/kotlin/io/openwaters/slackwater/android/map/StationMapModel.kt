@@ -177,7 +177,7 @@ class StationMapModel(context: Context, private val models: ModelStore = ModelSt
                 val gaugeTurns = series.events.filter { it.time <= at.plusSeconds(15 * 3600) }
                 tidePinReadout(rising, height, gaugeTurns, at, format::height)
             }
-            is PredictionSeries.Derived -> MapPinState(when (derivedPhase(series.slacks, at)) {
+            is PredictionSeries.Derived -> MapPinState(when (derivedPhase(series, at)) {
                 CardCurrentState.SLACK -> "slack"
                 CardCurrentState.FLOODING -> "flood"
                 CardCurrentState.EBBING -> "ebb"

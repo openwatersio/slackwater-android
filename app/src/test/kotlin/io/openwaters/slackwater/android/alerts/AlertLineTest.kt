@@ -35,6 +35,9 @@ class AlertLineTest {
         val elsewhere = selection.copy(moment = now.plusSeconds(600))
         assertEquals(exact, elsewhere.lineDraft(false, rules, now)!!.rule)
         assertEquals(repeating, elsewhere.lineDraft(true, rules, now)!!.rule)
+        // A rule waiting for review is not offered as set.
+        val reviewing = exact.copy(slackNeedsReview = true)
+        assertEquals(repeating, selection.lineDraft(true, listOf(repeating, reviewing), now)!!.rule)
     }
 
     @Test fun sameEventDifferentLeadsGetsOneMarkerAtItsMinuteInOneTile() {

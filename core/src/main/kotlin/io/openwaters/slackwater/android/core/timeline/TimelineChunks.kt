@@ -42,6 +42,9 @@ data class TimelineChunkData(
     val floodBearing: Double? = null,
     val ebbBearing: Double? = null,
     val hasCrossAxis: Boolean = false,
+    /** The nearest derived slacks outside the data's window, which only the phase reads. */
+    val derivedBefore: PredictionSeries.DerivedSlack? = null,
+    val derivedAfter: PredictionSeries.DerivedSlack? = null,
 ) {
     internal fun clipped(window: TimelineWindow): TimelineChunkData {
         fun owns(time: Instant) = time >= window.start && time < window.end
@@ -50,10 +53,16 @@ data class TimelineChunkData(
             val after = points.indexOfFirst { time(it) >= window.end }
             return points.subList(first, if (after < 0) points.size else after + 1).toList()
         }
+        val slacks = listOfNotNull(derivedBefore) + derivedSlacks + listOfNotNull(derivedAfter)
         return copy(tidePoints = bracket(tidePoints) { it.time }, tideRates = bracket(tideRates) { it.time },
             tideEvents = tideEvents.filter { owns(it.time) }, currentPoints = bracket(currentPoints) { it.time },
-            currentEvents = currentEvents.filter { owns(it.time) }, derivedSlacks = derivedSlacks.filter { owns(it.time) })
+            currentEvents = currentEvents.filter { owns(it.time) }, derivedSlacks = derivedSlacks.filter { owns(it.time) },
+            derivedBefore = slacks.lastOrNull { it.time < window.start },
+            derivedAfter = slacks.firstOrNull { it.time >= window.end })
     }
+
+    /** The derived series this data gives, with its neighbouring slacks for the phase. */
+    fun derivedSeries() = PredictionSeries.Derived(derivedSlacks, derivedBefore, derivedAfter)
 }
 
 data class TimelinePublication(val window: TimelineWindow, val data: TimelineChunkData, val today: LocalDate)
@@ -196,6 +205,7 @@ class TimelineChunks(
                 chunks.flatMap { it.derivedSlacks }.dedupeEvents({ it.time }, { it.referenceTurn }),
                 chunks.flatMap { it.days }.distinctBy { it.date }.sortedBy { it.date },
                 chunks.first().floodBearing, chunks.first().ebbBearing, chunks.first().hasCrossAxis,
+                chunks.first().derivedBefore, chunks.last().derivedAfter,
             )
             synchronized(this@TimelineChunks) {
                 ensureActive()

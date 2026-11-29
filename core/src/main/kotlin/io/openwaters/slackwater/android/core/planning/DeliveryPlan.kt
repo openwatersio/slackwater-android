@@ -27,6 +27,8 @@ data class DeliveryPlan(
     val calendar: List<AlertOccurrence>,
     val notifications: List<AlertOccurrence>,
     val overflow: List<AlertOccurrence>,
+    /** The rules the last pass held or found no slack for, which the Alerts screen explains (alerts §6). */
+    val states: Map<UUID, RuleState> = emptyMap(),
 ) {
     val scheduledThrough: Map<UUID, Instant>
         get() = notifications.groupBy { it.ruleId }.mapValues { (_, entries) -> entries.maxOf { it.fire } }
@@ -67,7 +69,8 @@ fun deliveryPlan(
     val horizon = now.plus(NOTIFICATION_HORIZON)
     val calendarEnd = now.plus(CALENDAR_HORIZON)
     val calendar = calendarOccurrences.filter { it.event > now && it.event <= calendarEnd }.sortedBy { it.event }
-    val enabled = rules.filter { it.enabled && !it.heightNeedsReview && !it.isExpired(now) }.distinctBy { it.id }.associateBy { it.id }
+    // A one-time rule whose moment has passed still delivers the event it resolved to (alerts §3).
+    val enabled = rules.filter { it.enabled && !it.heightNeedsReview && !it.slackNeedsReview }.distinctBy { it.id }.associateBy { it.id }
     val alreadyScheduled = previous?.notifications.orEmpty().associateBy { it.key }
     // Alerts §6 at 96567d88: "Immediate reminders are limited to one occurrence per rule edit." A rule with a reminder
     // already due and waiting in the plan has used its one, whichever event that is; an edit sends that one now, under

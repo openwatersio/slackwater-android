@@ -85,6 +85,18 @@ class ChartSceneTest {
         )
     }
 
+    /** Issue #76: the detail lead reads the same neighbouring slacks as the card when its data holds none. */
+    @Test
+    fun aDerivedLeadWithNoSlackLoadedReadsTheNearestSlacksOutside() {
+        val gap = PredictionSeries.Derived(emptyList(), PredictionSeries.DerivedSlack(t(-60), ExtremeKind.LOW),
+            PredictionSeries.DerivedSlack(t(300), ExtremeKind.HIGH))
+        val scene = ChartScene(gap, emptyList(), 0.5, false)
+        assertEquals(ChartLead("Flooding"), scene.lead(t(120), false, SpeedUnitKind.KNOTS, false, Locale.US))
+        // The neighbours give the phase only: nothing is drawn or marked past the loaded slacks.
+        assertTrue(scene.points.isEmpty())
+        assertTrue(scene.water.isEmpty())
+    }
+
     @Test
     fun visualStopAndTapShareTheEarlierOfDaylightAndWaterWithinCoverage() {
         val points = listOf(TidePoint(t(0), 0.0), TidePoint(t(180), 1.0))

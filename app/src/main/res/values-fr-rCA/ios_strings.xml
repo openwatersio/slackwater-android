@@ -211,6 +211,12 @@
     <string name="query_date">"Date"</string>
     <string name="query_unavailable">"Les prévisions sont indisponibles."</string>
     <string name="reminder_status_off">"Désactivé"</string>
+    <string name="reminder_review">"Vérifiez ou supprimez cette alerte."</string>
+    <string name="reminder_window_off">"Ta fenêtre d’étale est désactivée. Définis un courant confortable dans les réglages de Slackwater pour l’activer."</string>
+    <string name="reminder_no_slack">"Aucune étale dans les prévisions disponibles"</string>
+    <string name="alert_waiting_station">"En attente des données de la station"</string>
+    <string name="alert_not_offered">"Slackwater ne peut pas encore alerter là-dessus ici"</string>
+    <string name="alert_reminder_passed">"L\'heure du rappel est passée"</string>
     <string name="schedule_table_action">"Tableaux à imprimer"</string>
     <string name="schedule_unavailable">"Aucune prévision disponible pour ces jours."</string>
     <string name="schedule_support_title">"Soutenir Slackwater"</string>

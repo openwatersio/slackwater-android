@@ -211,6 +211,12 @@
     <string name="query_date">"Dato"</string>
     <string name="query_unavailable">"Prognoser utilgængelige"</string>
     <string name="reminder_status_off">"Fra"</string>
+    <string name="reminder_review">"Gennemgå eller slet denne påmindelse."</string>
+    <string name="reminder_window_off">"Din strømstille periode er slået fra. Indstil en behagelig strømhastighed i Slackwaters indstillinger for at slå den til."</string>
+    <string name="reminder_no_slack">"Ingen strømstille i de tilgængelige prognoser"</string>
+    <string name="alert_waiting_station">"Venter på stationsdata"</string>
+    <string name="alert_not_offered">"Slackwater kan endnu ikke give varsel om det her"</string>
+    <string name="alert_reminder_passed">"Påmindelsestidspunktet er passeret"</string>
     <string name="schedule_table_action">"Tabeller til udskrift"</string>
     <string name="schedule_unavailable">"Ingen prognoser tilgængelige for disse dage."</string>
     <string name="schedule_support_title">"Støt Slackwater"</string>

@@ -15,6 +15,9 @@ import io.openwaters.slackwater.android.core.prediction.*
 import io.openwaters.slackwater.android.core.station.*
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.ChsCurrentFit
+import io.openwaters.slackwater.CurrentEvent
+import io.openwaters.slackwater.CurrentEventKind
+import io.openwaters.slackwater.CurrentPoint
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.data.ModelStore
 import io.openwaters.slackwater.android.data.ModelKind
@@ -63,6 +66,80 @@ class AlertEditorTest {
         compose.onNodeWithText("Every low tide").performClick()
         compose.onNodeWithText("Save").performClick()
         compose.runOnIdle { assertNull(requireNotNull(saved).once) }
+    }
+
+    private val current = station.copy(id = StationId("current/fixture"), name = "Race Passage", kind = StationKind.Current)
+
+    /** Ten-minute samples under half a knot within 25 minutes of [slack], one knot elsewhere. */
+    private fun windowAround(slack: Instant) = object : PredictionRepository {
+        override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose): PredictionResult {
+            val start = Instant.ofEpochSecond(span.start.epochSecond / 600 * 600)
+            val points = generateSequence(start) { it.plusSeconds(600) }.takeWhile { it <= span.end.plusSeconds(600) }.map {
+                CurrentPoint(it, (java.time.Duration.between(slack, it).toMinutes() / 50.0).coerceIn(-1.0, 1.0))
+            }.toList()
+            return PredictionResult.Ready(id, TimeSpan(start, points.last().time), "fixture", StationCapabilities.HARMONIC_CURRENT,
+                PredictionSeries.Current(points, listOf(CurrentEvent(slack, 0.0, CurrentEventKind.SLACK)), null, null))
+        }
+    }
+
+    private fun editWindow(
+        moment: Instant, repository: PredictionRepository, threshold: Double, existing: Boolean = false, onSave: (AlertRule) -> Unit = {},
+    ) {
+        val rule = AlertRule.forEditor(current.id, AlertTrigger.SlackWindowOpens, moment)
+        compose.setContent {
+            AlertEditor(AlertEditorDraft(rule, current, moment, existing), true, onSave = onSave, onDelete = {}, onPremium = {},
+                onDismiss = {}, repository = repository, thresholdKnots = threshold)
+        }
+    }
+
+    private fun waitForText(id: Int) {
+        val text = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun aWindowAlertCanBeSavedAfterItsMomentWhileItsOpeningIsAhead() {
+        val now = Instant.now()
+        val moment = now.minusSeconds(1800)
+        var saved: AlertRule? = null
+        editWindow(moment, windowAround(now.plusSeconds(5400)), 0.5) { saved = it }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Save") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("This moment has passed").assertDoesNotExist()
+        compose.onNodeWithText("Save").performClick()
+        compose.runOnIdle { assertEquals(moment, requireNotNull(saved).once) }
+    }
+
+    @Test fun aWindowAlertWhoseOpeningHasPassedSaysSoAndCannotBeSaved() {
+        val now = Instant.now()
+        // The window opened 25 minutes before its slack, 40 minutes ago, and contains the moment.
+        editWindow(now.minusSeconds(600), windowAround(now.minusSeconds(900)), 0.5)
+        waitForText(R.string.alert_reminder_passed)
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+    }
+
+    @Test fun aHeldWindowAlertSaysWhyAndCanStillBeSaved() {
+        // Chosen with a comfort current, then the setting was turned Off.
+        val now = Instant.now()
+        editWindow(now.minusSeconds(1800), windowAround(now.plusSeconds(5400)), 0.0, existing = true)
+        waitForText(R.string.reminder_window_off)
+        compose.onNodeWithText("Save").assertIsEnabled()
+    }
+
+    @Test fun aNewWindowAlertWithTheWindowOffFollowsTheTrueSlack() {
+        val now = Instant.now()
+        editWindow(now.minusSeconds(1800), windowAround(now.plusSeconds(3600)), 0.0)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Save") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        val off = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.reminder_window_off)
+        compose.onNodeWithText(off).assertDoesNotExist()
+    }
+
+    @Test fun aWindowAlertWaitingForStationDataCanStillBeSaved() {
+        val missing = object : PredictionRepository {
+            override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) =
+                PredictionResult.Unavailable(PredictionResult.Reason.MISSING_DOWNLOAD)
+        }
+        editWindow(Instant.now().minusSeconds(1800), missing, 0.5)
+        waitForText(R.string.alert_waiting_station)
+        compose.onNodeWithText("Save").assertIsEnabled()
     }
 
     @Test fun chartAndSavedRuleEditorsShowTheCurrentMeasuredSlackBound() {

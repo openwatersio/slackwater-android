@@ -15,6 +15,7 @@ import io.openwaters.slackwater.android.core.planning.deliveryPlan
 import io.openwaters.slackwater.android.core.planning.AlertOccurrence
 import io.openwaters.slackwater.android.core.planning.DeliveryPlan
 import io.openwaters.slackwater.android.core.planning.ReminderEntitlement
+import io.openwaters.slackwater.android.core.planning.RuleState
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -79,12 +80,16 @@ private fun DeliveryPlan.encode() = JSONObject().apply {
     put("calendar", calendar.encode())
     put("notifications", notifications.encode())
     put("overflow", overflow.encode())
+    put("states", JSONObject(states.entries.associate { (id, state) -> id.toString() to state.name }))
 }.toString()
 
 private fun String.decodePlan(): DeliveryPlan? = decodeOrNull("reminder plan") {
     val saved = JSONObject(this)
+    val states = saved.optJSONObject("states")?.let { rows ->
+        rows.keys().asSequence().associate { UUID.fromString(it) to RuleState.valueOf(rows.getString(it)) }
+    }.orEmpty()
     DeliveryPlan(Instant.parse(saved.getString("horizon")), saved.getJSONArray("calendar").occurrences(),
-        saved.getJSONArray("notifications").occurrences(), saved.getJSONArray("overflow").occurrences())
+        saved.getJSONArray("notifications").occurrences(), saved.getJSONArray("overflow").occurrences(), states)
 }
 
 class DeliveryPlanStore internal constructor(private val data: DataStore<Preferences>) {
@@ -97,11 +102,12 @@ class DeliveryPlanStore internal constructor(private val data: DataStore<Prefere
         now: Instant,
         entitlement: ReminderEntitlement,
         newlySavedRuleIds: Set<UUID> = emptySet(),
+        states: Map<UUID, RuleState> = emptyMap(),
     ) {
         data.edit { prefs ->
             val delivered = prefs.delivered(now)
             prefs[planKey] = deliveryPlan(rules, occurrences, calendar, now, entitlement,
-                newlySavedRuleIds, prefs[planKey]?.decodePlan(), delivered.keys).encode()
+                newlySavedRuleIds, prefs[planKey]?.decodePlan(), delivered.keys).copy(states = states).encode()
             prefs[deliveredKey] = JSONObject(delivered.mapValues { it.value.toString() }).toString()
         }
     }

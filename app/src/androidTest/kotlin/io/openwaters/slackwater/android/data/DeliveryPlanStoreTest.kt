@@ -10,6 +10,7 @@ import io.openwaters.slackwater.android.core.planning.AlertTrigger
 import io.openwaters.slackwater.android.core.planning.AlertOccurrence
 import io.openwaters.slackwater.android.core.planning.DeliveryPlan
 import io.openwaters.slackwater.android.core.planning.ReminderEntitlement
+import io.openwaters.slackwater.android.core.planning.RuleState
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -46,13 +47,15 @@ class DeliveryPlanStoreTest {
             AlertOccurrence(id, event, event.minusSeconds(10), end = event.plusSeconds(15))
         }
         val calendar = events.first().copy(end = null, heightM = -0.42, noWindow = true)
-        val saved = DeliveryPlan(now.plusSeconds(1_209_600), listOf(calendar), events.take(64), events.drop(64))
+        val held = UUID.randomUUID()
+        val states = mapOf(held to RuleState.HELD, UUID.randomUUID() to RuleState.NO_SLACK)
+        val saved = DeliveryPlan(now.plusSeconds(1_209_600), listOf(calendar), events.take(64), events.drop(64), states)
         val refilled = saved.copy(notifications = events.drop(1), overflow = emptyList())
         try {
             open(file) { store ->
                 assertNull(store.plan.first())
                 val rule = AlertRule(id, StationId("test"), AlertTrigger.Slack, leadSeconds = 10)
-                store.rebuild(listOf(rule), events, listOf(calendar), now, ReminderEntitlement.Purchased)
+                store.rebuild(listOf(rule), events, listOf(calendar), now, ReminderEntitlement.Purchased, states = states)
             }
             open(file) { store ->
                 assertEquals(saved, store.plan.first())

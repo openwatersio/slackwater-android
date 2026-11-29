@@ -9,7 +9,9 @@ import java.io.File
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONException
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -36,7 +38,7 @@ class OnlineWindowVectorsTest {
         val ready = AndroidPredictionRepository(context, models).load(id, block.span, PredictionPurpose.QUERY) as PredictionResult.Ready
         assertEquals(points, (ready.series as PredictionSeries.Current).points)
         val raw = (models.read(id, ModelKind.ONLINE_WINDOW) as StoredModel.Ready).record.getJSONArray("blocks").getJSONObject(0)
-        // The unknown sample stores no axis speed, so an older build, which reads speeds as numbers, rejects the block.
+        // The unknown sample stores no axis speed, so nothing can read its estimate as the current.
         assertTrue(raw.getJSONArray("speeds").isNull(1))
         assertTrue(raw.getJSONArray("directions").isNull(1))
         assertThrows(JSONException::class.java) { raw.getJSONArray("speeds").getDouble(1) }
@@ -52,16 +54,26 @@ class OnlineWindowVectorsTest {
         assertEquals(2.0, saved[1].magnitudeKnots, 0.0)
     }
 
-    @Test fun aVectorDownloadJoinsTheAxisOnlySamplesItOverlaps() = withStore { models, store ->
-        store.save(id, OnlineWindowBlock((0..3).map { CurrentPoint(t(it), 1.0) }, 135.0, 315.0), start)
-        store.save(id, OnlineWindowBlock((2..5).map { known(it, 2.0, 2.0, 135.0) }, 135.0, 315.0), start)
-        // One block, so coverage and offline reading run across the seam; the older samples stay axis-only.
-        val block = models.blocks().single()
-        assertEquals(listOf(CurrentPoint(t(0), 1.0), CurrentPoint(t(1), 1.0)) + (2..5).map { known(it, 2.0, 2.0, 135.0) }, block.points)
+    /** A window without vectors, as development builds before CHS data model §4 saved, isn't coverage, and a download replaces it. */
+    @Test fun aWindowWithoutVectorsIsFetchedAgain() = withStore { models, store ->
+        models.write(id, ModelKind.ONLINE_WINDOW, JSONObject().put("times", JSONArray(listOf(t(0).epochSecond, t(1).epochSecond)))
+            .put("speeds", JSONArray(listOf(1.0, 0.0))).put("floodDirection", 135.0).put("ebbDirection", 315.0))
+        assertTrue(store.coverage(id).isEmpty())
+        val block = OnlineWindowBlock((2..3).map { known(it, 2.0, 2.0, 135.0) }, 135.0, 315.0)
+        store.save(id, block, start)
+        assertEquals(listOf(block), models.blocks())
+    }
+
+    /** A measured calm without a direction stores its magnitude of 0 and is coverage. */
+    @Test fun aMeasuredCalmWithoutADirectionIsCoverage() = withStore { models, store ->
+        val calm = CurrentPoint(t(1), 0.0, 0.0, null, magnitudeIsKnown = true)
+        val block = OnlineWindowBlock(listOf(known(0, 1.0, 1.0, 135.0), calm, known(2, -1.0, 1.0, 315.0)), 135.0, 315.0)
+        store.save(id, block, start)
+        assertEquals(listOf(block), models.blocks())
         assertEquals(listOf(block.span), store.coverage(id))
         val raw = (models.read(id, ModelKind.ONLINE_WINDOW) as StoredModel.Ready).record.getJSONArray("blocks").getJSONObject(0)
-        assertTrue(raw.getJSONArray("magnitudes").isNull(0))
-        assertEquals(1.0, raw.getJSONArray("speeds").getDouble(0), 0.0)
+        assertEquals(0.0, raw.getJSONArray("magnitudes").getDouble(1), 0.0)
+        assertEquals(0.0, raw.getJSONArray("speeds").getDouble(1), 0.0)
     }
 
     @Test fun retainedVectorsFollowANewFloodAxis() = withStore { models, store ->
@@ -75,20 +87,8 @@ class OnlineWindowVectorsTest {
         assertTrue(series.events.none { it.kind == io.openwaters.slackwater.CurrentEventKind.SLACK })
     }
 
-    @Test fun axisOnlySamplesFollowAFloodBearingThatTurnedAround() = withStore { models, store ->
-        // An older download floods toward 0° at 1 kn; the metadata later names 180° as the flood.
-        store.save(id, OnlineWindowBlock((0..1).map { CurrentPoint(t(it), 1.0) }, 0.0, 180.0), start)
-        store.save(id, OnlineWindowBlock((2..3).map { known(it, -1.0, 1.0, 0.0) }, 180.0, 0.0), start)
-        assertEquals(listOf(-1.0, -1.0, -1.0, -1.0), models.blocks().single().points.map { it.speedKnots })
-    }
-
-    @Test fun aMeasuredSpeedWithoutADirectionReplacesAnAxisOnlySample() = withStore { models, store ->
-        // As iOS's vector block absorbs the axis-only samples it covers, the new measurement keeps its 1.2 kn.
-        store.save(id, OnlineWindowBlock((0..1).map { CurrentPoint(t(it), 0.2) }, 135.0, 315.0), start)
-        store.save(id, OnlineWindowBlock(fillUnknownAxis(listOf(unknown(1, 1.2), known(2, 1.0, 1.0, 135.0))), 135.0, 315.0), start)
-        val point = models.blocks().single().points[1]
-        assertTrue(point.magnitudeIsKnown)
-        assertNull(point.directionDegrees)
-        assertEquals(1.2, point.magnitudeKnots, 0.0)
+    /** A sample with no speed or direction can't be stored, so every saved sample is a downloaded one. */
+    @Test fun anAxisOnlySampleIsRejected() {
+        assertThrows(IllegalArgumentException::class.java) { OnlineWindowBlock(listOf(CurrentPoint(t(0), 1.0)), 135.0, 315.0) }
     }
 }

@@ -5,8 +5,11 @@ import android.util.Log
 import io.openwaters.slackwater.android.alerts.AlarmScheduler
 import io.openwaters.slackwater.android.alerts.ReminderAccessStore
 import io.openwaters.slackwater.android.alerts.activeAt
+import io.openwaters.slackwater.android.alerts.postSlackReview
+import io.openwaters.slackwater.android.alerts.withdrawSlackReviews
 import io.openwaters.slackwater.android.core.planning.*
 import io.openwaters.slackwater.android.core.prediction.TimeSpan
+import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationResolution
 import java.io.IOException
 import java.time.DateTimeException
@@ -74,6 +77,7 @@ internal class AlertPassQueue(
 }
 
 class AlertReconciliation private constructor(context: Context) {
+    private val app = context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val clock = Clock.systemUTC()
     private val rules = AlertRuleStore.get(context)
@@ -103,7 +107,10 @@ class AlertReconciliation private constructor(context: Context) {
     suspend fun save(rule: AlertRule, confirmHeight: Boolean = false): Boolean {
         if (!entitlement.current().activeAt(clock.instant())) return false
         val crossing = rule.trigger as? AlertTrigger.TideCrossing
-        val changed = if (confirmHeight && crossing != null) rules.confirmHeight(rule, crossing.heightM) else rules.upsert(rule)
+        // Only a window alert records the comfort current setting it was chosen under.
+        val threshold = if (rule.windowRule) preferences.preferences.first().getOrThrow().effectiveThresholdKn(rule.stationId) else null
+        val changed = if (confirmHeight && crossing != null) rules.confirmHeight(rule, crossing.heightM, byUser = true)
+            else rules.upsert(rule, byUser = true, thresholdKnots = threshold)
         // Only an edit can bring an overdue reminder forward; saving the rule unchanged is not one (alerts §6 at 96567d88).
         passes.request(if (changed) rule.id else null)
         return true
@@ -111,29 +118,64 @@ class AlertReconciliation private constructor(context: Context) {
 
     private suspend fun reconcile(newRules: Set<UUID>) {
         val now = clock.instant()
-        rules.expire(now)
-        val active = rules.rules.first().filter { it.enabled && !it.heightNeedsReview }
+        val stored = rules.rules.first()
         val access = entitlement.current()
-        val occurrences = mutableListOf<AlertOccurrence>()
-        if (active.isNotEmpty() && access != ReminderEntitlement.Free) {
-            val settings = preferences.preferences.first().getOrThrow()
-            for (rule in active) {
-                val station = (catalog.resolve(rule.stationId) as? StationResolution.Live)?.identity ?: continue
-                val zone = station.timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
-                val searchSeconds = NOTIFICATION_HORIZON.seconds + rule.leadSeconds.coerceAtMost(CALENDAR_HORIZON.seconds)
-                val start = if (rule.leadSeconds == 0L) now.truncatedTo(java.time.temporal.ChronoUnit.MINUTES) else now
-                val span = TimeSpan(start, now.plusSeconds(minOf(searchSeconds, CALENDAR_HORIZON.seconds)))
-                try {
-                    occurrences += OccurrenceResolver.resolve(rule, predictions, span, zone,
-                        station.latitude, station.longitude, settings.effectiveThresholdKn(station.id))
-                } catch (e: DateTimeException) {
-                    Log.w("Slackwater", "Rule ${rule.id} has an unsupported time", e)
-                } catch (e: IllegalArgumentException) {
-                    Log.w("Slackwater", "Rule ${rule.id} is outside prediction limits", e)
-                }
+        val settings = preferences.preferences.first().getOrThrow()
+        val resolutions = mutableMapOf<UUID, RuleResolution>()
+        val stations = mutableMapOf<UUID, StationIdentity>()
+        for (rule in stored.filter { it.enabled && !it.heightNeedsReview && !it.slackNeedsReview }) {
+            val threshold = settings.effectiveThresholdKn(rule.stationId)
+            val station = (catalog.resolve(rule.stationId) as? StationResolution.Live)?.identity
+            station?.let { stations[rule.id] = it }
+            // Holding a window alert needs no predictions, so it is decided whatever the tier.
+            rule.heldState(threshold, now)?.let {
+                resolutions[rule.id] = RuleResolution(emptyList(), it)
+                continue
+            }
+            if (station == null) {
+                resolutions[rule.id] = RuleResolution(emptyList(), RuleState.UNAVAILABLE)
+                continue
+            }
+            if (access == ReminderEntitlement.Free) continue
+            val zone = station.timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
+            val searchSeconds = NOTIFICATION_HORIZON.seconds + rule.leadSeconds.coerceAtMost(CALENDAR_HORIZON.seconds)
+            val start = if (rule.leadSeconds == 0L) now.truncatedTo(java.time.temporal.ChronoUnit.MINUTES) else now
+            val span = TimeSpan(start, now.plusSeconds(minOf(searchSeconds, CALENDAR_HORIZON.seconds)))
+            try {
+                resolutions[rule.id] = OccurrenceResolver.resolveRule(rule, predictions, span, zone,
+                    station.latitude, station.longitude, threshold, now)
+            } catch (e: DateTimeException) {
+                Log.w("Slackwater", "Rule ${rule.id} has an unsupported time", e)
+            } catch (e: IllegalArgumentException) {
+                Log.w("Slackwater", "Rule ${rule.id} is outside prediction limits", e)
             }
         }
-        plans.rebuild(active, occurrences, emptyList(), now, access, newRules)
+        // Alerts §6: a window alert whose moment came while it was held needs review instead of moving to another window.
+        val review = resolutions.filterValues { it.state == RuleState.REVIEW_DUE }.keys
+        val expired = expiredRuleIds(stored, resolutions, now)
+        // The setting can change during the pass; a review is decided on the setting as it stands when it is written.
+        rules.applyPass(stored, review - expired, expired) { rule ->
+            val latest = preferences.preferences.first().getOrThrow().effectiveThresholdKn(rule.stationId)
+            rule.heldState(latest, now) == RuleState.REVIEW_DUE
+        }
+        val current = rules.rules.first()
+        noticeReviews(current, stations, access.activeAt(now))
+        val active = current.filter { it.enabled && !it.heightNeedsReview && !it.slackNeedsReview }
+        val occurrences = active.flatMap { resolutions[it.id]?.occurrences.orEmpty() }
+        val states = resolutions.mapValues { it.value.state }.filterValues { it != RuleState.ACTIVE && it != RuleState.REVIEW_DUE }
+        plans.rebuild(active, occurrences, emptyList(), now, access, newRules, states)
+    }
+
+    /** Alerts §6: a review notice is posted once, when Premium and notifications allow it, and retried on later passes. */
+    private suspend fun noticeReviews(current: List<AlertRule>, stations: Map<UUID, StationIdentity>, premium: Boolean) {
+        val reviewing = current.filter { it.slackNeedsReview }
+        withdrawSlackReviews(app, reviewing.mapTo(mutableSetOf()) { it.id })
+        if (!premium || !alarms.access().notificationsAllowed) return
+        for (rule in reviewing.filter { !it.reviewNotified }) {
+            val station = stations[rule.id] ?: (catalog.resolve(rule.stationId) as? StationResolution.Known)?.identity ?: continue
+            postSlackReview(app, station, rule)
+            rules.markReviewNotified(rule.id)
+        }
     }
 
     companion object {
