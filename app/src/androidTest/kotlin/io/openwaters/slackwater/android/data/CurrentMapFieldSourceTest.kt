@@ -51,6 +51,43 @@ class CurrentMapFieldSourceTest {
         Unit
     }
 
+    /** CHS data model §6: Dodd's arrow follows its downloaded set, and draws nothing where the set is unknown. */
+    @Test fun doddsArrowFollowsTheDownloadedSet() = runBlocking {
+        val directory = File(context.cacheDir, "fields-${UUID.randomUUID()}")
+        val models = ModelStore(directory)
+        val source = CurrentMapFieldSource(context, AndroidPredictionRepository(context, models)::currentAt)
+        try {
+            val share = 3.0 * kotlin.math.cos(15 * kotlin.math.PI / 180)
+            OnlineWindowStore(models).save(dodd, OnlineWindowBlock(listOf(
+                CurrentPoint(time, share, 3.0, 340.0),
+                CurrentPoint(time.plusSeconds(900), 0.0, 3.0, null, magnitudeIsKnown = true),
+                CurrentPoint(time.plusSeconds(1800), share, 3.0, 340.0),
+            ), 355.0, 155.0), time)
+            assertEquals(340.0, requireNotNull(source.evaluate(time).dodd).second, 1e-9)
+            assertNull(source.evaluate(time.plusSeconds(900)).dodd)
+            assertNull(source.evaluate(time.plusSeconds(450)).dodd)
+        } finally {
+            directory.deleteRecursively()
+        }
+        Unit
+    }
+
+    /** CHS data model §6: a patch whose online anchor is moving with no known set is left out. */
+    @Test fun aPatchWhoseAnchorHasNoKnownSetIsLeftOut() = runBlocking {
+        val repository = object : PredictionRepository {
+            override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose): PredictionResult =
+                if (id == seymour) BoundedPredictions.current(id, TimeSpan(time, time.plusSeconds(1800)), listOf(
+                    CurrentPoint(time, 2.0, 2.0, 90.0),
+                    CurrentPoint(time.plusSeconds(900), 0.0, 2.0, null, magnitudeIsKnown = true),
+                    CurrentPoint(time.plusSeconds(1800), 2.0, 2.0, 90.0),
+                ), 90.0, 270.0)
+                else PredictionResult.Unavailable(PredictionResult.Reason.MISSING_DOWNLOAD)
+        }
+        val source = CurrentMapFieldSource(context) { id, at -> repository.load(id, TimeSpan(at, at), PredictionPurpose.DISPLAY) }
+        assertEquals(10, source.evaluate(time).patches.size)
+        assertTrue(source.evaluate(time.plusSeconds(900)).patches.isEmpty())
+    }
+
     @Test fun mapRequestsSampleTheExactSecondWithoutChangingTheDisplaySeries() = runBlocking {
         val repository = AndroidPredictionRepository(context)
         val selected = time.plusSeconds(97)

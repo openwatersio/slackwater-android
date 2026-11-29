@@ -4,10 +4,10 @@ import android.content.Context
 import io.openwaters.slackwater.android.core.map.FillField
 import io.openwaters.slackwater.android.core.map.PatchField
 import io.openwaters.slackwater.android.core.map.doddMapVector
+import io.openwaters.slackwater.android.core.map.patchAnchorSpeed
 import io.openwaters.slackwater.android.core.prediction.*
 import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.map.CurrentMapFields
-import io.openwaters.slackwater.speedAt
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -49,10 +49,12 @@ internal class CurrentMapFieldSource(
             }
             ready?.takeIf { it.station == id && at in it.coverage }?.series as? PredictionSeries.Current
         }
-        val speeds = anchors.mapValues { (_, id) -> readings[id]?.points?.speedAt(at) }
-        val direction = readings[dodd]?.let { current ->
-            doddMapVector(current.points.speedAt(at), current.floodBearing, current.ebbBearing, at)?.directionDegrees
+        // CHS data model §6: patch cells use the anchor's axis share, and a patch is omitted where the anchor's reading
+        // rests on a measured speed without a direction. The Dodd arrow follows the downloaded full vector.
+        val speeds = anchors.mapValues { (_, id) ->
+            readings[id]?.let { patchAnchorSpeed(it.points, at) }
         }
+        val direction = readings[dodd]?.let { doddMapVector(it.points, it.floodBearing, it.ebbBearing, at)?.directionDegrees }
         val doddArrow = direction?.let { bearing ->
             (catalog.resolve(dodd) as? StationResolution.Live)?.identity?.coordinate?.let { it to bearing }
         }
