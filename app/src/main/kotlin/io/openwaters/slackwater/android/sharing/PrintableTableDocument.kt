@@ -190,6 +190,8 @@ private class TableLayout(
             table.link?.takeIf { it.isNotBlank() }?.let { add(paragraph(it, small, 0.5f)) }
             add(paragraph(fmt.printed(), small, 0.5f))
             add(paragraph(fmt.strings.getString(R.string.pdf_disclaimer), small, 0.5f))
+            // Clause 10 asks for the notice in a prominent place, so every page carries it, extracted pages included.
+            fmt.licenceNotice()?.let { add(paragraph(it, small, 0.5f)) }
         }
         val footerTop = height - MARGIN - footer.sumOf { it.height.toDouble() }.toFloat() - 14f
         val firstY = MARGIN + header.sumOf { it.height.toDouble() }.toFloat()
