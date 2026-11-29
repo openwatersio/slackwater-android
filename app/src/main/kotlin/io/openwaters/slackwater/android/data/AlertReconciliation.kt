@@ -30,8 +30,15 @@ internal fun <T> Flow<T>.retryAlertReads(backoffMillis: Long = 1000): Flow<T> =
         true
     }
 
-/** Each pass reads the latest inputs. Changes during a pass wake the same worker once more. */
-internal class AlertPassQueue(scope: CoroutineScope, run: suspend (Set<UUID>) -> Unit) {
+/**
+ * Each pass reads the latest inputs, saves a plan, then installs its alarms. Changes during a pass wake the same
+ * worker once more.
+ */
+internal class AlertPassQueue(
+    scope: CoroutineScope,
+    sync: suspend () -> Unit,
+    plan: suspend (Set<UUID>) -> Unit,
+) {
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val saved = mutableSetOf<UUID>()
 
@@ -40,10 +47,18 @@ internal class AlertPassQueue(scope: CoroutineScope, run: suspend (Set<UUID>) ->
             for (signal in wake) {
                 val ids = synchronized(saved) { saved.toSet().also { saved.clear() } }
                 try {
-                    run(ids)
+                    plan(ids)
                 } catch (e: IOException) {
                     synchronized(saved) { saved.addAll(ids) }
                     Log.w("Slackwater", "Alert storage unavailable; retrying on the next change", e)
+                    continue
+                }
+                // The saved plan holds the edits and their immediate reminders, so a failure here must not hand the
+                // edits to the next pass, which would bring forward another reminder (alerts §6 at 96567d88).
+                try {
+                    sync()
+                } catch (e: IOException) {
+                    Log.w("Slackwater", "Reminder alarms unavailable; retrying on the next change", e)
                 }
             }
         }
@@ -69,7 +84,7 @@ class AlertReconciliation private constructor(context: Context) {
     private val plans = DeliveryPlanStore.get(context)
     private val entitlement = ReminderAccessStore.get(context)
     private val alarms = AlarmScheduler.get(context)
-    private val passes = AlertPassQueue(scope, ::reconcile)
+    private val passes = AlertPassQueue(scope, alarms::syncLatest, ::reconcile)
 
     init {
         scope.launch {
@@ -145,12 +160,6 @@ class AlertReconciliation private constructor(context: Context) {
         val occurrences = active.flatMap { resolutions[it.id]?.occurrences.orEmpty() }
         val states = resolutions.mapValues { it.value.state }.filterValues { it != RuleState.ACTIVE && it != RuleState.REVIEW_DUE }
         plans.rebuild(active, occurrences, emptyList(), now, access, newRules, states)
-        // The saved plan holds the edit's reminder now, so a failure here must not replay the edit on retry.
-        try {
-            alarms.syncLatest()
-        } catch (e: IOException) {
-            Log.w("Slackwater", "Reminder alarms unavailable; retrying on the next change", e)
-        }
     }
 
     /** Alerts §6: a review notice is posted once, when Premium and notifications allow it, and retried on later passes. */

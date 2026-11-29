@@ -99,6 +99,9 @@
     <string name="kind_tide_chs">"Tidevann · CHS"</string>
     <string name="kind_current_noaa">"Strøm · NOAA"</string>
     <string name="kind_current_chs">"Strøm · CHS"</string>
+    <string name="chooser_distance_from">"%1$s fra %2$s"</string>
+    <string name="chooser_you">"deg"</string>
+    <string name="chooser_shown">"Vist"</string>
     <string name="detail_none">"Ingen målt"</string>
     <string name="detail_network_missing">"Frakoblet til og med %1$s"</string>
     <string name="detail_context">"Bakgrunn for store tidevann: %1$s. Dette er ikke en prognose for dette sundet."</string>

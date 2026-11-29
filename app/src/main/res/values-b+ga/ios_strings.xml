@@ -99,6 +99,9 @@
     <string name="kind_tide_chs">"Taoide · CHS"</string>
     <string name="kind_current_noaa">"Sruth · NOAA"</string>
     <string name="kind_current_chs">"Sruth · CHS"</string>
+    <string name="chooser_distance_from">"%1$s ó %2$s"</string>
+    <string name="chooser_you">"do shuíomh"</string>
+    <string name="chooser_shown">"Á thaispeáint"</string>
     <string name="detail_none">"Gan tomhas"</string>
     <string name="detail_network_missing">"As líne go dtí %1$s"</string>
     <string name="detail_context">"Comhthéacs taoidí móra: %1$s. Ní tuar don turas seo é."</string>

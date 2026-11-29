@@ -99,6 +99,9 @@
     <string name="kind_tide_chs">"Vuorovesi · CHS"</string>
     <string name="kind_current_noaa">"Virtaus · NOAA"</string>
     <string name="kind_current_chs">"Virtaus · CHS"</string>
+    <string name="chooser_distance_from">"%1$s kohteesta %2$s"</string>
+    <string name="chooser_you">"sinä"</string>
+    <string name="chooser_shown">"Näytetään"</string>
     <string name="detail_none">"Ei mittauksia"</string>
     <string name="detail_network_missing">"Ilman verkkoyhteyttä %1$s asti"</string>
     <string name="detail_context">"Suurten vuorovesien tausta: %1$s. Tämä ei ole ennuste tälle salmelle."</string>

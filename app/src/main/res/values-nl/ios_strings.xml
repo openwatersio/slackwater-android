@@ -99,6 +99,9 @@
     <string name="kind_tide_chs">"Getij · CHS"</string>
     <string name="kind_current_noaa">"Stroming · NOAA"</string>
     <string name="kind_current_chs">"Stroming · CHS"</string>
+    <string name="chooser_distance_from">"%1$s van %2$s"</string>
+    <string name="chooser_you">"jou"</string>
+    <string name="chooser_shown">"Getoond"</string>
     <string name="detail_none">"Geen gemeten"</string>
     <string name="detail_network_missing">"Offline tot en met %1$s"</string>
     <string name="detail_context">"Context bij groot getijverschil: %1$s. Dit is geen voorspelling voor deze doorgang."</string>

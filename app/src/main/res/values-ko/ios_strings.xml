@@ -99,6 +99,9 @@
     <string name="kind_tide_chs">"조석 · CHS"</string>
     <string name="kind_current_noaa">"조류 · NOAA"</string>
     <string name="kind_current_chs">"조류 · CHS"</string>
+    <string name="chooser_distance_from">"%2$s에서 %1$s"</string>
+    <string name="chooser_you">"내 위치"</string>
+    <string name="chooser_shown">"표시됨"</string>
     <string name="detail_none">"측정값 없음"</string>
     <string name="detail_network_missing">"%1$s까지 오프라인 사용 가능"</string>
     <string name="detail_context">"큰 조석에 관한 정보: %1$s. 이 해협의 예측은 아닙니다."</string>

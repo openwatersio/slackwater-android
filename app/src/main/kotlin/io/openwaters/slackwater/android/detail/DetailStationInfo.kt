@@ -67,12 +67,14 @@ internal fun DetailHeader(station: StationIdentity?, id: StationId, live: Boolea
     }
 }
 
+/** [now] is the page's clock: Nearby and chooser cards read at it and refresh when it moves, as the list's does. */
 @Composable
-internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, model: StationListModel, open: (StationId) -> Unit, nearby: Boolean) {
+internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, model: StationListModel, open: (StationId) -> Unit,
+                           nearby: Boolean, now: Instant) {
     val catalog by model.catalog.collectAsState()
-    val filter = model.state.collectAsState().value?.filter
+    val listState = model.state.collectAsState().value
+    val filter = listState?.filter
     val prefs by model.readingPreferences.collectAsState()
-    val now = remember(station.id) { Instant.now() }
     val ranked by produceState(emptyList<RankedStation>(), station.id, catalog) {
         value = withContext(Dispatchers.Default) { rankByDistance(catalog?.byId?.values?.filter { it.id != station.id }.orEmpty(), station.coordinate) }
     }
@@ -87,9 +89,9 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
         val shown = ranked.filter { filter == null || it.identity.series == filter }.take(6)
         shown.forEach { row ->
             key(row.id) {
-                StationCard(row.identity, row.distanceKm, now, prefs, { at, threshold -> model.card(row.id, at, threshold) }, { open(row.id) })
-                Text(listOf(kindLabel(row.identity), bearingText(station.coordinate, row.identity.coordinate)).joinToString(" · "),
-                    Modifier.testTag("nearby-kind-${row.id.value}"), style = MaterialTheme.typography.bodySmall)
+                StationCard(row.identity, row.distanceKm, now, prefs, { at, threshold -> model.card(row.id, at, threshold) }, { open(row.id) },
+                    Modifier.testTag("nearby-station-${row.id.value}"),
+                    caption = listOf(kindLabel(row.identity), bearingText(station.coordinate, row.identity.coordinate)))
             }
         }
         if (shown.isNotEmpty()) NearbyMap(station, shown, open)
@@ -104,14 +106,31 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
         }
         val others = remember(station, ranked) { ranked.filter { station.place != null && it.identity.place == station.place } }
         var chooser by rememberStationDialog(false, station.id.value)
-        if (others.isNotEmpty()) TextButton(onClick = { chooser = true }) { Text(stringResource(R.string.detail_namesakes, others.size)) }
+        if (others.isNotEmpty()) TextButton(onClick = { chooser = true }, Modifier.testTag("matching-stations")) {
+            Text(stringResource(R.string.detail_namesakes, others.size))
+        }
         if (chooser) StationDialogContent {
+            // Every namesake, this station among them, nearest the list's anchor first, ordered once as the chooser opens
+            // so a new fix never moves a row under a tap. Distances are only given from a fix: from the last-opened
+            // place they would read as from the person (list §6).
+            val sections = listState?.sections
+            val origin = sections?.anchor?.coordinate ?: FIRST_RUN_ANCHOR
+            val fromYou = sections?.showsDistances == true
+            val matches = remember(station, others) { rankByDistance(others.map { it.identity } + station, origin) }
+            val locale = LocalConfiguration.current.locales[0]
+            val you = stringResource(R.string.chooser_you)
+            val shownNote = stringResource(R.string.chooser_shown)
             AlertDialog(onDismissRequest = { chooser = false }, title = { Text(station.name) }, text = {
-                androidx.compose.foundation.lazy.LazyColumn { items(others.size) { index ->
-                    val item = others[index].identity
-                    TextButton(onClick = { model.launchEdit { model.places.chooseStation(item.id) }; chooser = false; open(item.id) }) {
-                        Text(item.region.ifBlank { item.id.value } + " · " + item.id.value)
-                    }
+                androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(matches.size, key = { matches[it].id.value }) { index ->
+                    val match = matches[index]
+                    val item = match.identity
+                    val distance = if (fromYou) stringResource(R.string.chooser_distance_from,
+                        stringResource(R.string.list_distance_nm, formatNauticalMiles(match.distanceKm, locale)), you) else null
+                    // Choosing the shown station keeps it as this place's choice and stays on its page.
+                    StationCard(item, null, now, prefs, { at, threshold -> model.card(item.id, at, threshold) },
+                        { model.launchEdit { model.places.chooseStation(item.id) }; chooser = false; if (item.id != station.id) open(item.id) },
+                        Modifier.testTag("chooser-station-${item.id.value}"),
+                        caption = listOfNotNull(kindLabel(item), shownNote.takeIf { item.id == station.id }, distance))
                 } }
             }, confirmButton = { TextButton(onClick = { chooser = false }) { Text(stringResource(R.string.close)) } })
         }
@@ -209,18 +228,4 @@ internal fun DetailProvenance(station: StationIdentity, metadata: DetailMetadata
         flood?.let { stringResource(R.string.detail_flood, Math.round(it).toInt()) }).joinToString(" ")
     if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall)
     metadata?.credit?.takeIf { it.isNotBlank() && it != basis }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-}
-
-/** "Tide · NOAA", "Tide · JMA", "Current · CHS": what the station measures and whose data it is (detail §11). */
-@Composable
-internal fun kindLabel(station: StationIdentity): String {
-    val provider = station.provider()
-    val tide = station.series == StationSeries.Tide
-    return when {
-        provider == "NOAA" -> stringResource(if (tide) R.string.kind_tide_noaa else R.string.kind_current_noaa)
-        provider == "CHS" -> stringResource(if (tide) R.string.kind_tide_chs else R.string.kind_current_chs)
-        tide -> stringResource(R.string.kind_tide_source, provider)
-        // As on iOS, every current that is not CHS's is NOAA's; NearbyProviderTest holds the catalog to that.
-        else -> stringResource(R.string.kind_current_noaa)
-    }
 }

@@ -99,6 +99,9 @@
     <string name="kind_tide_chs">"潮汐 · CHS"</string>
     <string name="kind_current_noaa">"潮流 · NOAA"</string>
     <string name="kind_current_chs">"潮流 · CHS"</string>
+    <string name="chooser_distance_from">"%2$sから%1$s"</string>
+    <string name="chooser_you">"現在地"</string>
+    <string name="chooser_shown">"表示中"</string>
     <string name="detail_none">"計測値なし"</string>
     <string name="detail_network_missing">"%1$sまでオフラインで利用可能"</string>
     <string name="detail_context">"大きな潮差の参考情報：%1$s。この水道の予測ではありません。"</string>
