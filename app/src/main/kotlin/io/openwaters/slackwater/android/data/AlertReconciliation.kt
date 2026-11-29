@@ -59,13 +59,16 @@ internal class AlertPassQueue(
             }
             for (signal in wake) {
                 val ids = synchronized(saved) { saved.toSet().also { saved.clear() } }
+                // Any failure is caught, not only storage errors, so one bad pass cannot end this worker and crash the
+                // process. Only this worker's own cancellation ends it.
                 try {
                     plan(ids)
-                } catch (e: IOException) {
+                } catch (e: Exception) {
+                    ensureActive()
                     synchronized(saved) { saved.addAll(ids) }
                     // A retry that cannot plan keeps retrying, or the failed sync's alarms wait for another change.
                     if (syncFailures > 0) retryLater()
-                    else Log.w("Slackwater", "Alert storage unavailable; retrying on the next change", e)
+                    else Log.w("Slackwater", "Could not plan reminders; retrying on the next change", e)
                     continue
                 }
                 // The saved plan holds the edits and their immediate reminders, so a failure here must not hand the
@@ -74,9 +77,10 @@ internal class AlertPassQueue(
                     sync()
                     syncFailures = 0
                     retry?.cancel()
-                } catch (e: IOException) {
+                } catch (e: Exception) {
+                    ensureActive()
                     // A reminder planned in this pass may be due before any other change arrives, so try again soon.
-                    if (syncFailures == 0) Log.w("Slackwater", "Reminder alarms unavailable; will retry", e)
+                    if (syncFailures == 0) Log.w("Slackwater", "Could not install reminder alarms; will retry", e)
                     retryLater()
                 }
             }
