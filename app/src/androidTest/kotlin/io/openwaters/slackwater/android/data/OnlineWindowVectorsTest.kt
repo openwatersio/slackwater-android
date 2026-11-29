@@ -137,12 +137,11 @@ class OnlineWindowVectorsTest {
         assertEquals(CurrentPoint(t(1), 0.0), models.blocks().single().points[1])
     }
 
-    /** As iOS's axisOnlyOutside: a download replaces the older axis-only samples inside its span, even across a hole. */
-    @Test fun aDownloadDropsAxisOnlySamplesInsideItsHoles() = withStore { models, store ->
+    /** A hole in a download keeps the older axis-only samples inside it, so a partial response never erases them. */
+    @Test fun aHoleInADownloadKeepsTheOlderAxisOnlySamplesInIt() = withStore { _, store ->
         store.save(id, OnlineWindowBlock((1..3).map { CurrentPoint(t(it), 1.0) }, 135.0, 315.0), start)
         store.save(id, OnlineWindowBlock(listOf(known(0, 1.0, 1.0, 135.0), known(4, 1.0, 1.0, 135.0)), 135.0, 315.0), start)
-        assertEquals(listOf(t(0), t(4)), models.blocks().flatMap { it.points }.map { it.time })
-        assertTrue(store.axisOnlyCoverage(id).isEmpty())
+        assertEquals(listOf(TimeSpan(t(1), t(3))), store.axisOnlyCoverage(id))
     }
 
     /** An older axis-only sample off the new grid, inside a download's run, is dropped rather than splitting it. */

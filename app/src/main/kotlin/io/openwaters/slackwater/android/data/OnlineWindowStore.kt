@@ -101,11 +101,7 @@ class OnlineWindowStore(private val models: ModelStore) {
                     JSONObject()
                 }
             }
-            // As iOS's axisOnlyOutside, a download replaces every older axis-only sample inside its span, holes included.
-            val existing = (if (previous is StoredModel.Ready) readableBlocks(record) else emptyList()).mapNotNull { old ->
-                val kept = old.points.filterNot { it.isAxisOnly && it.time in block.span }
-                if (kept.isEmpty()) null else old.copy(points = kept)
-            }
+            val existing = if (previous is StoredModel.Ready) readableBlocks(record) else emptyList()
             val saved = normalize(existing + block, cutoff)
             for (key in listOf("times", "speeds", "floodDirection", "ebbDirection")) record.remove(key)
             record.put("blocks", JSONArray(saved.map { it.record() }))
@@ -125,9 +121,6 @@ class OnlineWindowStore(private val models: ModelStore) {
 
         /** The stored predictions: runs of downloaded vectors only. */
         internal fun vectorBlocks(record: JSONObject) = blocks(record).flatMap { it.runs(vectors = true) }
-
-        /** Runs of axis-only samples saved before vectors were kept, for an approximate axis speed. */
-        internal fun axisOnlyBlocks(record: JSONObject) = blocks(record).flatMap { it.runs(vectors = false) }
 
         internal fun blocks(record: JSONObject): List<OnlineWindowBlock> {
             val rows = if (record.has("blocks")) record.getJSONArray("blocks") else JSONArray().put(record)

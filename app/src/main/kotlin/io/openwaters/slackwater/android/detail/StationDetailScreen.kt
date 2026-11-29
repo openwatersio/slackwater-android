@@ -419,7 +419,7 @@ private fun LegacyAxisNow(repository: PredictionRepository, id: StationId, revis
         SpeedUnit.KILOMETRES_PER_HOUR -> R.string.unit_kilometres_per_hour
         SpeedUnit.METRES_PER_SECOND -> R.string.unit_metres_per_second
     }))
-    val spoken = "$label " + stringResource(R.string.card_value_unit, value, stringResource(when (unit) {
+    val spoken = stringResource(R.string.chart_now) + ", $label " + stringResource(R.string.card_value_unit, value, stringResource(when (unit) {
         SpeedUnit.KNOTS -> R.string.spoken_knots
         SpeedUnit.KILOMETRES_PER_HOUR -> R.string.spoken_kilometres_per_hour
         SpeedUnit.METRES_PER_SECOND -> R.string.spoken_metres_per_second
