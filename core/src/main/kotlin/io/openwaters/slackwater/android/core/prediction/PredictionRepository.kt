@@ -42,5 +42,13 @@ sealed interface PredictionSeries {
         val hasCrossAxis: Boolean = false,
     ) : PredictionSeries
     data class DerivedSlack(val time: Instant, val referenceTurn: ExtremeKind)
-    data class Derived(val slacks: List<DerivedSlack>) : PredictionSeries
+    /**
+     * [slacks] lie in the loaded span. [before] and [after] are the nearest slacks outside it, which only the phase
+     * and the next slack read: a span with no slack of its own still has the phase its neighbours give.
+     */
+    data class Derived(
+        val slacks: List<DerivedSlack>,
+        val before: DerivedSlack? = null,
+        val after: DerivedSlack? = null,
+    ) : PredictionSeries
 }

@@ -46,6 +46,21 @@ class TimelineChunksTest {
         }
     }
 
+    /** Issue #76: a merged derived strip keeps the nearest slacks outside its outer chunks for the phase. */
+    @Test fun aDerivedStripKeepsTheSlacksBeyondItsOuterEdges() {
+        val store = TimelineChunks(origin, zone, start(origin), Executor { it.run() }) {
+            TimelineChunkData(derivedSlacks = listOf(
+                PredictionSeries.DerivedSlack(it.start.minusSeconds(7200), ExtremeKind.LOW),
+                PredictionSeries.DerivedSlack(it.end.plusSeconds(10800), ExtremeKind.HIGH),
+            ))
+        }
+        val snapshot = store.open(start(origin)).join()!!
+        assertEquals(emptyList<PredictionSeries.DerivedSlack>(), snapshot.data.derivedSlacks)
+        assertEquals(snapshot.window.start.minusSeconds(7200), snapshot.data.derivedBefore!!.time)
+        assertEquals(snapshot.window.end.plusSeconds(10800), snapshot.data.derivedAfter!!.time)
+        assertEquals(CardCurrentState.FLOODING, derivedPhase(snapshot.data.derivedSeries(), snapshot.window.start.plusSeconds(3600)))
+    }
+
     @Test fun movingOnlyExtendsRightAndSettlingBoundsTheCache() {
         val loads = mutableListOf<Instant>()
         val store = TimelineChunks(origin, zone, start(origin), Executor { it.run() }) {

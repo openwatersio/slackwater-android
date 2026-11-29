@@ -147,6 +147,32 @@ class CardReadingTest {
         assertEquals(CardReading.Derived(CardCurrentState.FLOODING), cardReading(result, at(120)))
     }
 
+    /** Issue #76: with no slack in its span, a derived gate reads its phase from the nearest slacks outside it. */
+    @Test fun aDerivedGateWithNoSlackInItsSpanReadsItsNeighboursPhase() {
+        val before = PredictionSeries.DerivedSlack(at(-120), ExtremeKind.HIGH)
+        val after = PredictionSeries.DerivedSlack(at(480), ExtremeKind.LOW)
+        val gap = PredictionSeries.Derived(emptyList(), before, after)
+        val result = ready(gap, StationCapabilities.DERIVED_TIMING)
+        // Toward a low-water slack past the span's end, the water ebbs.
+        assertEquals(CardReading.Derived(CardCurrentState.EBBING), cardReading(result, at(180)))
+        // Within the slack window of a slack just outside the span, it reads Slack.
+        val near = PredictionSeries.Derived(emptyList(), after = PredictionSeries.DerivedSlack(at(370), ExtremeKind.LOW))
+        assertEquals(CardReading.Derived(CardCurrentState.SLACK), cardReading(ready(near, StationCapabilities.DERIVED_TIMING), at(360)))
+        // A slack before the span alone still gives the phase that follows it.
+        val pastHigh = PredictionSeries.Derived(emptyList(), before = before)
+        assertEquals(CardReading.Derived(CardCurrentState.EBBING),
+            cardReading(ready(pastHigh, StationCapabilities.DERIVED_TIMING), at(180)))
+        // A neighbour counts within 30 hours of the reading, whatever span was loaded, and not past that.
+        val edge = PredictionSeries.Derived(emptyList(), after = PredictionSeries.DerivedSlack(at(180 + 30 * 60), ExtremeKind.LOW))
+        assertEquals(CardReading.Derived(CardCurrentState.EBBING), cardReading(ready(edge, StationCapabilities.DERIVED_TIMING), at(180)))
+        assertEquals(CardReading.Unavailable, cardReading(ready(edge, StationCapabilities.DERIVED_TIMING), at(179)))
+        val early = PredictionSeries.Derived(emptyList(), before = PredictionSeries.DerivedSlack(at(-30 * 60), ExtremeKind.HIGH))
+        assertEquals(CardReading.Derived(CardCurrentState.EBBING), cardReading(ready(early, StationCapabilities.DERIVED_TIMING), at(0)))
+        assertEquals(CardReading.Unavailable, cardReading(ready(early, StationCapabilities.DERIVED_TIMING), at(1)))
+        // With nothing either side there is still no phase to give.
+        assertEquals(CardReading.Unavailable, cardReading(ready(PredictionSeries.Derived(emptyList()), StationCapabilities.DERIVED_TIMING), at(180)))
+    }
+
     @Test fun nonFiniteNumbersReadAsUnavailable() {
         val broken = tide.copy(points = tide.points.map { it.copy(heightMetres = Double.NaN) })
         assertEquals(CardReading.Unavailable, cardReading(ready(broken, StationCapabilities.FITTED_TIDE), at(180)))

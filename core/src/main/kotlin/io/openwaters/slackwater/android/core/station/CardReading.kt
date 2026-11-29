@@ -23,6 +23,12 @@ const val CARD_NEUTRAL_SET_KNOTS = 0.05
 /** A derived gate reads Slack within this of a derived slack, the timing's own uncertainty. */
 val DERIVED_SLACK_WINDOW: Duration = Duration.ofMinutes(12)
 
+/**
+ * How far from its reading a derived gate takes the nearest slack outside its span, as iOS's card reads 30 hours
+ * either side of now. The repository searches this far past each end of the span, which covers every reading in it.
+ */
+val DERIVED_PHASE_REACH: Duration = Duration.ofHours(30)
+
 /** The span a card loads around its moment: 1.5 tidal swings back and 2.5 ahead, one swing being 6.21 hours. */
 fun cardSpan(at: Instant): TimeSpan {
     val swing = Duration.ofSeconds((6.21 * 3600).toLong())
@@ -86,8 +92,20 @@ private fun readSeries(result: PredictionResult.Ready, at: Instant): CardReading
         val set = reading.directionDegrees?.takeIf { reading.magnitudeKnots >= CARD_NEUTRAL_SET_KNOTS }
         CardReading.Current(reading.magnitudeKnots, state, set, result.approximate, series.directionUnknownAt(at, reading))
     } ?: CardReading.Unavailable
-    is PredictionSeries.Derived -> derivedPhase(series.slacks, at)?.let(CardReading::Derived) ?: CardReading.Unavailable
+    is PredictionSeries.Derived -> derivedPhase(series, at)?.let(CardReading::Derived) ?: CardReading.Unavailable
 }
+
+/**
+ * The slacks a derived gate reads at [at]: those in its span, and the nearest ones outside it within
+ * [DERIVED_PHASE_REACH] of [at], so every surface reads the same evidence whatever span it loaded.
+ */
+fun PredictionSeries.Derived.slacksAround(at: Instant): List<PredictionSeries.DerivedSlack> {
+    fun near(slack: PredictionSeries.DerivedSlack?) = slack?.takeIf { Duration.between(it.time, at).abs() <= DERIVED_PHASE_REACH }
+    return listOfNotNull(near(before)) + slacks + listOfNotNull(near(after))
+}
+
+/** A derived gate's phase, read from its slacks and the nearest ones outside its span. */
+fun derivedPhase(series: PredictionSeries.Derived, at: Instant): CardCurrentState? = derivedPhase(series.slacksAround(at), at)
 
 /** Slack near a derived slack; otherwise flooding toward a high-water slack, ebbing toward a low-water one. */
 fun derivedPhase(slacks: List<PredictionSeries.DerivedSlack>, at: Instant): CardCurrentState? {

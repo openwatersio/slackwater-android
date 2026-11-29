@@ -6,7 +6,10 @@ import io.openwaters.slackwater.CurrentEventKind
 import io.openwaters.slackwater.ExtremeKind
 import io.openwaters.slackwater.ChsCurrentFit
 import io.openwaters.slackwater.android.core.prediction.*
+import io.openwaters.slackwater.android.core.station.CardCurrentState
+import io.openwaters.slackwater.android.core.station.CardReading
 import io.openwaters.slackwater.android.core.station.StationId
+import io.openwaters.slackwater.android.core.station.cardReading
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -157,6 +160,16 @@ class AndroidPredictionRepositoryTest {
             }.filter { it.time in span }
             assertEquals(expected, derived.slacks)
             assertEquals(2,derived.slacks.map { it.referenceTurn }.distinct().size)
+            // A span between two slacks holds none of its own; the nearest ones outside it give the phase.
+            val (prior, next) = derived.slacks.take(2)
+            val between = TimeSpan(prior.time.plusSeconds(1800), next.time.minusSeconds(1800))
+            val gap = load("chs-malibu-rapids", range = between) as PredictionResult.Ready
+            val gapSeries = gap.series as PredictionSeries.Derived
+            assertEquals(emptyList<PredictionSeries.DerivedSlack>(), gapSeries.slacks)
+            assertEquals(prior, gapSeries.before)
+            assertEquals(next, gapSeries.after)
+            val toward = if (next.referenceTurn == ExtremeKind.HIGH) CardCurrentState.FLOODING else CardCurrentState.EBBING
+            assertEquals(CardReading.Derived(toward), cardReading(gap, between.start.plusSeconds(600)))
             assertEquals(PredictionResult.Unavailable(PredictionResult.Reason.UNSUPPORTED_PURPOSE),load("chs-malibu-rapids",PredictionPurpose.QUERY))
             val fits = listOf(
                 Triple("chs-blackney-passage",210,StationCapabilities.BOUNDED_CURRENT),

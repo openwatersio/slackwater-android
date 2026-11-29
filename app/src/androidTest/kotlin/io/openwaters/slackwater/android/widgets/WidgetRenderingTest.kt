@@ -75,6 +75,23 @@ class WidgetRenderingTest {
         assertFalse(rising, rising.contains(context.getString(R.string.widget_max_flood, ms(2.3), unit)))
     }
 
+    /** Issue #76: with no slack in its span, a derived gate's widget reads the phase and next slack from past it. */
+    @Test fun aDerivedGateWithNoSlackInItsSpanReadsItsNeighbours() = runBlocking {
+        val id = StationId("chs-malibu-rapids")
+        val next = now.plusSeconds(20 * 3600L)
+        val repo = object : PredictionRepository {
+            override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) = PredictionResult.Ready(id, span,
+                "chs-point-atkinson", StationCapabilities.DERIVED_TIMING, PredictionSeries.Derived(emptyList(),
+                    PredictionSeries.DerivedSlack(now.minusSeconds(20 * 3600L), io.openwaters.slackwater.ExtremeKind.LOW),
+                    PredictionSeries.DerivedSlack(next, io.openwaters.slackwater.ExtremeKind.HIGH)))
+        }
+        val view = rendered(repo, id)
+        assertTrue(view.findViewById<TextView>(R.id.widget_reading).text.toString().startsWith(context.getString(R.string.card_flooding)))
+        val caption = view.findViewById<TextView>(R.id.widget_event)
+        assertEquals(View.VISIBLE, caption.visibility)
+        assertTrue(caption.text.toString(), caption.text.toString().startsWith(context.getString(R.string.card_slack) + " · "))
+    }
+
     /** List §6.2: moving water whose set is unknown reads its full speed and a rotation symbol, with no phase or set. */
     @Test fun aSpeedWithoutADirectionReadsAsRotation() = runBlocking {
         val id = StationId("chs-arran-rapids")
