@@ -80,6 +80,15 @@
     <string name="detail_wrong_name">"Stationens namn eller detaljer är fel"</string>
     <string name="detail_wrong_prediction">"Prognoserna verkar felaktiga"</string>
     <string name="detail_share_details">"Dela stationsdetaljer"</string>
+    <string name="detail_report_unavailable">"Jag kan hjälpa till med en otillgänglig station"</string>
+    <string name="detail_report_prompt">"(Berätta vad du såg — hur vattnet rörde sig och när.)"</string>
+    <string name="detail_report_prompt_unavailable">"(Berätta vad du vet — vem som driver mätaren, en kontakt där eller något om hur data licensieras.)"</string>
+    <string name="detail_report_details">"— detaljer —"</string>
+    <string name="detail_report_station">"Station: %1$s (%2$s)"</string>
+    <string name="detail_report_moment">"Tidpunkt: %1$s"</string>
+    <string name="detail_report_moment_value">"%1$s · %2$s %3$s"</string>
+    <string name="detail_report_link">"Länk: %1$s"</string>
+    <string name="detail_report_app">"App: %1$s"</string>
     <string name="detail_help">"Berätta för oss om du vet vem som driver den här stationen eller hur dess data licensieras."</string>
     <string name="detail_mail_unavailable">"E-post ej tillgänglig"</string>
     <string name="detail_all">"Alla"</string>

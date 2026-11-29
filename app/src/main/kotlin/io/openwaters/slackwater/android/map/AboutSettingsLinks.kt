@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.pm.PackageInfoCompat
 import io.openwaters.slackwater.android.R
 
 @Composable
@@ -47,10 +46,7 @@ internal fun AboutSettingsLinks() {
 @Composable
 private fun AboutDialog(open: (String) -> Unit, dismiss: () -> Unit) {
     val context = LocalContext.current
-    val version = remember(context) {
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        "${info.versionName} (${PackageInfoCompat.getLongVersionCode(info)})"
-    }
+    val version = remember(context) { io.openwaters.slackwater.android.detail.appVersionLabel(context) }
     var credits by rememberSaveable { mutableStateOf(false) }
     AlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.about_title)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
