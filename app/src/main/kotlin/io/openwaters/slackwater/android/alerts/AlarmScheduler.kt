@@ -10,11 +10,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.planning.DeliveryPlan
 import io.openwaters.slackwater.android.data.DeliveryPlanStore
 import java.io.IOException
+import java.time.Clock
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -40,11 +43,23 @@ internal fun alarmsToSchedule(
 class AlarmScheduler internal constructor(
     private val app: Context,
     private val inventory: android.content.SharedPreferences,
+    private val clock: Clock = Clock.systemUTC(),
+    private val latestPlan: suspend () -> DeliveryPlan? = { DeliveryPlanStore.get(app).plan.first() },
+    private val retries: SyncRetries = ReminderSyncWorker.retries(app),
+    private val accessForTest: AlarmAccess? = null,
 ) {
+    /** The durable retry job, as [ReminderSyncWorker] keeps it. */
+    internal interface SyncRetries {
+        /** Queues a retry that owes [owed] as well as what a waiting retry owes. */
+        fun retry(owed: Set<String>)
+        /** Drops what a waiting retry owes. */
+        fun forget()
+    }
+
     private val alarmManager = app.getSystemService(AlarmManager::class.java)
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val lock = Mutex()
-    // Process memory only; passes run one at a time under [lock].
+    // Process memory; passes run one at a time under [lock]. The retry job keeps a copy that outlives the process.
     private val missed = mutableSetOf<String>()
     private var unsaved = false
 
@@ -59,19 +74,57 @@ class AlarmScheduler internal constructor(
         )
     }
 
-    suspend fun syncLatest() = withContext(Dispatchers.IO) {
-        lock.withLock {
-            val plan = DeliveryPlanStore.get(app).plan.first()
-            applyPlan(plan, Instant.now(), access())
+    /**
+     * [owed] adds keys earlier failed syncs did not install, as the retry job carries them. With [retryNew], the job's
+     * own sync, a failure queues a new retry only when it skipped an alarm [owed] does not hold; otherwise the job
+     * retries itself.
+     */
+    suspend fun syncLatest(owed: Set<String> = emptySet(), retryNew: Boolean = false) =
+        sync(owed) { retryNew && !owed.containsAll(it) }
+
+    /**
+     * For a caller whose process may end once it returns, such as a receiver: a failed sync is retried by a scheduled
+     * job, which carries the alarms this process still owes so a fresh process can install them. [alarmsCleared] says
+     * Android has dropped every alarm, as at boot, so the saved alarm list names none that exist.
+     */
+    suspend fun syncOrRetryLater(alarmsCleared: Boolean = false) = sync(emptySet(), alarmsCleared) { true }
+
+    private suspend fun sync(owed: Set<String>, alarmsCleared: Boolean = false, queue: (Set<String>) -> Boolean) =
+        withContext(Dispatchers.IO) {
+            lock.withLock {
+                missed += owed
+                val access = accessForTest ?: access()
+                if (!access.notificationsAllowed) quietly { retries.forget() }
+                try {
+                    applyPlan(latestPlan(), clock.instant(), access, alarmsCleared)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Any failure can leave alarms uninstalled, not only a storage error.
+                    val owing = missed.toSet()
+                    if (queue(owing)) quietly { retries.retry(owing) }
+                    throw e
+                }
+            }
+        }
+
+    /** The sync's own outcome stands whether or not WorkManager can save the job. */
+    private inline fun quietly(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            Log.w("Slackwater", "Reminder alarm retry not updated", e)
         }
     }
 
-    internal fun applyPlan(plan: DeliveryPlan?, now: Instant, access: AlarmAccess) {
+    internal fun applyPlan(plan: DeliveryPlan?, now: Instant, access: AlarmAccess, alarmsCleared: Boolean = false) {
         // Denied notifications cancel installed alarms for good, so they also end what a failed sync still owed.
         if (access.notificationsAllowed) missed.retainAll(plan?.notifications.orEmpty().mapTo(mutableSetOf()) { it.key })
         else missed.clear()
         val desired = alarmsToSchedule(plan, now, access, missed)
-        val previous = inventory.getStringSet("keys", emptySet()).orEmpty()
+        // After a boot the list still names alarms and tokens Android has dropped; none of them needs cancelling, and
+        // every alarm this pass fails to install is owed.
+        val previous = if (alarmsCleared) emptySet() else inventory.getStringSet("keys", emptySet()).orEmpty()
         // An inexact alarm may still be waiting in Android after its fire time.
         // Keep existing tokens for those entries; a reboot must not recreate the overdue alarm.
         val delayed = if (access.notificationsAllowed) plan?.notifications.orEmpty().filter {
@@ -81,9 +134,9 @@ class AlarmScheduler internal constructor(
         // Record every possibly live token before touching AlarmManager so a retry can cancel it. A failed commit has
         // already put the new list in memory, which a later pass would read as alarms that exist, so put the old one
         // back; if its own disk write fails too, the next save writes the file. Alarms this pass did not install are
-        // still owed: the next one in this process installs them, now if their reminder time has passed. The file
-        // always holds at least what memory lists, so with no new key the save only brings the file up to date and
-        // need not stop the pass.
+        // still owed: the next one in this process, or the retry job that carries them, installs them, now if their
+        // reminder time has passed. The file always holds at least what memory lists, so with no new key the save only
+        // brings the file up to date and need not stop the pass.
         try {
             saveInventory(previous + keep, required = !previous.containsAll(keep))
         } catch (e: IOException) {
