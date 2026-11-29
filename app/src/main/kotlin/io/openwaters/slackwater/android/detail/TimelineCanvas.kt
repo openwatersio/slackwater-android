@@ -244,9 +244,13 @@ internal fun TimelineCanvas(
         // Continuous chunks share a decoded model. A bounded source publishes a whole replacement block.
         val scale = key(station.id, if (fixedWindow) series else chartModel) {
             var held by remember { mutableStateOf(scene.fit(selected, fitWidth, fixedWindow)) }
-            LaunchedEffect(selected, fitWidth) {
+            var heldPair by remember { mutableStateOf(scene.thresholdLines) }
+            // A changed threshold moves the pair, so it adopts the new fit outright: where the pair sits against the
+            // plot edge is the reading. A new chunk alone does not refit.
+            LaunchedEffect(selected, fitWidth, scene.thresholdLines) {
                 val next = scene.fit(selected, fitWidth, fixedWindow)
-                if (held.shouldAdopt(next, if (scene.tide) 1.06 else 1.05)) held = next
+                if (heldPair != scene.thresholdLines || held.shouldAdopt(next, if (scene.tide) 1.06 else 1.05)) held = next
+                heldPair = scene.thresholdLines
             }
             val tween = tween<Float>(if (reduceMotion) 0 else 300, easing = Easing { it * it * (3 - 2 * it) })
             val centre by animateFloatAsState(held.centre, tween, label = "Plot centre")

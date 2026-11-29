@@ -40,15 +40,19 @@ class ChartSlackCapsTest {
                 bitmap.eraseColor(sky)
                 val canvas = Canvas(bitmap).apply { scale(4f, 4f) }
                 val now = slack.plusSeconds((nowOffset * 200).toLong())
-                // Keep the curve on a single raster row, clear of the dashed zero line.
+                // Keep the curve on a single raster row, clear of the dashed zero line. With the window on, the
+                // threshold pair rides the same floor row beneath the curve, both of its lines clamped to that row, so
+                // they are that row's background.
                 val scale = ChartScale(3f, 1f)
+                val line = ColorUtils.setAlphaComponent(blue, 191)
+                val pair = ColorUtils.compositeColors(line, ColorUtils.compositeColors(line, sky))
                 ChartDrawing(canvas, 240f, selected, now).plot(scene, scale, emptyList(), ZoneOffset.UTC,
                     Locale.US, DateTimeFormatter.ofPattern("HH:mm"), false, SpeedUnitKind.KNOTS,
                     false, emptyList(), emptyList(), false, false, false, emptyList())
 
                 // 200 seconds per dp puts slack at x=156. Green ends at ±3 dp; the window ends at ±18 dp.
                 fun checkStroke(offset: Double, ink: Int?) {
-                    for ((y, background) in listOf(316.5 to sky, 317.5 to fill)) {
+                    for ((y, background) in listOf(316.5 to if (window) pair else sky, 317.5 to fill)) {
                         val actual = bitmap.getPixel(((156 + offset) * 4).toInt(), (y * 4).toInt())
                         val expected = if (ink == null) background else ColorUtils.compositeColors(
                             ColorUtils.setAlphaComponent(ink, if (offset < nowOffset) 89 else 255), background)

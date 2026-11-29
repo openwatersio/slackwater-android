@@ -235,4 +235,16 @@ class ChartSceneTest {
         assertEquals(ChartLead("", "1.2", "kn", rotaryUnknown = true), lead)
         assertFalse(scene.lead(start, false, SpeedUnitKind.KNOTS, false, Locale.US).rotaryUnknown)
     }
+
+    @Test
+    fun aMeasuredCurrentDrawsThePairAtItsThresholdAndOtherTracksKeepTheirReferenceMarks() {
+        val current = PredictionSeries.Current(listOf(CurrentPoint(t(0), 1.0), CurrentPoint(t(60), -1.0)), emptyList(), 90.0, 270.0)
+        assertEquals(0.5, ChartScene(current, emptyList(), 0.5, false).thresholdLines!!, 0.0)
+        assertEquals(2.0, ChartScene(current, emptyList(), 2.0, false).thresholdLines!!, 0.0)
+        assertNull(ChartScene(current, emptyList(), 0.0, false).thresholdLines)
+        val tide = PredictionSeries.Tide(listOf(TidePoint(t(0), 1.0)), listOf(TideRatePoint(t(0), 0.0)), emptyList())
+        assertNull(ChartScene(tide, emptyList(), 0.5, false).thresholdLines)
+        val derived = PredictionSeries.Derived(listOf(PredictionSeries.DerivedSlack(t(0), ExtremeKind.LOW)))
+        assertNull(ChartScene(derived, emptyList(), 0.5, false).thresholdLines)
+    }
 }

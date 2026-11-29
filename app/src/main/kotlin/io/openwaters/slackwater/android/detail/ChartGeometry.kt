@@ -25,7 +25,8 @@ internal fun ChartScene.fit(selected: Instant, width: Float, fixed: Boolean): Ch
         ((high + low) / 2).toFloat(),
         max(0.01, (high - low) * 0.53).toFloat()
     )
-    else ChartScale(0f, (maxOf(0.01, abs(low), abs(high)) * 1.05).toFloat())
+    // The fit holds the threshold pair, so a day that never reaches the threshold keeps it inside the plot.
+    else ChartScale(0f, (maxOf(0.01, abs(low), abs(high), thresholdLines ?: 0.0) * 1.05).toFloat())
 }
 
 private val paper = Color.WHITE
@@ -98,7 +99,7 @@ internal fun warningInk(rate: Double, sky: SkyFrame?): Int {
 
 /**
  * Draws the strip and its sky [width] wide, centred on the selected time. [paintLeft] and [paintRight] are how far the
- * fills, curve and zero line extend, which can run past the strip under a side safe area; the centre line, labels,
+ * fills, curve and reference lines extend, which can run past the strip under a side safe area; the centre line, labels,
  * sun, moon and stars stay within [width], as the iOS strip stretches under a side safe area rather than widening.
  */
 internal class ChartDrawing(
@@ -383,7 +384,13 @@ internal class ChartDrawing(
             }
             c.restore()
         }
-        if (!scene.derived && abs(scale.centre) <= scale.half) {
+        val pair = scene.thresholdLines
+        if (pair != null) {
+            // The pair's centre is zero, so no zero line draws with it. The fit holds the pair, so a line lies past
+            // the plot edge only while the scale glides out to it, and it rides that edge as the curve does.
+            for (speed in listOf(pair, -pair))
+                line(paintLeft, scale.y(speed), paintRight, scale.y(speed), opacity(blue, 0.75))
+        } else if (!scene.derived && abs(scale.centre) <= scale.half) {
             pen.pathEffect = DashPathEffect(floatArrayOf(1f, 3f), 0f)
             line(paintLeft, scale.y(0.0), paintRight, scale.y(0.0), opacity(paper, 0.35))
             pen.pathEffect = null
