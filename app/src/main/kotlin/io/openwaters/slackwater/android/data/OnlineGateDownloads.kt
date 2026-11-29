@@ -73,8 +73,10 @@ internal class OnlineGateDownloads(
             return Attempt.COVERED
         }
         // CHS data model §4: with Data Saver on a metered network, an automatic refresh waits while a download saved before
-        // vectors were kept still reaches the day, as iOS's onlineRefreshDue does on a constrained network.
-        if (covered == null && refresh && !manual && restricted.value && axisOnlyCoverage(id).any { it.end >= anchor }) {
+        // vectors were kept still reaches the day, as iOS's onlineRefreshDue does on a constrained network. It is checked
+        // again once the transfer is admitted, since Data Saver can turn on while another transfer holds it.
+        suspend fun waits() = covered == null && refresh && !manual && restricted.value && axisOnlyCoverage(id).any { it.end >= anchor }
+        if (waits()) {
             status(id, day, null)
             return Attempt.DEFERRED
         }
@@ -88,9 +90,15 @@ internal class OnlineGateDownloads(
         }
         try {
             if (!quiet) status(id, day, OnlineDownloadState.DOWNLOADING)
-            transfer.withLock {
+            val deferred = transfer.withLock {
+                if (waits()) return@withLock true
                 if (quiet) refreshedDay[id] = day
                 download(station, anchor, clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant())
+                false
+            }
+            if (deferred) {
+                status(id, day, null)
+                return Attempt.DEFERRED
             }
             if (coverage(id).none { span.start in it && span.end in it }) {
                 throw IwlsException.Permanent("Downloaded predictions do not cover this week")
@@ -186,26 +194,49 @@ internal class OnlineGateDownloads(
      * cover, while samples saved before vectors were kept reach it. Each is refreshed until today is covered.
      */
     suspend fun legacyRefreshes(): Set<StationId> = withContext(Dispatchers.IO) {
-        storedGates().filterTo(mutableSetOf()) { id ->
-            val station = stationFor(id) ?: return@filterTo false
-            val zone = station.currentGateZone()
-            val today = clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
-            // One unreadable file leaves only its own gate out of this scan.
-            try {
-                coverage(id).none { today in it } && axisOnlyCoverage(id).any { it.end >= today }
-            } catch (_: IOException) {
-                false
-            }
+        storedGates().filterTo(mutableSetOf()) { needsLegacyRefresh(it) }
+    }
+
+    private suspend fun needsLegacyRefresh(id: StationId): Boolean {
+        val station = stationFor(id) ?: return false
+        val zone = station.currentGateZone()
+        val today = clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
+        // One unreadable file leaves only its own gate out of a scan.
+        return try {
+            coverage(id).none { today in it } && axisOnlyCoverage(id).any { it.end >= today }
+        } catch (_: IOException) {
+            false
         }
+    }
+
+    /** How long until the next local midnight of any saved gate, when [legacyRefreshes] can next change on its own. */
+    suspend fun untilNextGateMidnight(): Duration = withContext(Dispatchers.IO) {
+        Duration.between(clock(), nextDay(storedGates().mapNotNull { stationFor(it) }))
+    }
+
+    private fun nextDay(stations: List<StationIdentity>): Instant {
+        val now = clock()
+        return stations.minOfOrNull { station ->
+            val local = now.atZone(station.currentGateZone())
+            local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant()
+        } ?: now.plus(Duration.ofDays(1))
+    }
+
+    /**
+     * The candidates wanted only to refresh samples saved before vectors were kept. Each one's daily wake checks again
+     * that it still needs that refresh before downloading, so a gate that stopped qualifying at midnight doesn't
+     * download before the candidate scan catches up.
+     */
+    private val legacyOnly = MutableStateFlow<Set<StationId>>(emptySet())
+
+    internal fun markLegacyOnly(ids: Set<StationId>) {
+        legacyOnly.value = ids
     }
 
     suspend fun prefetch(ids: Collection<StationId>): Duration = withContext(Dispatchers.IO) {
         val stations = ids.mapNotNull { stationFor(it) }
         val now = clock()
-        val nextDay = stations.minOfOrNull { station ->
-            val local = now.atZone(station.currentGateZone())
-            local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant()
-        } ?: now.plus(Duration.ofDays(1))
+        val nextDay = nextDay(stations)
         coroutineScope {
             for (station in stations) launch {
                 val day = now.atZone(station.currentGateZone()).toLocalDate()
@@ -221,9 +252,14 @@ internal class OnlineGateDownloads(
             for (removed in jobs.keys.toSet() - ids) jobs.remove(removed)?.cancel()
             for (id in ids - jobs.keys) {
                 jobs[id] = launch {
+                    var first = true
                     while (isActive) {
                         val limited = restricted.value
-                        val untilTomorrow = prefetch(listOf(id)).toMillis().coerceAtLeast(1)
+                        val skip = !first && id in legacyOnly.value && !needsLegacyRefresh(id)
+                        first = false
+                        val untilTomorrow = (if (skip) withContext(Dispatchers.IO) {
+                            Duration.between(clock(), nextDay(listOfNotNull(stationFor(id))))
+                        } else prefetch(listOf(id))).toMillis().coerceAtLeast(1)
                         withTimeoutOrNull(untilTomorrow) { restricted.first { it != limited } }
                     }
                 }

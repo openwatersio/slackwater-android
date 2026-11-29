@@ -139,6 +139,10 @@ internal fun ChartDownloads(manager: ChartPackManager, close: () -> Unit) {
                                 Text(stringResource(if (state == OnlineDownloadState.FAILED) R.string.gate_retry else R.string.gate_retry_now))
                             }
                     }
+                    // Cancelling keeps the gate out of automatic downloads, its refresh included, until it is requested again.
+                    if (state != OnlineDownloadState.OFFLINE) TextButton(onClick = {
+                        model.launchEdit { store.cancelSelection(id, general = true, tide = false) }
+                    }) { Text(stringResource(R.string.alert_cancel)) }
                 }
                 Text(stringResource(R.string.chart_offline))
                 Text(stringResource(R.string.chart_coverage))

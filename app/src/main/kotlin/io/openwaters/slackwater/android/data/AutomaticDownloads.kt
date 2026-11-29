@@ -8,6 +8,7 @@ import io.openwaters.slackwater.android.core.station.fixCoordinate
 import io.openwaters.slackwater.android.stations.StationListModel
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 
 /** The last fix any candidate list saw in this process, for a radius measured off screen. */
@@ -60,10 +61,17 @@ internal fun heldOrigin(slot: LocationSlot, held: Coordinate?): Coordinate? = wh
 internal fun automaticOnlineCandidates(context: Context, fitCandidates: Flow<List<StationId>>): Flow<Set<StationId>> {
     val store = StationListModel.get(context).places.downloads
     val downloads = OnlineGateDownloads.get(context)
-    // Each scan decodes every saved window off the main thread and runs to the end; writes during it are folded into one
-    // more scan. The first set waits for it, since a background run decides from that set whether there is anything to
-    // download. A listing that fails leaves those gates out until the next write, without stopping automatic downloads.
-    val legacy = ModelStore.get(context).revision.map {
+    // The set changes on a write and at a saved gate's local midnight, when its today moves. Each scan decodes every
+    // saved window off the main thread and runs to the end; changes during it are folded into one more scan. The first
+    // set waits for it, since a background run decides from that set whether there is anything to download. A listing
+    // that fails leaves those gates out until the next change, without stopping automatic downloads.
+    val midnights = flow {
+        while (true) {
+            delay(downloads.untilNextGateMidnight().toMillis().coerceAtLeast(1))
+            emit(Unit)
+        }
+    }
+    val legacy = merge(ModelStore.get(context).revision.map { }, midnights).conflate().map {
         try {
             downloads.legacyRefreshes()
         } catch (_: IOException) {
@@ -73,6 +81,9 @@ internal fun automaticOnlineCandidates(context: Context, fitCandidates: Flow<Lis
     return combine(fitCandidates, store.state, downloads.online, legacy) { ids, intent, online, stale ->
         // An unreadable intent can't say which gates were cancelled, so none is refreshed for this reason until it reads.
         val saved = intent.getOrNull()
-        if (!online) emptySet() else (ids + saved?.requested.orEmpty() + (if (saved == null) emptySet() else stale - saved.cancelled)).toSet()
+        val wanted = (ids + saved?.requested.orEmpty()).toSet()
+        val refreshes = if (saved == null) emptySet() else stale - saved.cancelled
+        downloads.markLegacyOnly(refreshes - wanted)
+        if (!online) emptySet() else wanted + refreshes
     }
 }

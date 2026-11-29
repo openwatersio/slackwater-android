@@ -112,6 +112,46 @@ class OnlineGateDownloadsTest {
         assertEquals(emptySet<StationId>(), downloads.legacyRefreshes())
     }
 
+    /** A refresh waiting for another gate's transfer checks Data Saver again before it downloads. */
+    @Test fun aRefreshAdmittedBeforeDataSaverTurnsOnStillWaits() = runBlocking {
+        val other = StationIdentity(StationId("chs-other"), "Other", "", 0.0, 0.0, StationKind.CanadianCurrent, timezone = "UTC")
+        val fetched = mutableListOf<StationId>()
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val downloads = OnlineGateDownloads({ id -> listOf(gate, other).firstOrNull { it.id == id } }, { emptyList() }, { station, _, _ ->
+            fetched += station.id
+            if (station.id == other.id) { entered.complete(Unit); release.await() }
+        }, network, saver, { now }, retryDelayMillis = 1,
+            axisOnlyCoverage = { if (it == gate.id) listOf(TimeSpan(now.minusSeconds(86400L), now.plusSeconds(86400L))) else emptyList() })
+        val opened = launch { downloads.fetch(other.id, day) }
+        entered.await()
+        val refresh = launch { downloads.prefetch(listOf(gate.id)) }
+        delay(100)
+        saver.value = true
+        release.complete(Unit)
+        refresh.join()
+        opened.join()
+        assertEquals(listOf(other.id), fetched)
+    }
+
+    /** A gate wanted only for an older download's refresh doesn't download at midnight once it no longer needs one. */
+    @Test fun aLegacyOnlyGateThatStopsQualifyingAtMidnightDoesNotDownload() = runBlocking {
+        var clock = now.plusSeconds(86400L - 1).plusMillis(950)
+        var attempts = 0
+        saver.value = true
+        val legacy = listOf(TimeSpan(now.minusSeconds(86400L), now.plusSeconds(86400L - 60)))
+        val downloads = OnlineGateDownloads({ gate }, { emptyList() }, { _, _, _ -> attempts++ }, network, saver, { clock },
+            retryDelayMillis = 1, axisOnlyCoverage = { legacy }, storedGates = { setOf(gate.id) })
+        downloads.markLegacyOnly(setOf(gate.id))
+        val watch = launch { downloads.prefetchWhileStarted(MutableStateFlow(setOf(gate.id))) }
+        delay(20)
+        assertEquals(0, attempts) // Deferred on Data Saver while the old samples reach today.
+        clock = now.plusSeconds(86400L + 1)
+        delay(300)
+        watch.cancel()
+        assertEquals(0, attempts)
+    }
+
     /** A file that can't be read leaves only its own gate out of the refresh scan. */
     @Test fun anUnreadableWindowLeavesOnlyItsGateOutOfTheRefreshScan() = runBlocking {
         val broken = StationIdentity(StationId("chs-broken"), "Broken", "", 0.0, 0.0, StationKind.CanadianCurrent, timezone = "UTC")

@@ -39,6 +39,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -406,9 +407,15 @@ private fun OnlineAlternative(station: StationIdentity, model: StationListModel,
  */
 @Composable
 private fun LegacyAxisNow(repository: PredictionRepository, id: StationId, revision: Long, now: Instant, unit: SpeedUnit) {
-    // The page's clock ticks while it is open, so "Now" follows it and clears once no axis-only sample covers it.
+    // "Now" advances a minute at a time from the page's time, which a page opened from a link keeps fixed, and clears
+    // once no axis-only sample covers it.
     val speed by produceState<Double?>(null, repository, id, revision, now) {
-        value = repository.approximateAxisSpeed(id, now)
+        var at = now
+        while (true) {
+            value = repository.approximateAxisSpeed(id, at)
+            delay(60_000)
+            at = at.plusSeconds(60)
+        }
     }
     val knots = speed ?: return
     val locale = LocalConfiguration.current.locales[0]
