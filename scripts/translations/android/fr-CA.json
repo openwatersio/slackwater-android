@@ -301,8 +301,6 @@
   "tide_download_saved": "Aperçu des marées enregistré pour utilisation hors ligne",
   "tide_download_edit_failed": "Impossible d’enregistrer cette modification des téléchargements. Réessayez.",
   "widget_snapshot_time": "Mis à jour à %1$s",
-  "settings_station_comfort": "Seuil de courant à cette station",
-  "settings_use_global": "Utiliser le seuil de courant général",
   "settings_decrease": "Diminuer le seuil de courant",
   "settings_increase": "Augmenter le seuil de courant",
   "about_chs_predictions": "Certains aperçus des marées et certaines stations de courant au Canada affichent des prévisions officielles téléchargées du Service hydrographique du Canada.",

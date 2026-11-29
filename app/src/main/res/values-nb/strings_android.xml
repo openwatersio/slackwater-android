@@ -301,8 +301,6 @@
     <string name="tide_download_saved">"Tidevannsoversikten er lagret for bruk uten nett"</string>
     <string name="tide_download_edit_failed">"Kunne ikke lagre endringen i nedlastingene. Prøv igjen."</string>
     <string name="widget_snapshot_time">"Oppdatert %1$s"</string>
-    <string name="settings_station_comfort">"Strømgrense ved denne stasjonen"</string>
-    <string name="settings_use_global">"Bruk felles strømgrense"</string>
     <string name="settings_decrease">"Senk strømgrensen"</string>
     <string name="settings_increase">"Øk strømgrensen"</string>
     <string name="about_chs_predictions">"Noen kanadiske tidevannsvisninger og strømstasjoner viser offisielle prognoser lastet ned fra Canadian Hydrographic Service."</string>

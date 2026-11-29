@@ -299,8 +299,6 @@
   "tide_download_saved": "Vuorovesiennusteen esikatselu tallennettu offline-käyttöön",
   "tide_download_edit_failed": "Latausten muutosta ei voitu tallentaa. Yritä uudelleen.",
   "widget_snapshot_time": "Päivitetty %1$s",
-  "settings_station_comfort": "Tämän aseman virtaraja",
-  "settings_use_global": "Käytä yleistä virtarajaa",
   "settings_decrease": "Pienennä virtarajaa",
   "settings_increase": "Suurenna virtarajaa",
   "about_chs_predictions": "Joissakin Kanadan vuorovesien esikatseluissa ja virta-asemilla näytetään Kanadan hydrografiselta laitokselta ladattuja virallisia ennusteita.",

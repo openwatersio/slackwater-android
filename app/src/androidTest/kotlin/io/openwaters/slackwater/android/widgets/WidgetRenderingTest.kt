@@ -136,14 +136,13 @@ class WidgetRenderingTest {
             val prediction = repo.load(id, widgetSpan(now, true), PredictionPurpose.WIDGET) as PredictionResult.Ready
             val slack = (prediction.series as PredictionSeries.Current).events.first { it.kind == CurrentEventKind.SLACK }.time
             val nearSlack = slack.plusSeconds(60)
-            val prefs = ReadingPreferences(speedUnit = SpeedUnit.METRES_PER_SECOND, slackWindowKnots = 0.3,
-                stationDeltasKn = mapOf(id to 0.2))
+            val prefs = ReadingPreferences(speedUnit = SpeedUnit.METRES_PER_SECOND, slackWindowKnots = 0.5)
             val card = rendered(repo, id, nearSlack, prefs)
             val reading = card.findViewById<TextView>(R.id.widget_reading).text.toString()
             assertTrue(reading, reading.contains("~") && reading.contains(context.getString(R.string.unit_metres_per_second)))
             val close = context.getString(R.string.chart_closes)
             assertTrue(card.findViewById<TextView>(R.id.widget_event).text.toString().contains(close))
-            val off = rendered(repo, id, nearSlack, prefs.copy(stationDeltasKn = mapOf(id to -0.3)))
+            val off = rendered(repo, id, nearSlack, prefs.copy(slackWindowKnots = 0.0))
             assertFalse(off.findViewById<TextView>(R.id.widget_event).text.toString().contains(close))
             store.write(id, ModelKind.CURRENT, fit.put("recipe", "obsolete"))
             val invalid = rendered(repo, id)

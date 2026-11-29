@@ -301,8 +301,6 @@
     <string name="tide_download_saved">"Tide preview saved for offline use"</string>
     <string name="tide_download_edit_failed">"Couldn’t save this change to your downloads. Try again."</string>
     <string name="widget_snapshot_time">"As of %1$s"</string>
-    <string name="settings_station_comfort">"Comfort current at this station"</string>
-    <string name="settings_use_global">"Use global comfort current"</string>
     <string name="settings_decrease">"Decrease comfort current"</string>
     <string name="settings_increase">"Increase comfort current"</string>
     <string name="about_chs_predictions">"Some Canadian tide previews and current stations show official predictions downloaded from the Canadian Hydrographic Service."</string>

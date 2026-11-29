@@ -301,8 +301,6 @@
     <string name="tide_download_saved">"Gezeitenvorschau für die Offline-Nutzung gespeichert"</string>
     <string name="tide_download_edit_failed">"Die Änderung an deinen Downloads konnte nicht gespeichert werden. Versuche es erneut."</string>
     <string name="widget_snapshot_time">"Stand: %1$s"</string>
-    <string name="settings_station_comfort">"Strömungsgrenze an dieser Station"</string>
-    <string name="settings_use_global">"Globale Strömungsgrenze verwenden"</string>
     <string name="settings_decrease">"Strömungsgrenze senken"</string>
     <string name="settings_increase">"Strömungsgrenze erhöhen"</string>
     <string name="about_chs_predictions">"Einige kanadische Gezeitenvorschauen und Strömungsstationen zeigen offizielle Vorhersagen des Canadian Hydrographic Service, die auf das Gerät geladen wurden."</string>
