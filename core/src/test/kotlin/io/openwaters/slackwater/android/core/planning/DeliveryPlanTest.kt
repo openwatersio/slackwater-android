@@ -49,8 +49,6 @@ class DeliveryPlanTest {
         val last = now.plusSeconds(60).minusNanos(1)
         fun rebuild(at: Instant, access: ReminderEntitlement = purchased) =
             deliveryPlan(listOf(once), listOf(event), emptyList(), at, access, previous = plan).notifications
-        assertFalse(once.isExpired(last))
-        assertTrue(once.isExpired(now.plusSeconds(60)))
         assertEquals(listOf(event), rebuild(last))
         assertTrue(rebuild(now.plusSeconds(60)).isEmpty())
         assertTrue(rebuild(last, ReminderEntitlement.FreeDay(last)).isEmpty())
@@ -58,6 +56,15 @@ class DeliveryPlanTest {
         assertTrue(plan.refill(emptySet(), now.plusSeconds(60), purchased, keepDueBroadcasts = true).notifications.isEmpty())
         assertFalse(event.copy(fire = now.minusSeconds(60)).isDeliverableAt(now.plusNanos(1)))
         assertFalse(event.copy(originalFire = now.minusSeconds(60)).isDeliverableAt(now.plusNanos(1)))
+    }
+
+    @Test fun aOnceRuleDeliversTheEventItResolvedToAfterItsMoment() {
+        // Pressed three minutes before the rounded height is crossed (alerts §3).
+        val once = rule.copy(once = now.minusSeconds(180))
+        val event = occurrence(0, once)
+        assertEquals(listOf(event), deliveryPlan(listOf(once), listOf(event), emptyList(), now, purchased).notifications)
+        val review = once.copy(slackNeedsReview = true)
+        assertTrue(deliveryPlan(listOf(review), listOf(event), emptyList(), now, purchased).notifications.isEmpty())
     }
 
     @Test fun staleOverflowCannotFireAfterTheHorizonAndForegroundCanExtendIt() {

@@ -30,6 +30,25 @@ data class AlertOccurrence(
     val key: String get() = "${ruleId}.${event.epochSecond}"
 }
 
+sealed interface OpeningAvailability {
+    data object NotAWindow : OpeningAvailability
+    /** The selected opening, which may already have passed. */
+    data class Available(val opening: Instant) : OpeningAvailability
+    data object Unavailable : OpeningAvailability
+    data object WaitingForStation : OpeningAvailability
+    data object Held : OpeningAvailability
+
+    /**
+     * Alerts §7.2: Save needs an opening ahead, or a rule the scheduler keeps while it waits. Ahead is what delivery
+     * accepts: an advance reminder until the opening's instant, one at the opening through its minute.
+     */
+    fun allowsSave(now: Instant, leadSeconds: Long): Boolean = when (this) {
+        NotAWindow, WaitingForStation, Held -> true
+        is Available -> AlertOccurrence(UUID(0, 0), opening, opening.minusSeconds(leadSeconds)).isDeliverableAt(now)
+        Unavailable -> false
+    }
+}
+
 object OccurrenceResolver {
     private val padding = Duration.ofHours(6)
 
@@ -47,32 +66,82 @@ object OccurrenceResolver {
 
     suspend fun resolve(
         rule: AlertRule, repository: PredictionRepository, span: TimeSpan, zone: ZoneId,
-        latitude: Double, longitude: Double, thresholdKnots: Double,
-    ): List<AlertOccurrence> {
-        if (!rule.enabled || rule.heightNeedsReview) return emptyList()
+        latitude: Double, longitude: Double, thresholdKnots: Double, now: Instant = span.start,
+    ): List<AlertOccurrence> = resolveRule(rule, repository, span, zone, latitude, longitude, thresholdKnots, now).occurrences
+
+    /** [now] decides whether a held window alert's moment has come; [span] only bounds what is returned. */
+    suspend fun resolveRule(
+        rule: AlertRule, repository: PredictionRepository, span: TimeSpan, zone: ZoneId,
+        latitude: Double, longitude: Double, thresholdKnots: Double, now: Instant = span.start,
+    ): RuleResolution {
+        if (!rule.enabled || rule.heightNeedsReview || rule.slackNeedsReview) return RuleResolution(emptyList())
         require(thresholdKnots.isFinite() && thresholdKnots >= 0)
+        rule.heldState(thresholdKnots, now)?.let { return RuleResolution(emptyList(), it) }
         val pressed = rule.once?.truncatedTo(ChronoUnit.MINUTES)
-        // A one-off belongs to its nearest event even when reconciliation starts after that event.
+        val windowsOff = rule.trigger == AlertTrigger.SlackWindowOpens && slackWindowIsOff(thresholdKnots)
+        val watchesWindow = rule.windowRule && !windowsOff
+        // A one-off belongs to its own event even when reconciliation starts after that event.
         val candidates = pressed?.let { TimeSpan(it.minus(padding), it.plus(padding)) } ?: span
-        if (candidates.end < span.start || candidates.start > span.end) return emptyList()
-        val search = if (pressed == null) candidates else TimeSpan(candidates.start, candidates.end.plusSeconds(60))
+        // A window containing the moment can stay open past the six hours, and keeps its rule until it closes (alerts §6).
+        if ((candidates.end < span.start && !watchesWindow) || candidates.start > span.end) return RuleResolution(emptyList())
+        // A selected window is followed up to now, so its close can be found however long it stays open.
+        val search = if (pressed == null) candidates else
+            TimeSpan(candidates.start, maxOf(candidates.end.plusSeconds(60), if (watchesWindow) now else candidates.start))
         val query = querySpan(rule.trigger, search, zone)
         val result = repository.load(rule.stationId, query, PredictionPurpose.ALERT)
         val blocks = when (result) {
             is PredictionResult.Ready -> listOf(result)
             is PredictionResult.Disjoint -> result.blocks
-            is PredictionResult.Unavailable -> return emptyList()
+            is PredictionResult.Unavailable -> return RuleResolution(emptyList(), RuleState.UNAVAILABLE)
         }.filter { it.capabilities.supports(PredictionPurpose.ALERT) }
 
-        val found = occurrences(rule, blocks, zone, latitude, longitude, thresholdKnots)
-        val events = found.filter { it.event in candidates }.distinctBy { it.key }.sortedBy { it.event }
-        val selected = if (pressed == null) events else {
-            val nearest = events.minByOrNull { Duration.between(pressed, it.event).abs() }
-            listOfNotNull(nearest?.takeIf { it.event in span })
+        val found = occurrences(rule, blocks, zone, latitude, longitude, thresholdKnots).distinctBy { it.key }.sortedBy { it.event }
+        val events = found.filter { it.event in candidates }
+        // Alerts §6: with the comfort current Off, a current alert with no true slack in the predictions says so.
+        if (windowsOff && blocks.isNotEmpty() && events.isEmpty()) return RuleResolution(emptyList(), RuleState.NO_SLACK)
+        // A window whose close is not in the predictions is known to be open only through their last sample.
+        fun closesBy(occurrence: AlertOccurrence): Instant? = occurrence.end ?: if (occurrence.noWindow) null else
+            blocks.firstOrNull { occurrence.event in it.coverage }?.let { block ->
+                (block.series as? PredictionSeries.Current)?.points?.lastOrNull()?.time?.let { minOf(it, block.coverage.end) }
+            }
+        val selected = when {
+            pressed == null -> null
+            // Alerts §3: the window containing the moment, or the next opening within six hours. A long window's
+            // opening can be further from the moment than another window's.
+            watchesWindow -> found.lastOrNull { !it.noWindow && it.event <= pressed && closesBy(it)?.let { close -> close >= pressed } == true }
+                ?: events.firstOrNull { it.event >= pressed }
+            else -> events.minByOrNull { Duration.between(pressed, it.event).abs() }
         }
-        val sun = rule.sun ?: return selected
-        val windows = SunWindows.spans(sun, span, latitude, longitude)
-        return selected.filter { occurrence -> windows.any { occurrence.event in it } }
+        val chosen = if (pressed == null) events.filter { it.event in span } else listOfNotNull(selected?.takeIf { it.event in span })
+        val sun = rule.sun
+        val kept = if (sun == null) chosen else {
+            val windows = SunWindows.spans(sun, span, latitude, longitude)
+            chosen.filter { occurrence -> windows.any { occurrence.event in it } }
+        }
+        val ahead = selected != null && (kept.any { it.isDeliverableAt(now) } || closesBy(selected)?.let { it >= now } == true)
+        return RuleResolution(kept, selectionAhead = ahead)
+    }
+
+    /**
+     * Alerts §7.2: what the editor can say about a one-time window alert's selected opening. [rule] is the rule as it
+     * would be saved, so its comfort-current record is the one saving gives it.
+     */
+    suspend fun openingAvailability(
+        rule: AlertRule, repository: PredictionRepository, zone: ZoneId,
+        latitude: Double, longitude: Double, thresholdKnots: Double, now: Instant,
+    ): OpeningAvailability {
+        val once = rule.once
+        if (!rule.windowRule || once == null) return OpeningAvailability.NotAWindow
+        val around = maxOf(now, once)
+        val span = TimeSpan(around.minus(Duration.ofHours(26)), around.plus(padding))
+        val resolution = resolveRule(rule.copy(enabled = true), repository, span, zone, latitude, longitude, thresholdKnots, now)
+        val opening = resolution.occurrences.firstOrNull()
+        return when {
+            resolution.state == RuleState.HELD -> OpeningAvailability.Held
+            resolution.state == RuleState.UNAVAILABLE -> OpeningAvailability.WaitingForStation
+            opening == null -> OpeningAvailability.Unavailable
+            else -> OpeningAvailability.Available(opening.event)
+        }
     }
 
     internal fun occurrences(

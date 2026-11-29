@@ -49,23 +49,29 @@ class AlertRuleStore private constructor(private val data: DataStore<Preferences
         prefs.records().mapNotNull(::decodeAlertRule)
     }.distinctUntilChanged()
 
-    /** Whether the stored rules changed: saving a rule exactly as stored writes nothing and returns false. */
-    suspend fun upsert(rule: AlertRule): Boolean = save(rule, heightConfirmed = false)
+    /**
+     * Whether the stored rules changed: saving a rule exactly as stored writes nothing and returns false. A save
+     * [byUser] settles a slack review and records the comfort current setting, [thresholdKnots], that a window alert
+     * was chosen under (alerts §6).
+     */
+    suspend fun upsert(rule: AlertRule, byUser: Boolean = false, thresholdKnots: Double? = null): Boolean =
+        save(rule, heightConfirmed = false, byUser, thresholdKnots)
 
     /** A user-entered height is measured against the selected station's current datum. */
-    suspend fun confirmHeight(rule: AlertRule, heightM: Double): Boolean {
+    suspend fun confirmHeight(rule: AlertRule, heightM: Double, byUser: Boolean = false): Boolean {
         val crossing = requireNotNull(rule.trigger as? AlertTrigger.TideCrossing)
-        return save(rule.copy(trigger = crossing.copy(heightM = heightM)), heightConfirmed = true)
+        return save(rule.copy(trigger = crossing.copy(heightM = heightM)), heightConfirmed = true, byUser, null)
     }
 
-    private suspend fun save(rule: AlertRule, heightConfirmed: Boolean): Boolean {
+    private suspend fun save(rule: AlertRule, heightConfirmed: Boolean, byUser: Boolean, thresholdKnots: Double?): Boolean {
         val resolution = catalog.resolve(rule.stationId)
         return edit { rows ->
             val index = rows.indexOfFirst { decodeAlertRule(it)?.id == rule.id }
             val previous = rows.getOrNull(index)?.let(::decodeAlertRule)
-            val review = rule.trigger is AlertTrigger.TideCrossing && !heightConfirmed &&
-                (rule.heightNeedsReview || previous?.heightNeedsReview == true)
-            val updated = rule.copy(enabled = rule.enabled && !review, heightNeedsReview = review)
+            val chosen = if (byUser) rule.saved(thresholdKnots, previous) else rule
+            val review = chosen.trigger is AlertTrigger.TideCrossing && !heightConfirmed &&
+                (chosen.heightNeedsReview || previous?.heightNeedsReview == true)
+            val updated = chosen.copy(enabled = chosen.enabled && !review, heightNeedsReview = review)
             val saved = if (resolution is StationResolution.Successor) updated.onSuccessor(resolution) else updated
             if (index < 0) rows.add(saved.encode()) else rows[index] = saved.encode()
         }
@@ -73,14 +79,37 @@ class AlertRuleStore private constructor(private val data: DataStore<Preferences
 
     suspend fun remove(id: UUID) = edit { rows -> rows.removeAll { decodeAlertRule(it)?.id == id } }
 
-    suspend fun expire(now: Instant) = edit { rows -> rows.removeAll { decodeAlertRule(it)?.isExpired(now) == true } }
+    /**
+     * Applies one reconciliation pass to the rules it read: [review] marks a window alert for review and switches it
+     * off, [expired] removes a rule. A rule edited since [snapshot] was read is left for the next pass, and
+     * [stillDue] confirms a review against the settings as they stand under the same lock that guards their writes.
+     */
+    suspend fun applyPass(
+        snapshot: List<AlertRule>, review: Set<UUID>, expired: Set<UUID>, stillDue: suspend (AlertRule) -> Boolean = { true },
+    ) = edit { rows ->
+        val read = snapshot.associateBy { it.id }
+        val iterator = rows.listIterator()
+        while (iterator.hasNext()) {
+            val rule = decodeAlertRule(iterator.next()) ?: continue
+            if (read[rule.id] != rule) continue
+            if (rule.id in expired) iterator.remove()
+            else if (rule.id in review && stillDue(rule)) iterator.set(rule.copy(slackNeedsReview = true, enabled = false).encode())
+        }
+    }
+
+    /** Records that a review notice was posted, unless the rule has been saved since. */
+    suspend fun markReviewNotified(id: UUID) = edit { rows ->
+        val index = rows.indexOfFirst { decodeAlertRule(it)?.id == id }
+        val rule = rows.getOrNull(index)?.let(::decodeAlertRule) ?: return@edit
+        if (rule.slackNeedsReview) rows[index] = rule.copy(reviewNotified = true).encode()
+    }
 
     /** Whether [change] altered the stored rules. */
-    private suspend fun edit(change: (MutableList<String>) -> Unit): Boolean = alertInputLock.withLock {
+    private suspend fun edit(change: suspend (MutableList<String>) -> Unit): Boolean = alertInputLock.withLock {
         var changed = false
         data.edit { prefs ->
             val previous = prefs.records()
-            val next = previous.toMutableList().apply(change)
+            val next = previous.toMutableList().also { change(it) }
             changed = next != previous
             if (changed) prefs[rulesKey] = JSONArray(next).toString()
         }
@@ -131,6 +160,9 @@ private fun AlertRule.encode(): String = JSONObject().apply {
     put("sun", sun?.name)
     put("enabled", enabled)
     put("heightNeedsReview", heightNeedsReview)
+    if (slackNeedsReview) put("slackNeedsReview", true)
+    if (windowWasOff) put("windowWasOff", true)
+    if (reviewNotified) put("reviewNotified", true)
     val type = when (val t = trigger) {
         AlertTrigger.SlackWindowOpens -> "slackWindowOpens"
         AlertTrigger.Slack -> "slack"
@@ -153,7 +185,8 @@ private fun AlertRule.encode(): String = JSONObject().apply {
     put("trigger", type)
 }.toString()
 
-private val commonFields = setOf("version", "id", "stationID", "trigger", "once", "lead", "sun", "daylightOnly", "enabled", "heightNeedsReview")
+private val commonFields = setOf("version", "id", "stationID", "trigger", "once", "lead", "sun", "daylightOnly", "enabled", "heightNeedsReview",
+    "slackNeedsReview", "windowWasOff", "reviewNotified")
 
 private fun decodeAlertRule(raw: String): AlertRule? {
     try {
@@ -190,6 +223,8 @@ private fun decodeAlertRule(raw: String): AlertRule? {
             trigger = trigger, once = (row.opt("once") as String?)?.let(Instant::parse),
             leadSeconds = lead, sun = sun, enabled = boolean("enabled"),
             heightNeedsReview = optionalBoolean("heightNeedsReview"),
+            slackNeedsReview = optionalBoolean("slackNeedsReview"), windowWasOff = optionalBoolean("windowWasOff"),
+            reviewNotified = optionalBoolean("reviewNotified"),
         )
     } catch (_: JSONException) {
         return null

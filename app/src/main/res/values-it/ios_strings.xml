@@ -208,6 +208,12 @@
     <string name="query_date">"Data"</string>
     <string name="query_unavailable">"Previsioni non disponibili"</string>
     <string name="reminder_status_off">"Disattivato"</string>
+    <string name="reminder_review">"Controlla o elimina questo avviso."</string>
+    <string name="reminder_window_off">"La finestra di stanca è disattivata. Imposta una corrente tollerata nelle impostazioni di Slackwater per attivarla."</string>
+    <string name="reminder_no_slack">"Nessuna stanca nelle previsioni disponibili"</string>
+    <string name="alert_waiting_station">"In attesa dei dati della stazione"</string>
+    <string name="alert_not_offered">"Slackwater non può ancora avvisare su questo qui"</string>
+    <string name="alert_reminder_passed">"L\'ora del promemoria è passata"</string>
     <string name="schedule_table_action">"Tabelle da stampare"</string>
     <string name="schedule_unavailable">"Nessuna previsione disponibile per questi giorni."</string>
     <string name="schedule_support_title">"Sostieni Slackwater"</string>
