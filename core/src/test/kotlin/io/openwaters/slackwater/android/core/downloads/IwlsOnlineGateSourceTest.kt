@@ -33,8 +33,8 @@ class IwlsOnlineGateSourceTest {
     @Test fun keepsFullVectorsAndBearinglessSpeeds() = runBlocking {
         // Sechelt's recorded IWLS flood-to-ebb transition, with one direction removed, one set 15° off the axis and
         // two a degree off its bearings.
-        val speeds = listOf(3.895, 2.922, 1.971, 1.083, 0.29, 0.379)
-        val directions = listOf(135, 135, null, 150, 134, 314)
+        val speeds = listOf(3.895, 2.922, 1.971, 1.083, 0.29, 0.379, 0.0)
+        val directions = listOf(135, 135, null, 150, 134, 314, null)
         val end = Instant.parse("2026-09-21T07:00:00Z")
         val plan = IwlsFetch.chunkPlan(32.0, end)
         val calls = mutableListOf<URL>()
@@ -61,13 +61,16 @@ class IwlsOnlineGateSourceTest {
         assertEquals(135.0, fetched.floodDirection, 0.0)
         assertEquals(315.0, fetched.ebbDirection, 0.0)
         // CHS data model §4: every measured instant is kept, with its full speed and direction beside the axis value.
-        assertEquals((0..5).map { first.plus(Duration.ofMinutes(15L * it)) }, fetched.points.map { it.time })
+        assertEquals((0..6).map { first.plus(Duration.ofMinutes(15L * it)) }, fetched.points.map { it.time })
         assertEquals(3.895, fetched.points.first().speedKnots, 1e-10)
         assertEquals(3.895, fetched.points.first().magnitudeKnots, 1e-10)
         assertEquals(135.0, fetched.points.first().directionDegrees!!, 0.0)
-        assertEquals(-0.379, fetched.points.last().speedKnots, 1e-10)
-        assertEquals(0.379, fetched.points.last().magnitudeKnots, 1e-10)
-        assertEquals(315.0, fetched.points.last().directionDegrees!!, 0.0)
+        assertEquals(-0.379, fetched.points[5].speedKnots, 1e-10)
+        assertEquals(0.379, fetched.points[5].magnitudeKnots, 1e-10)
+        assertEquals(315.0, fetched.points[5].directionDegrees!!, 0.0)
+        // A measured calm without a direction is still a measured sample, never one saved before vectors were kept.
+        assertEquals(io.openwaters.slackwater.CurrentPoint(first.plus(Duration.ofMinutes(90)), 0.0, 0.0, null, magnitudeIsKnown = true),
+            fetched.points[6])
         // A set a degree off a bearing reads along it; one further off keeps its set and projects onto the axis.
         assertEquals(0.29, fetched.points[4].speedKnots, 1e-10)
         assertEquals(135.0, fetched.points[4].directionDegrees!!, 0.0)

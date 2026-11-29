@@ -207,7 +207,7 @@ class WidgetRenderingTest {
             store.write(id, ModelKind.ONLINE_WINDOW, JSONObject()
                 .put("times", JSONArray(samples))
                 .put("speeds", JSONArray(samples.map { kotlin.math.sin((it - now.epochSecond) / 7200.0) }))
-                .put("floodDirection", 20).put("ebbDirection", 215))
+                .put("floodDirection", 20).put("ebbDirection", 215).asDownloaded())
             val covered = rendered(repo, id, wide = false)
             assertEquals(View.VISIBLE, covered.findViewById<View>(R.id.widget_curve).visibility)
             val partial = rendered(repo, id, wide = true)
@@ -225,7 +225,7 @@ class WidgetRenderingTest {
             val yesterday = now.minusSeconds(86400).epochSecond
             store.write(id, ModelKind.ONLINE_WINDOW, JSONObject()
                 .put("times", JSONArray(listOf(yesterday, yesterday + 900)))
-                .put("speeds", JSONArray(listOf(-1.0, 1.0))).put("floodDirection", 20).put("ebbDirection", 215))
+                .put("speeds", JSONArray(listOf(-1.0, 1.0))).put("floodDirection", 20).put("ebbDirection", 215).asDownloaded())
             val card = rendered(AndroidPredictionRepository(context, store), id)
             assertEquals(context.getString(R.string.card_unavailable), card.findViewById<TextView>(R.id.widget_reading).text)
             assertEquals(View.GONE, card.findViewById<View>(R.id.widget_event).visibility)
