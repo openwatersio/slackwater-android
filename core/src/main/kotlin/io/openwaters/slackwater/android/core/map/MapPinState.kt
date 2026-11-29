@@ -96,8 +96,10 @@ class ReferenceCurrentEvents {
     }
 }
 
-// Engine 0.1's reduction is internal. Apply its offsets to the shared reference
-// events, then evaluate the half-cosine between the nearest reduced events.
+// Engine 0.1's reduction is internal (https://github.com/openwatersio/slackwater/issues/588). Apply its offsets to the shared reference
+// events, then evaluate the half-cosine between the nearest reduced events. The
+// events must be the reference's major-axis ones, as the engine reduces: a
+// reference's own events drop crossings where it still runs across its axis.
 fun subordinateCurrentSpeed(now: Instant, referenceEvents: List<CurrentEvent>, station: SubordinateCurrentStation): Double? {
     var nextPhase: CurrentEventKind? = null
     var before: Pair<Instant, Double>? = null
@@ -114,7 +116,7 @@ fun subordinateCurrentSpeed(now: Instant, referenceEvents: List<CurrentEvent>, s
         }
         // A slack's offset follows the next maximum; a lull keeps the phase without reversing it.
         if (event.kind == CurrentEventKind.MAX_FLOOD || event.kind == CurrentEventKind.MAX_EBB) nextPhase = event.kind
-        val time = event.time.plusNanos((offset * 1e9).roundToLong())
+        val time = shifted(event.time, offset)
         if (time == now) return speed
         if (time < now && (before == null || time > before.first)) before = time to speed
         if (time > now && (after == null || time < after.first)) after = time to speed
@@ -124,6 +126,14 @@ fun subordinateCurrentSpeed(now: Instant, referenceEvents: List<CurrentEvent>, s
     val fraction = Duration.between(left.first, now).toNanos().toDouble() /
         Duration.between(left.first, right.first).toNanos()
     return left.second + (right.second - left.second) * (1 - cos(PI * fraction)) / 2
+}
+
+// The engine adds offsets in floating epoch seconds, so a reduced slack lands on the
+// engine's own instant, where the pin then reads a true zero.
+private fun shifted(time: Instant, seconds: Double): Instant {
+    val value = time.epochSecond.toDouble() + time.nano / 1e9 + seconds
+    val whole = floor(value)
+    return Instant.ofEpochSecond(whole.toLong(), ((value - whole) * 1e9).roundToLong())
 }
 
 /**

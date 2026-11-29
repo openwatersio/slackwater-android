@@ -31,12 +31,13 @@ internal class BundledCurrentRecords(private val assets: AssetManager) {
 
     fun rank(id: String): Double? = index[id]?.rank
 
-    fun harmonic(id: String): CurrentStation? {
+    /** With [majorAxisOnly], the station without its minor axis, whose events keep every major-axis crossing. */
+    fun harmonic(id: String, majorAxisOnly: Boolean = false): CurrentStation? {
         val row = this[id] ?: return null
         // The paired TCDB supplies source metadata for the indexed JSON's current inputs.
         val record = requireNotNull(database.station(id))
         require(record.current?.let { it.offsets == null } == true)
-        return row.currentStation(record)
+        return row.currentStation(record, majorAxisOnly)
     }
 
     operator fun get(id: String): JSONObject? {
