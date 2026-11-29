@@ -4,6 +4,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.android.alerts.AlarmAccess
@@ -72,6 +74,81 @@ class AlertPassQueueTest {
             assertEquals(emptySet<UUID>(), withTimeout(5000) { started.receive() })
         } finally {
             scope.cancel()
+        }
+    }
+
+    @Test fun aDamagedSavedPlanLeavesLaterPassesRunning() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val planFile = File(app.cacheDir, "${UUID.randomUUID()}.preferences_pb")
+        val storeJob = SupervisorJob()
+        val queueScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val data = PreferenceDataStoreFactory.create(scope = CoroutineScope(storeJob + Dispatchers.IO)) { planFile }
+        val store = DeliveryPlanStore(data)
+        val start = Instant.now().plus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS)
+        val rule = AlertRule(stationId = StationId("test"), trigger = AlertTrigger.TideExtreme(high = false), leadSeconds = 1800)
+        val occurrence = AlertOccurrence(rule.id, start, start.minusSeconds(rule.leadSeconds))
+        val planned = Channel<Result<Set<UUID>>>(Channel.UNLIMITED)
+        val synced = Channel<Unit>(Channel.UNLIMITED)
+        val queue = AlertPassQueue(queueScope, sync = { synced.send(Unit) }) { ids ->
+            runCatching {
+                store.rebuild(listOf(rule), listOf(occurrence), emptyList(), start.minus(1, ChronoUnit.DAYS),
+                    ReminderEntitlement.Purchased, ids)
+                ids
+            }.also { planned.send(it) }.getOrThrow()
+        }
+        try {
+            data.edit { it[stringPreferencesKey("deliveryPlan.v1")] = "{\"horizon\":" }
+            queue.request(rule.id)
+            assertTrue(withTimeout(5000) { planned.receive() }.isFailure)
+
+            // The plan failed before it saved the edit, so the next pass still carries it.
+            data.edit { it.remove(stringPreferencesKey("deliveryPlan.v1")) }
+            queue.request()
+            assertEquals(setOf(rule.id), withTimeout(5000) { planned.receive() }.getOrThrow())
+            withTimeout(5000) { synced.receive() }
+            assertTrue("Only the repaired pass syncs alarms", synced.tryReceive().isFailure)
+            assertEquals(listOf(occurrence.key), store.plan.first()!!.notifications.map { it.key })
+        } finally {
+            queueScope.cancel()
+            storeJob.cancelAndJoin()
+            planFile.delete()
+        }
+    }
+
+    @Test fun anAlarmSyncRuntimeFailureLeavesLaterPassesRunning() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val planFile = File(app.cacheDir, "${UUID.randomUUID()}.preferences_pb")
+        val inventoryName = "alarm-test-${UUID.randomUUID()}"
+        val scheduler = AlarmScheduler(app, app.getSharedPreferences(inventoryName, Context.MODE_PRIVATE))
+        val alarmAccess = AlarmAccess(notificationsAllowed = true, exactAllowed = false)
+        val storeJob = SupervisorJob()
+        val queueScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val data = PreferenceDataStoreFactory.create(scope = CoroutineScope(storeJob + Dispatchers.IO)) { planFile }
+        val store = DeliveryPlanStore(data)
+        val now = Instant.now()
+        val synced = Channel<Result<Unit>>(Channel.UNLIMITED)
+        val queue = AlertPassQueue(
+            queueScope,
+            sync = {
+                runCatching { scheduler.applyPlan(store.plan.first(), now, alarmAccess) }
+                    .also { synced.send(it) }.getOrThrow()
+            },
+        ) { }
+        try {
+            // Reading the damaged plan throws from the sync, as a runtime failure in AlarmManager would.
+            data.edit { it[stringPreferencesKey("deliveryPlan.v1")] = "not a plan" }
+            queue.request()
+            assertTrue(withTimeout(5000) { synced.receive() }.isFailure)
+
+            data.edit { it.remove(stringPreferencesKey("deliveryPlan.v1")) }
+            queue.request()
+            assertTrue(withTimeout(5000) { synced.receive() }.isSuccess)
+        } finally {
+            queueScope.cancel()
+            scheduler.applyPlan(null, now, alarmAccess)
+            storeJob.cancelAndJoin()
+            planFile.delete()
+            app.deleteSharedPreferences(inventoryName)
         }
     }
 

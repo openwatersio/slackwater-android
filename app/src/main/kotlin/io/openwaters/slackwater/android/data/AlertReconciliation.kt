@@ -43,19 +43,23 @@ internal class AlertPassQueue(
         scope.launch {
             for (signal in wake) {
                 val ids = synchronized(saved) { saved.toSet().also { saved.clear() } }
+                // Any failure is caught, not only storage errors: damaged stored data would otherwise end this
+                // worker and crash the process on every start.
                 try {
                     plan(ids)
-                } catch (e: IOException) {
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     synchronized(saved) { saved.addAll(ids) }
-                    Log.w("Slackwater", "Alert storage unavailable; retrying on the next change", e)
+                    Log.w("Slackwater", "Could not plan reminders; retrying on the next change", e)
                     continue
                 }
                 // The saved plan holds the edits and their immediate reminders, so a failure here must not hand the
                 // edits to the next pass, which would bring forward another reminder (alerts §6 at 96567d88).
                 try {
                     sync()
-                } catch (e: IOException) {
-                    Log.w("Slackwater", "Reminder alarms unavailable; retrying on the next change", e)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w("Slackwater", "Could not install reminder alarms; retrying on the next change", e)
                 }
             }
         }
