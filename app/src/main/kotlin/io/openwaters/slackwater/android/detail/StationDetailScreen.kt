@@ -237,7 +237,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                 }
                 detail == null -> MissingPredictions(station, metadata, model)
                 else -> DetailContent(station, detail, prefs, repository, downloads, revision, metadata, moon, pageTop, page.scheduleModifier(scroll),
-                    related = { DetailRelated(station, metadata, model, onOpen, nearby = false) }) {
+                    related = { DetailRelated(station, metadata, model, onOpen, nearby = false, now = clock) }) {
                     page.cancelRestore()
                     picker = it.toString()
                 }
@@ -257,7 +257,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, zone, revision)
                 }
                 if (!live) DetailProvenance(station, metadata, null, null)
-                DetailRelated(station, metadata, model, onOpen, nearby = true)
+                DetailRelated(station, metadata, model, onOpen, nearby = true, now = clock)
             }
         }
         DetailTour(model.tour, tour, id, station?.name.orEmpty(), timeline, anchors, scroll, prefs.showSky,

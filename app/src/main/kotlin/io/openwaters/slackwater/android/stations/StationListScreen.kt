@@ -73,6 +73,8 @@ import io.openwaters.slackwater.android.core.station.RankingAnchor
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationSeries
 import io.openwaters.slackwater.android.core.station.formatCoordinate
+import io.openwaters.slackwater.android.core.station.formatNauticalMiles
+import androidx.compose.ui.platform.LocalConfiguration
 import io.openwaters.slackwater.android.core.station.promptRefused
 import io.openwaters.slackwater.android.data.ReadingPreferences
 import java.time.Instant
@@ -398,8 +400,12 @@ private fun RemovedStationCard(removed: RemovedStation, remove: SwipeAction, onC
     }
 }
 
+/**
+ * The five stations nearest a removed favorite. Each card's caption gives its kind and provider and, when the removed
+ * station's name is known, how far it is from there (list §6).
+ */
 @Composable
-private fun ReplacementChooser(
+internal fun ReplacementChooser(
     removed: RemovedStation,
     model: StationListModel,
     preferences: ReadingPreferences,
@@ -418,8 +424,16 @@ private fun ReplacementChooser(
             // Five cards with curves outgrow a phone's dialog.
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.removed_choose_prompt))
+                val locale = LocalConfiguration.current.locales[0]
+                // Without a last-known station the choices are ranked from the list's anchor, which has no name to give.
+                val origin = removed.lastKnown?.name?.takeIf(String::isNotBlank)
                 for (choice in choices) {
-                    StationCard(choice.identity, null, now, preferences, { at, threshold -> model.card(choice.id, at, threshold) }, { onChoose(choice.id) })
+                    val distance = origin?.let {
+                        stringResource(R.string.chooser_distance_from,
+                            stringResource(R.string.list_distance_nm, formatNauticalMiles(choice.distanceKm, locale)), it)
+                    }
+                    StationCard(choice.identity, null, now, preferences, { at, threshold -> model.card(choice.id, at, threshold) }, { onChoose(choice.id) },
+                        Modifier.testTag("replacement-${choice.id.value}"), caption = listOfNotNull(kindLabel(choice.identity), distance))
                 }
             }
         },
