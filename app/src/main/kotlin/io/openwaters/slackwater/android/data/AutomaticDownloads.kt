@@ -56,22 +56,27 @@ internal fun heldOrigin(slot: LocationSlot, held: Coordinate?): Coordinate? = wh
 /**
  * The online current gates to keep current, while online: the automatic candidates, every explicit request, and every
  * saved gate whose today is held only by samples from before vectors were kept, unless the user cancelled it, so each is
- * refreshed to full vectors ([OnlineGateDownloads.legacyRefreshes], CHS data model §4).
+ * refreshed to full vectors ([OnlineGateDownloads.legacyRefreshes], CHS data model §4). [legacyOnly] receives the
+ * gates in this set only for that refresh, for this collector's [OnlineGateDownloads.prefetchWhileStarted].
  */
-internal fun automaticOnlineCandidates(context: Context, fitCandidates: Flow<List<StationId>>): Flow<Set<StationId>> {
+internal fun automaticOnlineCandidates(
+    context: Context, fitCandidates: Flow<List<StationId>>, legacyOnly: MutableStateFlow<Set<StationId>>? = null,
+): Flow<Set<StationId>> {
     val store = StationListModel.get(context).places.downloads
     val downloads = OnlineGateDownloads.get(context)
     // The set changes on a write and at a saved gate's local midnight, when its today moves. Each scan decodes every
     // saved window off the main thread and runs to the end; changes during it are folded into one more scan. The first
     // set waits for it, since a background run decides from that set whether there is anything to download. A listing
     // that fails leaves those gates out until the next change, without stopping automatic downloads.
-    val midnights = flow {
+    // A write restarts the wait, since it can save a gate whose midnight comes sooner.
+    val changes = ModelStore.get(context).revision.transformLatest {
+        emit(Unit)
         while (true) {
             delay(downloads.untilNextGateMidnight().toMillis().coerceAtLeast(1))
             emit(Unit)
         }
     }
-    val legacy = merge(ModelStore.get(context).revision.map { }, midnights).conflate().map {
+    val legacy = changes.conflate().map {
         try {
             downloads.legacyRefreshes()
         } catch (_: IOException) {
@@ -83,7 +88,7 @@ internal fun automaticOnlineCandidates(context: Context, fitCandidates: Flow<Lis
         val saved = intent.getOrNull()
         val wanted = (ids + saved?.requested.orEmpty()).toSet()
         val refreshes = if (saved == null) emptySet() else stale - saved.cancelled
-        downloads.markLegacyOnly(refreshes - wanted)
+        legacyOnly?.value = refreshes - wanted
         if (!online) emptySet() else wanted + refreshes
     }
 }

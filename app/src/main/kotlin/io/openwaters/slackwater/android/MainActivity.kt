@@ -155,7 +155,8 @@ class MainActivity : ComponentActivity() {
                 launch { fits.fitWhileStarted(selected) }
                 // Only a visible app may start the background job, so this watches while started.
                 launch { BackgroundDownloads.whileVisible(applicationContext) }
-                downloads.prefetchWhileStarted(automaticOnlineCandidates(applicationContext, selected))
+                val legacyOnly = MutableStateFlow(emptySet<StationId>())
+                downloads.prefetchWhileStarted(automaticOnlineCandidates(applicationContext, selected, legacyOnly), legacyOnly)
             }
         }
         enableWaterEdgeToEdge()

@@ -126,7 +126,8 @@ class OnlineGateDownloadsTest {
         val opened = launch { downloads.fetch(other.id, day) }
         entered.await()
         val refresh = launch { downloads.prefetch(listOf(gate.id)) }
-        delay(100)
+        // The refresh has passed its first check and waits for the transfer the other gate holds.
+        downloads.weekStates.first { it[gate.id to day] == OnlineDownloadState.DOWNLOADING }
         saver.value = true
         release.complete(Unit)
         refresh.join()
@@ -136,19 +137,19 @@ class OnlineGateDownloadsTest {
 
     /** A gate wanted only for an older download's refresh doesn't download at midnight once it no longer needs one. */
     @Test fun aLegacyOnlyGateThatStopsQualifyingAtMidnightDoesNotDownload() = runBlocking {
-        var clock = now.plusSeconds(86400L - 1).plusMillis(950)
         var attempts = 0
+        var checks = 0
         saver.value = true
         val legacy = listOf(TimeSpan(now.minusSeconds(86400L), now.plusSeconds(86400L - 60)))
-        val downloads = OnlineGateDownloads({ gate }, { emptyList() }, { _, _, _ -> attempts++ }, network, saver, { clock },
-            retryDelayMillis = 1, axisOnlyCoverage = { legacy }, storedGates = { setOf(gate.id) })
-        downloads.markLegacyOnly(setOf(gate.id))
-        val watch = launch { downloads.prefetchWhileStarted(MutableStateFlow(setOf(gate.id))) }
-        delay(20)
-        assertEquals(0, attempts) // Deferred on Data Saver while the old samples reach today.
-        clock = now.plusSeconds(86400L + 1)
+        // The clock reads just before midnight until the first refresh has been deferred, then just after, so the
+        // gate's next daily wake comes at once.
+        val downloads = OnlineGateDownloads({ gate }, { emptyList() }, { _, _, _ -> attempts++ }, network, saver,
+            { if (checks == 0) now.plusSeconds(86400L - 1) else now.plusSeconds(86400L + 1) }, retryDelayMillis = 1,
+            axisOnlyCoverage = { checks++; legacy }, storedGates = { setOf(gate.id) })
+        val watch = launch { downloads.prefetchWhileStarted(MutableStateFlow(setOf(gate.id)), MutableStateFlow(setOf(gate.id))) }
         delay(300)
         watch.cancel()
+        assertTrue(checks >= 2) // the deferred first refresh, then the midnight wake's own check
         assertEquals(0, attempts)
     }
 

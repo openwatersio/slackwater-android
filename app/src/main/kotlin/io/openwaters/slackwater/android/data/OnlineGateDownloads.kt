@@ -209,9 +209,16 @@ internal class OnlineGateDownloads(
         }
     }
 
-    /** How long until the next local midnight of any saved gate, when [legacyRefreshes] can next change on its own. */
+    /**
+     * How long until the next local midnight of any saved gate, when [legacyRefreshes] can next change on its own. A
+     * listing that fails waits an hour and looks again.
+     */
     suspend fun untilNextGateMidnight(): Duration = withContext(Dispatchers.IO) {
-        Duration.between(clock(), nextDay(storedGates().mapNotNull { stationFor(it) }))
+        try {
+            Duration.between(clock(), nextDay(storedGates().mapNotNull { stationFor(it) }))
+        } catch (_: IOException) {
+            Duration.ofHours(1)
+        }
     }
 
     private fun nextDay(stations: List<StationIdentity>): Instant {
@@ -220,17 +227,6 @@ internal class OnlineGateDownloads(
             val local = now.atZone(station.currentGateZone())
             local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant()
         } ?: now.plus(Duration.ofDays(1))
-    }
-
-    /**
-     * The candidates wanted only to refresh samples saved before vectors were kept. Each one's daily wake checks again
-     * that it still needs that refresh before downloading, so a gate that stopped qualifying at midnight doesn't
-     * download before the candidate scan catches up.
-     */
-    private val legacyOnly = MutableStateFlow<Set<StationId>>(emptySet())
-
-    internal fun markLegacyOnly(ids: Set<StationId>) {
-        legacyOnly.value = ids
     }
 
     suspend fun prefetch(ids: Collection<StationId>): Duration = withContext(Dispatchers.IO) {
@@ -246,7 +242,14 @@ internal class OnlineGateDownloads(
         Duration.between(clock(), nextDay)
     }
 
-    suspend fun prefetchWhileStarted(candidates: Flow<Set<StationId>>) = coroutineScope {
+    /**
+     * Keeps each of [candidates] downloaded while collected. [legacyOnly] names this collector's candidates wanted only to
+     * refresh samples saved before vectors were kept: each one's daily wake checks again that it still needs that refresh
+     * before downloading, so a gate that stopped qualifying at midnight doesn't download before the candidate scan catches up.
+     */
+    suspend fun prefetchWhileStarted(
+        candidates: Flow<Set<StationId>>, legacyOnly: StateFlow<Set<StationId>> = MutableStateFlow(emptySet()),
+    ) = coroutineScope {
         val jobs = mutableMapOf<StationId, Job>()
         candidates.distinctUntilChanged().collect { ids ->
             for (removed in jobs.keys.toSet() - ids) jobs.remove(removed)?.cancel()

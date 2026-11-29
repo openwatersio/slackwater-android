@@ -407,14 +407,13 @@ private fun OnlineAlternative(station: StationIdentity, model: StationListModel,
  */
 @Composable
 private fun LegacyAxisNow(repository: PredictionRepository, id: StationId, revision: Long, now: Instant, unit: SpeedUnit) {
-    // "Now" advances a minute at a time from the page's time, which a page opened from a link keeps fixed, and clears
-    // once no axis-only sample covers it.
+    // "Now" follows the wall clock from the page's time, which a page opened from a link keeps fixed, each minute and
+    // after the phone sleeps, and clears once no axis-only sample covers it.
     val speed by produceState<Double?>(null, repository, id, revision, now) {
-        var at = now
+        val opened = Instant.now()
         while (true) {
-            value = repository.approximateAxisSpeed(id, at)
+            value = repository.approximateAxisSpeed(id, now.plus(Duration.between(opened, Instant.now())))
             delay(60_000)
-            at = at.plusSeconds(60)
         }
     }
     val knots = speed ?: return

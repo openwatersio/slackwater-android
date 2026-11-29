@@ -159,10 +159,11 @@ internal object BackgroundDownloads {
                 val selected = automaticFitCandidates(context, holdRadius = true).shareIn(this, SharingStarted.Eagerly, 1)
                 launch { queue.fitWhileStarted(selected) }
                 // Data Saver keeps background transfers off metered networks, missing weeks included.
-                val onlineWanted = combine(automaticOnlineCandidates(context, selected), online.restricted) { ids, restricted ->
+                val legacyOnly = MutableStateFlow(emptySet<io.openwaters.slackwater.android.core.station.StationId>())
+                val onlineWanted = combine(automaticOnlineCandidates(context, selected, legacyOnly), online.restricted) { ids, restricted ->
                     if (restricted) emptySet() else ids
                 }
-                launch { online.prefetchWhileStarted(onlineWanted) }
+                launch { online.prefetchWhileStarted(onlineWanted, legacyOnly) }
                 // The first pass decides whether the online gates have anything to do. It is not timed
                 // out: cancelling a slow week would make it start over; the stall check bounds it.
                 val firstPass = async {
