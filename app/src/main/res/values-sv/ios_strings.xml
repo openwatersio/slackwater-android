@@ -99,6 +99,9 @@
     <string name="kind_tide_chs">"Tidvatten · CHS"</string>
     <string name="kind_current_noaa">"Ström · NOAA"</string>
     <string name="kind_current_chs">"Ström · CHS"</string>
+    <string name="chooser_distance_from">"%1$s från %2$s"</string>
+    <string name="chooser_you">"du"</string>
+    <string name="chooser_shown">"Visas"</string>
     <string name="detail_none">"Inget uppmätt"</string>
     <string name="detail_network_missing">"Offline till och med %1$s"</string>
     <string name="detail_context">"Sammanhang för stort tidvatten: %1$s. Detta är ingen prognos för den här passagen."</string>

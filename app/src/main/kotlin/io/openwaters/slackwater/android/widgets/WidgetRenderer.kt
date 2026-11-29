@@ -135,7 +135,8 @@ internal suspend fun renderStationWidget(
                 io.openwaters.slackwater.CurrentEventKind.MIN_EBB -> context.getString(R.string.widget_min_ebb, speed, unit)
             } to it.time
         }
-        is PredictionSeries.Derived -> series.slacks.firstOrNull { it.time > now }?.let { context.getString(R.string.card_slack) to it.time }
+        // As iOS's card does, the next slack may lie past the span, as the phase's evidence may.
+        is PredictionSeries.Derived -> series.slacksAround(now).firstOrNull { it.time > now }?.let { context.getString(R.string.card_slack) to it.time }
     }
     fun eventTime(time: Instant): String = if (time.atZone(zone).toLocalDate() == now.atZone(zone).toLocalDate())
         formatter.format(time) else stamp.format(time)
