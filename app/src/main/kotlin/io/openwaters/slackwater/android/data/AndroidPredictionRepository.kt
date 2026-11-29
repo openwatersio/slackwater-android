@@ -208,10 +208,15 @@ class AndroidPredictionRepository(
         val station = (record(reference, ModelKind.TIDE) ?: bad(Reason.MISSING_DOWNLOAD)).fittedTide()
         val high = gate.getLong("hwLagMinutes") * 60
         val low = gate.getLong("lwLagMinutes") * 60
-        val slacks = station.extremes(span.start.minusSeconds(maxOf(high, low)), span.end.minusSeconds(minOf(high, low)))
+        // Search past both ends too, so a span with no slack of its own still has its neighbours' phase, as iOS's
+        // card reads its phase from 30 hours either side.
+        val reach = DERIVED_PHASE_REACH.seconds
+        val all = station.extremes(span.start.minusSeconds(reach + maxOf(high, low)), span.end.plusSeconds(reach - minOf(high, low)))
             .map { PredictionSeries.DerivedSlack(it.time.plusSeconds(if (it.kind == ExtremeKind.HIGH) high else low), it.kind) }
-            .filter { it.time in span }.sortedBy { it.time }
-        return PredictionResult.Ready(id, span, reference.value, StationCapabilities.DERIVED_TIMING, PredictionSeries.Derived(slacks))
+            .sortedBy { it.time }
+        val series = PredictionSeries.Derived(all.filter { it.time in span },
+            before = all.lastOrNull { it.time < span.start }, after = all.firstOrNull { it.time > span.end })
+        return PredictionResult.Ready(id, span, reference.value, StationCapabilities.DERIVED_TIMING, series)
     }
 
     private class BadPrediction(val reason: Reason) : Exception()
