@@ -303,8 +303,6 @@
     <string name="tide_download_saved">"Pré-visualização das marés guardada para utilização offline"</string>
     <string name="tide_download_edit_failed">"Não foi possível guardar a alteração às transferências. Tente novamente."</string>
     <string name="widget_snapshot_time">"Atualizado em %1$s"</string>
-    <string name="settings_station_comfort">"Limite de corrente nesta estação"</string>
-    <string name="settings_use_global">"Usar o limite geral de corrente"</string>
     <string name="settings_decrease">"Diminuir o limite de corrente"</string>
     <string name="settings_increase">"Aumentar o limite de corrente"</string>
     <string name="about_chs_predictions">"Algumas pré-visualizações de marés e estações de correntes no Canadá mostram previsões oficiais descarregadas do Serviço Hidrográfico Canadiano."</string>

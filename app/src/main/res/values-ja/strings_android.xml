@@ -301,8 +301,6 @@
     <string name="tide_download_saved">"潮汐プレビューをオフライン用に保存しました"</string>
     <string name="tide_download_edit_failed">"ダウンロードの変更を保存できませんでした。もう一度お試しください。"</string>
     <string name="widget_snapshot_time">"%1$s 時点"</string>
-    <string name="settings_station_comfort">"この観測点の流速上限"</string>
-    <string name="settings_use_global">"共通の流速上限を使う"</string>
     <string name="settings_decrease">"流速上限を下げる"</string>
     <string name="settings_increase">"流速上限を上げる"</string>
     <string name="about_chs_predictions">"カナダの一部の潮汐プレビューや潮流観測点では、カナダ水路局からダウンロードした公式予測を表示します。"</string>

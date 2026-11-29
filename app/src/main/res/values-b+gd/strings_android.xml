@@ -305,8 +305,6 @@
     <string name="tide_download_saved">"Chaidh ro-shealladh an làin a shàbhaladh airson cleachdadh far loidhne"</string>
     <string name="tide_download_edit_failed">"Cha deach an t-atharrachadh air na luchdaidhean a-nuas agad a shàbhaladh. Feuch ris a-rithist."</string>
     <string name="widget_snapshot_time">"Air ùrachadh %1$s"</string>
-    <string name="settings_station_comfort">"Crìoch an t-srutha aig an stèisean seo"</string>
-    <string name="settings_use_global">"Cleachd crìoch choitcheann an t-srutha"</string>
     <string name="settings_decrease">"Lùghdaich crìoch an t-srutha"</string>
     <string name="settings_increase">"Àrdaich crìoch an t-srutha"</string>
     <string name="about_chs_predictions">"Tha cuid de ro-sheallaidhean làin is stèiseanan srutha ann an Canada a’ sealltainn ro-aithrisean oifigeil a chaidh a luchdadh a-nuas bho Sheirbheis Hydro-grafaigeach Chanada."</string>

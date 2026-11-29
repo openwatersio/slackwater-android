@@ -72,7 +72,7 @@ class StationCardThresholdTest {
         runBlocking { store.setSlackWindowKnots(0.5) }
         val narrow = bluePixels(0.5)
         assertTrue("Enabling the threshold should draw a blue slack window", narrow > off)
-        runBlocking { store.setStationThresholdDeltaKn(id, 0.5) }
+        runBlocking { store.setSlackWindowKnots(1.0) }
         assertTrue("Increasing the threshold should widen the blue window", bluePixels(1.0) > narrow)
         runBlocking { store.setSlackWindowKnots(0.0) }
         assertEquals(off, bluePixels(0.0))
