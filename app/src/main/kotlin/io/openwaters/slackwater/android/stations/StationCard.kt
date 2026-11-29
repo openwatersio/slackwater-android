@@ -45,6 +45,9 @@ import io.openwaters.slackwater.android.core.station.CardReading
 import io.openwaters.slackwater.android.core.station.CurveExtreme
 import io.openwaters.slackwater.android.core.station.SpeedUnitKind
 import io.openwaters.slackwater.android.core.station.StationIdentity
+import io.openwaters.slackwater.android.core.station.StationSeries
+import io.openwaters.slackwater.android.core.station.provider
+import io.openwaters.slackwater.android.core.station.series
 import io.openwaters.slackwater.android.core.station.formatHeightValue
 import io.openwaters.slackwater.android.core.station.formatNauticalMiles
 import io.openwaters.slackwater.android.core.station.formatSet
@@ -178,10 +181,27 @@ private fun stateWord(state: CardCurrentState) = stringResource(when (state) {
     CardCurrentState.EBBING -> R.string.card_ebbing
 })
 
+/** "Tide · NOAA", "Tide · JMA", "Current · CHS": what the station measures and whose data it is (detail §11). */
+@Composable
+internal fun kindLabel(station: StationIdentity): String {
+    val provider = station.provider()
+    val tide = station.series == StationSeries.Tide
+    return when {
+        provider == "NOAA" -> stringResource(if (tide) R.string.kind_tide_noaa else R.string.kind_current_noaa)
+        provider == "CHS" -> stringResource(if (tide) R.string.kind_tide_chs else R.string.kind_current_chs)
+        tide -> stringResource(R.string.kind_tide_source, provider)
+        // As on iOS, every current that is not CHS's is NOAA's; NearbyProviderTest holds the catalog to that.
+        else -> stringResource(R.string.kind_current_noaa)
+    }
+}
+
 /**
  * One station as a single tap target, or a plain element when [onOpen] is null: name and region on the left, the
  * live reading on the right, and the 25-hour curve behind them. Reading and curve are computed when the card
  * appears and again whenever [now] moves, which the list advances every 60 seconds.
+ *
+ * A [caption], as Nearby and the choosers give (list §6), prints below the card and belongs to it: the card and its
+ * caption are one tap target and one spoken element, the caption heard last.
  */
 @Composable
 fun StationCard(
@@ -193,6 +213,7 @@ fun StationCard(
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
     actions: List<CustomAccessibilityAction> = emptyList(),
+    caption: List<String> = emptyList(),
 ) {
     var data by remember(station.id) { mutableStateOf<CardData?>(null) }
     // Once a station has drawn a curve its card keeps that height while it stays on screen, so a refresh that finds
@@ -228,27 +249,50 @@ fun StationCard(
         else -> null
     }
     val identity = listOfNotNull(station.name, station.region.ifEmpty { null }, distance).joinToString(", ")
-    val spoken = listOfNotNull(identity, text?.spoken, status, spokenCurve).joinToString(". ")
+    val spoken = listOfNotNull(identity, text?.spoken, status, spokenCurve, caption.joinToString(", ").ifEmpty { null })
+        .joinToString(". ")
     // Every card holds the curve's height while it loads, and a waiting Canadian card keeps it with a data-free
     // skeleton, so the list does not jump when data arrives. A station with no curve at all settles once to the
     // shorter card.
     val showsCurve = data == null || curve != null || notDownloaded || hadCurve
+    val target = Modifier
+        .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
+        .clearAndSetSemantics {
+            contentDescription = spoken
+            if (onOpen != null) {
+                role = Role.Button
+                onClick { onOpen(); true }
+            }
+            if (actions.isNotEmpty()) customActions = actions
+        }
+    val faceSize = Modifier.fillMaxWidth().heightIn(min = if (showsCurve) 168.dp else 96.dp)
+    val loading = data == null
+    val approximate = data?.approximate == true
+    if (caption.isEmpty()) {
+        CardFace(station, distance, text, status, loading, notDownloaded, showsCurve, curve, zone, approximate,
+            curveValue, modifier.then(faceSize).then(target))
+        return
+    }
+    Column(modifier.fillMaxWidth().then(target), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        CardFace(station, distance, text, status, loading, notDownloaded, showsCurve, curve, zone, approximate,
+            curveValue, faceSize)
+        Text(caption.joinToString(" · "), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The card itself: the rounded surface with the identity rows, the reading and the curve. */
+@Composable
+private fun CardFace(
+    station: StationIdentity, distance: String?, text: ReadingText?, status: String?, loading: Boolean, notDownloaded: Boolean,
+    showsCurve: Boolean, curve: CardCurve?, zone: ZoneId, approximate: Boolean, curveValue: (CurveExtreme) -> String?,
+    modifier: Modifier,
+) {
     Surface(
         shape = RoundedCornerShape(24.dp),
         tonalElevation = 2.dp,
         shadowElevation = 2.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = if (showsCurve) 168.dp else 96.dp)
-            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
-            .clearAndSetSemantics {
-                contentDescription = spoken
-                if (onOpen != null) {
-                    role = Role.Button
-                    onClick { onOpen(); true }
-                }
-                if (actions.isNotEmpty()) customActions = actions
-            },
+        modifier = modifier,
     ) {
         // The curve sits at the card's foot below the identity rows, which grow with the text size, at a fixed height.
         Column(verticalArrangement = Arrangement.SpaceBetween) {
@@ -282,9 +326,9 @@ fun StationCard(
                 val ink = MaterialTheme.colorScheme.onSurface
                 val area = Modifier.fillMaxWidth().height(CURVE_HEIGHT)
                 when {
-                    curve != null -> CardCurveCanvas(curve, zone, data?.approximate == true, curveValue, ink, area)
+                    curve != null -> CardCurveCanvas(curve, zone, approximate, curveValue, ink, area)
                     // The skeleton means data is on its way; a curve that has gone leaves its space empty.
-                    data == null || notDownloaded -> CardCurveSkeleton(ink, area)
+                    loading || notDownloaded -> CardCurveSkeleton(ink, area)
                     else -> Spacer(area)
                 }
             }

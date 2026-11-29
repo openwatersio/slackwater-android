@@ -99,6 +99,9 @@
     <string name="kind_tide_chs">"Marea · CHS"</string>
     <string name="kind_current_noaa">"Corriente · NOAA"</string>
     <string name="kind_current_chs">"Corriente · CHS"</string>
+    <string name="chooser_distance_from">"%1$s desde %2$s"</string>
+    <string name="chooser_you">"ti"</string>
+    <string name="chooser_shown">"Mostrada"</string>
     <string name="detail_none">"Ninguna medida"</string>
     <string name="detail_network_missing">"Sin conexión hasta el %1$s"</string>
     <string name="detail_context">"Contexto de mareas amplias: %1$s. Esto no es una predicción para este paso."</string>

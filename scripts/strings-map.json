@@ -562,6 +562,21 @@
       "english": "Current · CHS"
     },
     {
+      "name": "chooser_distance_from",
+      "key": "%@ from %@",
+      "english": "%1$s from %2$s"
+    },
+    {
+      "name": "chooser_you",
+      "key": "you",
+      "english": "you"
+    },
+    {
+      "name": "chooser_shown",
+      "key": "Shown",
+      "english": "Shown"
+    },
+    {
       "name": "detail_none",
       "key": "None measured",
       "english": "None measured",
