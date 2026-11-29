@@ -3,11 +3,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -51,8 +48,7 @@ class LaunchTest {
         val model = io.openwaters.slackwater.android.stations.StationListModel.get(context)
         compose.waitUntil(60_000) { model.state.value != null }
         val downloads = context.getString(R.string.chart_downloads)
-        compose.onNode(hasScrollAction()).performScrollToKey("footer")
-        compose.onNodeWithTag("footerDownloads").performClick()
+        compose.openFromFooter("footerDownloads", hasText(context.getString(R.string.chart_offline)))
         compose.onNodeWithText(downloads).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.chart_offline)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.chart_remove)).performClick()
@@ -68,8 +64,7 @@ class LaunchTest {
             compose.onAllNodesWithText("Chesapeake Bay", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
         // Credits live under About in Settings, as on iOS; the footer leads there.
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.onNode(hasScrollAction()).performScrollToKey("footer")
-        compose.onNodeWithTag("footerSettings").performClick()
+        compose.openFromFooter("footerSettings", hasText(context.getString(R.string.about_title)))
         compose.onNodeWithText(context.getString(R.string.about_title)).performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.about_attribution)).performScrollTo().performClick()
         compose.onNodeWithText("Data credits").assertIsDisplayed()
