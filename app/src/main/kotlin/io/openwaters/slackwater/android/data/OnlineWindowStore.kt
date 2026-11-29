@@ -2,6 +2,7 @@ package io.openwaters.slackwater.android.data
 
 import io.openwaters.slackwater.CurrentPoint
 import io.openwaters.slackwater.android.core.downloads.fillUnknownAxis
+import io.openwaters.slackwater.android.core.downloads.isAxisOnly
 import io.openwaters.slackwater.android.core.downloads.isUnknownVector
 import io.openwaters.slackwater.android.core.downloads.bearingsOpposed
 import io.openwaters.slackwater.android.core.downloads.vectorPoint
@@ -32,6 +33,22 @@ data class OnlineWindowBlock(
 
     val span get() = TimeSpan(points.first().time, points.last().time)
 
+    /**
+     * The block's runs of downloaded vectors ([vectors]) or of axis-only samples saved before vectors were kept. Only
+     * vector runs are predictions; an axis-only run gives an approximate axis speed (CHS data model §4).
+     */
+    fun runs(vectors: Boolean): List<OnlineWindowBlock> {
+        val result = mutableListOf<OnlineWindowBlock>()
+        var run = mutableListOf<CurrentPoint>()
+        fun close() {
+            if (run.isNotEmpty()) result += copy(points = if (vectors) fillUnknownAxis(run) else run)
+            run = mutableListOf()
+        }
+        for (point in points) if (point.isAxisOnly != vectors) run += point else close()
+        close()
+        return result
+    }
+
     internal fun record() = JSONObject()
         .put("times", JSONArray(points.map { point ->
             if (point.time.nano == 0) point.time.epochSecond else point.time.toEpochMilli() / 1000.0
@@ -43,23 +60,33 @@ data class OnlineWindowBlock(
         .put("ebbDirection", ebbDirection)
         .apply {
             if (points.any { it.hasVector }) {
-                // A null magnitude marks an axis-only sample: one saved before vectors were kept, or a calm one without a direction.
+                // A null magnitude marks an axis-only sample, saved before vectors were kept; a measured calm stores 0.
                 put("magnitudes", JSONArray(points.map { if (it.hasVector) it.magnitudeKnots else JSONObject.NULL }))
                 put("directions", JSONArray(points.map { it.directionDegrees ?: JSONObject.NULL }))
             }
         }
 }
 
-/** A sample with a downloaded direction or a measured speed whose direction is missing, not an axis-only one. */
-private val CurrentPoint.hasVector get() = directionDegrees != null || isUnknownVector
+/** A sample with a downloaded direction or a measured speed, not an axis-only one. */
+private val CurrentPoint.hasVector get() = !isAxisOnly
 
 class OnlineWindowStore(private val models: ModelStore) {
     suspend fun coverage(id: StationId): List<TimeSpan> {
         val record = (models.read(id, ModelKind.ONLINE_WINDOW) as? StoredModel.Ready)?.record ?: return emptyList()
-        return readableBlocks(record).map { it.span }
+        // Axis-only samples are not coverage, so a download that holds only them is fetched again (CHS data model §4).
+        return readableBlocks(record).flatMap { it.runs(vectors = true) }.map { it.span }
     }
 
     suspend fun covers(id: StationId, span: TimeSpan) = coverage(id).any { span.start in it && span.end in it }
+
+    /** Spans held only by axis-only samples saved before vectors were kept. */
+    suspend fun axisOnlyCoverage(id: StationId): List<TimeSpan> {
+        val record = (models.read(id, ModelKind.ONLINE_WINDOW) as? StoredModel.Ready)?.record ?: return emptyList()
+        return readableBlocks(record).flatMap { it.runs(vectors = false) }.map { it.span }
+    }
+
+    /** The stations with a saved online window. */
+    suspend fun storedStations(): Set<StationId> = models.storedIds(ModelKind.ONLINE_WINDOW).toSet()
 
     suspend fun save(id: StationId, block: OnlineWindowBlock, today: Instant) {
         val cutoff = minOf(today.minus(Duration.ofDays(60)), block.span.start)
@@ -74,7 +101,11 @@ class OnlineWindowStore(private val models: ModelStore) {
                     JSONObject()
                 }
             }
-            val existing = if (previous is StoredModel.Ready) readableBlocks(record) else emptyList()
+            // As iOS's axisOnlyOutside, a download replaces every older axis-only sample inside its span, holes included.
+            val existing = (if (previous is StoredModel.Ready) readableBlocks(record) else emptyList()).mapNotNull { old ->
+                val kept = old.points.filterNot { it.isAxisOnly && it.time in block.span }
+                if (kept.isEmpty()) null else old.copy(points = kept)
+            }
             val saved = normalize(existing + block, cutoff)
             for (key in listOf("times", "speeds", "floodDirection", "ebbDirection")) record.remove(key)
             record.put("blocks", JSONArray(saved.map { it.record() }))
@@ -91,6 +122,12 @@ class OnlineWindowStore(private val models: ModelStore) {
         } catch (_: java.time.DateTimeException) {
             emptyList()
         }
+
+        /** The stored predictions: runs of downloaded vectors only. */
+        internal fun vectorBlocks(record: JSONObject) = blocks(record).flatMap { it.runs(vectors = true) }
+
+        /** Runs of axis-only samples saved before vectors were kept, for an approximate axis speed. */
+        internal fun axisOnlyBlocks(record: JSONObject) = blocks(record).flatMap { it.runs(vectors = false) }
 
         internal fun blocks(record: JSONObject): List<OnlineWindowBlock> {
             val rows = if (record.has("blocks")) record.getJSONArray("blocks") else JSONArray().put(record)
@@ -129,22 +166,25 @@ class OnlineWindowStore(private val models: ModelStore) {
             val points = (0 until times.length()).map { n ->
                 val direction = if (directions.isNull(n)) null else directions.getDouble(n)
                 if (magnitudes.isNull(n)) {
+                    // An older axis-only sample, even one of exactly 0: its projection can't establish a slack.
                     require(direction == null)
                     return@map CurrentPoint(time(n), speeds.getDouble(n))
                 }
                 val magnitude = magnitudes.getDouble(n)
                 if (direction == null) {
-                    // A measured speed with unknown direction stores no axis speed.
-                    require(speeds.isNull(n) && magnitude > 0)
+                    // A measured speed with unknown direction stores no axis speed; a measured calm stores its 0.
+                    if (magnitude > 0) require(speeds.isNull(n)) else require(speeds.getDouble(n) == 0.0)
                     CurrentPoint(time(n), 0.0, magnitude, null, magnitudeIsKnown = true)
                 } else CurrentPoint(time(n), speeds.getDouble(n), magnitude, direction)
             }
             return OnlineWindowBlock(fillUnknownAxis(points), flood, ebb)
         }
 
-        // Later entries win overlapping timestamps and supply the bearings for the joined trace, except that a sample
-        // without a direction never replaces one with a known direction. A newly measured speed with unknown direction
-        // does replace an axis-only sample at the same time. A retained sample whose
+        // Later entries win overlapping timestamps and supply the bearings for the joined trace, except that a moving
+        // speed without a direction, or an axis-only sample, never replaces one with a known direction; a newly
+        // measured calm does. A newly measured speed with unknown direction replaces an axis-only sample at the same
+        // time, and an axis-only sample inside a run of downloaded vectors no more than 15 minutes apart is dropped, as
+        // iOS's vector block absorbs the axis-only samples it covers. A retained sample whose
         // direction is known is projected again onto those bearings, and an axis-only one changes sign if the flood
         // bearing turned past 90°, so one trace never joins projections onto different axes. Runs split at gaps over
         // 15 minutes.
@@ -153,9 +193,18 @@ class OnlineWindowStore(private val models: ModelStore) {
             blocks.forEachIndexed { index, block ->
                 for (point in block.points) if (point.time >= cutoff) {
                     val held = samples[point.time]?.first
-                    if (held != null && point.directionDegrees == null && held.directionDegrees != null) continue
+                    if (held != null && held.directionDegrees != null && (point.isUnknownVector || point.isAxisOnly)) continue
                     samples[point.time] = point to index
                 }
+            }
+            // An axis-only sample between two downloaded vectors within 15 minutes of each other lies inside that download.
+            val vectorTimes = samples.values.filter { !it.first.isAxisOnly }.map { it.first.time }
+            samples.values.removeAll { (point, _) ->
+                if (!point.isAxisOnly) return@removeAll false
+                val slot = vectorTimes.binarySearch(point.time).let { if (it < 0) -it - 1 else it }
+                val before = vectorTimes.getOrNull(slot - 1)
+                val after = vectorTimes.getOrNull(slot)
+                before != null && after != null && Duration.between(before, after) <= Duration.ofMinutes(15)
             }
             val result = mutableListOf<OnlineWindowBlock>()
             var points = mutableListOf<Pair<CurrentPoint, Int>>()
@@ -169,7 +218,7 @@ class OnlineWindowStore(private val models: ModelStore) {
                     when {
                         source.floodDirection == block.floodDirection && source.ebbDirection == block.ebbDirection -> point
                         direction != null -> vectorPoint(point.time, point.magnitudeKnots, direction, block.floodDirection, block.ebbDirection)
-                        !point.isUnknownVector && point.speedKnots != 0.0 && bearingsOpposed(source.floodDirection, block.floodDirection) ->
+                        point.isAxisOnly && point.speedKnots != 0.0 && bearingsOpposed(source.floodDirection, block.floodDirection) ->
                             CurrentPoint(point.time, -point.speedKnots)
                         else -> point
                     }

@@ -226,6 +226,7 @@
     <string name="card_slack">"Marbh-shruth"</string>
     <string name="card_flooding">"A\' lìonadh"</string>
     <string name="card_ebbing">"A\' tràghadh"</string>
+    <string name="card_approximate_axis">"Astar tuairmseach air ais an stèisein"</string>
     <string name="card_not_downloaded">"Gun luchdadh a-nuas"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

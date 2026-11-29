@@ -226,6 +226,7 @@
     <string name="card_slack">"Lähes tyyni"</string>
     <string name="card_flooding">"Nousuvirtaus käynnissä"</string>
     <string name="card_ebbing">"Laskuvirtaus käynnissä"</string>
+    <string name="card_approximate_axis">"Arvioitu nopeus aseman akselin suunnassa"</string>
     <string name="card_not_downloaded">"Ei ladattu"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

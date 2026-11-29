@@ -226,6 +226,7 @@
     <string name="card_slack">"Fáfall"</string>
     <string name="card_flooding">"Ag líonadh"</string>
     <string name="card_ebbing">"Ag trá"</string>
+    <string name="card_approximate_axis">"Neasluas ar ais an stáisiúin"</string>
     <string name="card_not_downloaded">"Gan íoslódáil"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

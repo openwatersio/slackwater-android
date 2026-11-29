@@ -174,13 +174,34 @@ class AndroidPredictionRepository(
         return BoundedPredictions.tide(id, span, points)
     }
 
+    override suspend fun approximateAxisSpeed(id: StationId, at: Instant): Double? = withContext(Dispatchers.IO) {
+        if (gates[id]?.online != true) return@withContext null
+        val window = (models.read(id, ModelKind.ONLINE_WINDOW) as? StoredModel.Ready)?.record ?: return@withContext null
+        try {
+            val blocks = OnlineWindowStore.blocks(window)
+            if (blocks.flatMap { it.runs(vectors = true) }.any { at in it.span }) return@withContext null
+            blocks.flatMap { it.runs(vectors = false) }.firstNotNullOfOrNull { block ->
+                block.points.takeIf { at in block.span }?.speedAt(at)?.takeIf { it.isFinite() }
+            }
+        } catch (_: org.json.JSONException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: java.time.DateTimeException) {
+            null
+        } catch (_: ArithmeticException) {
+            null
+        }
+    }
+
     private suspend fun canadianCurrent(id: StationId, span: TimeSpan, purpose: PredictionPurpose, stepSeconds: Double): PredictionResult {
         val gate = gates[id] ?: bad()
         if (gate.online) {
             if (!StationCapabilities.ONLINE_CURRENT.supports(purpose)) bad(Reason.UNSUPPORTED_PURPOSE)
             val window = record(id, ModelKind.ONLINE_WINDOW) ?: bad(Reason.MISSING_DOWNLOAD)
             val covered = mutableListOf<PredictionResult.Ready>()
-            for (block in OnlineWindowStore.blocks(window)) {
+            // Only downloaded vectors are predictions; axis-only samples saved before them are not (CHS data model §4).
+            for (block in OnlineWindowStore.vectorBlocks(window)) {
                 when (val result = BoundedPredictions.current(id, span, block.points, block.floodDirection, block.ebbDirection)) {
                     is PredictionResult.Ready -> covered += result
                     is PredictionResult.Disjoint -> covered.addAll(result.blocks)

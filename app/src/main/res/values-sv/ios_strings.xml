@@ -226,6 +226,7 @@
     <string name="card_slack">"Strömstilla"</string>
     <string name="card_flooding">"Flodström"</string>
     <string name="card_ebbing">"Ebbström"</string>
+    <string name="card_approximate_axis">"Ungefärlig hastighet längs stationens axel"</string>
     <string name="card_not_downloaded">"Inte hämtat"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

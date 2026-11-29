@@ -13,6 +13,12 @@ enum class PredictionPurpose { DISPLAY, WIDGET, ALERT, CALENDAR, PRINT, QUERY }
 
 interface PredictionRepository {
     suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose): PredictionResult
+
+    /**
+     * CHS data model §4: the signed flood-axis speed at [at] from an online download saved before vectors were kept,
+     * where no full-vector download covers it, for a reading labelled as an approximate axis speed. Null otherwise.
+     */
+    suspend fun approximateAxisSpeed(id: StationId, at: Instant): Double? = null
 }
 
 sealed interface PredictionResult {

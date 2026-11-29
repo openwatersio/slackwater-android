@@ -58,7 +58,8 @@ class IwlsOnlineGateSource internal constructor(cacheDirectory: File, transport:
         val points = speedAt.entries.sortedBy { it.key }.map { (time, speed) ->
             val direction = directionAt[time]
             if (direction != null) vectorPoint(time, speed, direction, flood, ebb)
-            else CurrentPoint(time, 0.0, speed, null, magnitudeIsKnown = speed > 0)
+            // A measured speed, even a calm one, is never mistaken for an older axis-only sample.
+            else CurrentPoint(time, 0.0, speed, null, magnitudeIsKnown = true)
         }
         if (points.isEmpty()) throw IwlsException.Permanent("${station.name}: IWLS returned no current speeds")
         FetchedOnlineGate(fillUnknownAxis(points), flood, ebb)

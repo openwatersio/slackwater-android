@@ -55,10 +55,11 @@ class OnlineWindowVectorsTest {
     @Test fun aVectorDownloadJoinsTheAxisOnlySamplesItOverlaps() = withStore { models, store ->
         store.save(id, OnlineWindowBlock((0..3).map { CurrentPoint(t(it), 1.0) }, 135.0, 315.0), start)
         store.save(id, OnlineWindowBlock((2..5).map { known(it, 2.0, 2.0, 135.0) }, 135.0, 315.0), start)
-        // One block, so coverage and offline reading run across the seam; the older samples stay axis-only.
+        // One stored block; the older samples stay axis-only.
         val block = models.blocks().single()
         assertEquals(listOf(CurrentPoint(t(0), 1.0), CurrentPoint(t(1), 1.0)) + (2..5).map { known(it, 2.0, 2.0, 135.0) }, block.points)
-        assertEquals(listOf(block.span), store.coverage(id))
+        // Only the downloaded vectors are coverage; the older axis-only samples are not (CHS data model §4).
+        assertEquals(listOf(TimeSpan(t(2), t(5))), store.coverage(id))
         val raw = (models.read(id, ModelKind.ONLINE_WINDOW) as StoredModel.Ready).record.getJSONArray("blocks").getJSONObject(0)
         assertTrue(raw.getJSONArray("magnitudes").isNull(0))
         assertEquals(1.0, raw.getJSONArray("speeds").getDouble(0), 0.0)
@@ -90,5 +91,73 @@ class OnlineWindowVectorsTest {
         assertTrue(point.magnitudeIsKnown)
         assertNull(point.directionDegrees)
         assertEquals(1.2, point.magnitudeKnots, 0.0)
+    }
+
+    /**
+     * CHS data model §4: a download saved before vectors were kept is not coverage, so it is fetched again, and gives no
+     * prediction, slack or window; it reads only as an approximate axis speed until a full-vector download covers it.
+     */
+    @Test fun anAxisOnlyDownloadIsNotCoverageAndReadsOnlyAsAnApproximateAxisSpeed() = withStore { models, store ->
+        val repo = AndroidPredictionRepository(context, models)
+        store.save(id, OnlineWindowBlock(listOf(CurrentPoint(t(0), 1.0), CurrentPoint(t(1), -1.0), CurrentPoint(t(2), -2.0)), 135.0, 315.0), start)
+        assertTrue(store.coverage(id).isEmpty())
+        assertEquals(PredictionResult.Unavailable(PredictionResult.Reason.OUTSIDE_COVERAGE),
+            repo.load(id, TimeSpan(t(0), t(2)), PredictionPurpose.DISPLAY))
+        assertEquals(-1.5, repo.approximateAxisSpeed(id, t(1).plusSeconds(450))!!, 1e-9)
+        assertNull(repo.approximateAxisSpeed(id, t(3)))
+        // A full-vector download over part of it takes over there; the rest stays approximate.
+        store.save(id, OnlineWindowBlock(listOf(known(2, -2.0, 2.0, 315.0), known(3, -1.0, 1.0, 315.0)), 135.0, 315.0), start)
+        assertEquals(listOf(TimeSpan(t(2), t(3))), store.coverage(id))
+        assertNull(repo.approximateAxisSpeed(id, t(2)))
+        assertEquals(1.0, repo.approximateAxisSpeed(id, t(0))!!, 0.0)
+        assertTrue(repo.load(id, TimeSpan(t(2), t(3)), PredictionPurpose.DISPLAY) is PredictionResult.Ready)
+    }
+
+    /** A measured calm without a direction is a downloaded sample, not one saved before vectors were kept. */
+    @Test fun aMeasuredCalmWithoutADirectionIsCoverage() = withStore { models, store ->
+        val calm = CurrentPoint(t(1), 0.0, 0.0, null, magnitudeIsKnown = true)
+        val block = OnlineWindowBlock(listOf(known(0, 1.0, 1.0, 135.0), calm, known(2, -1.0, 1.0, 315.0)), 135.0, 315.0)
+        store.save(id, block, start)
+        assertEquals(listOf(block), models.blocks())
+        assertEquals(listOf(block.span), store.coverage(id))
+        // Stored with its measured magnitude of 0, so it is never mistaken for an older axis-only sample of 0.
+        val raw = (models.read(id, ModelKind.ONLINE_WINDOW) as StoredModel.Ready).record.getJSONArray("blocks").getJSONObject(0)
+        assertEquals(0.0, raw.getJSONArray("magnitudes").getDouble(1), 0.0)
+        assertEquals(0.0, raw.getJSONArray("speeds").getDouble(1), 0.0)
+    }
+
+    /** An axis-only sample of exactly 0 inside a block that keeps vectors stays axis-only: its projection is not a slack. */
+    @Test fun anAxisOnlyZeroBesideDownloadedVectorsIsNotCoverage() = withStore { models, store ->
+        fun array(vararg values: Any?) = org.json.JSONArray(values.map { it ?: org.json.JSONObject.NULL })
+        models.write(id, ModelKind.ONLINE_WINDOW, org.json.JSONObject().put("blocks", org.json.JSONArray().put(org.json.JSONObject()
+            .put("times", array(t(0).epochSecond, t(1).epochSecond, t(2).epochSecond))
+            .put("speeds", array(1.0, 0.0, -1.0)).put("magnitudes", array(1.0, null, 1.0)).put("directions", array(135.0, null, 315.0))
+            .put("floodDirection", 135.0).put("ebbDirection", 315.0))))
+        assertEquals(listOf(TimeSpan(t(0), t(0)), TimeSpan(t(2), t(2))), store.coverage(id))
+        assertEquals(CurrentPoint(t(1), 0.0), models.blocks().single().points[1])
+    }
+
+    /** As iOS's axisOnlyOutside: a download replaces the older axis-only samples inside its span, even across a hole. */
+    @Test fun aDownloadDropsAxisOnlySamplesInsideItsHoles() = withStore { models, store ->
+        store.save(id, OnlineWindowBlock((1..3).map { CurrentPoint(t(it), 1.0) }, 135.0, 315.0), start)
+        store.save(id, OnlineWindowBlock(listOf(known(0, 1.0, 1.0, 135.0), known(4, 1.0, 1.0, 135.0)), 135.0, 315.0), start)
+        assertEquals(listOf(t(0), t(4)), models.blocks().flatMap { it.points }.map { it.time })
+        assertTrue(store.axisOnlyCoverage(id).isEmpty())
+    }
+
+    /** An older axis-only sample off the new grid, inside a download's run, is dropped rather than splitting it. */
+    @Test fun anOffGridAxisOnlySampleInsideADownloadIsDropped() = withStore { models, store ->
+        store.save(id, OnlineWindowBlock(listOf(CurrentPoint(t(0).plusSeconds(450), 1.0)), 135.0, 315.0), start)
+        store.save(id, OnlineWindowBlock(listOf(known(0, 1.0, 1.0, 135.0), known(1, 1.0, 1.0, 135.0)), 135.0, 315.0), start)
+        assertEquals(listOf(TimeSpan(t(0), t(1))), store.coverage(id))
+        assertEquals(listOf(t(0), t(1)), models.blocks().single().points.map { it.time })
+    }
+
+    /** A newly measured calm replaces a moving sample at the same time; a moving speed without a direction does not. */
+    @Test fun aNewlyMeasuredCalmReplacesAMovingSample() = withStore { models, store ->
+        store.save(id, OnlineWindowBlock(listOf(known(0, 2.0, 2.0, 135.0), known(1, 2.0, 2.0, 135.0)), 135.0, 315.0), start)
+        val calm = CurrentPoint(t(1), 0.0, 0.0, null, magnitudeIsKnown = true)
+        store.save(id, OnlineWindowBlock(listOf(calm), 135.0, 315.0), start)
+        assertEquals(calm, models.blocks().single().points[1])
     }
 }

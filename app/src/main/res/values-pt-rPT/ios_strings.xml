@@ -226,6 +226,7 @@
     <string name="card_slack">"Estofo"</string>
     <string name="card_flooding">"Em enchente"</string>
     <string name="card_ebbing">"Em vazante"</string>
+    <string name="card_approximate_axis">"Velocidade aproximada no eixo da estação"</string>
     <string name="card_not_downloaded">"Não descarregado"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

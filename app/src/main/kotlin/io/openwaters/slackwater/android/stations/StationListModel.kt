@@ -337,7 +337,12 @@ class StationListModel internal constructor(
                 Log.w("Slackwater", "Curve unavailable for ${id.value}", error)
                 null
             }
-            CardData(cardReading(result, at), curve, result.blockAt(at)?.approximate == true)
+            val reading = cardReading(result, at)
+            // An online gate with only an older axis-only download shows that speed, labelled, until it refreshes.
+            val axis = if (reading == CardReading.NotDownloaded || reading == CardReading.Unavailable)
+                predictions.approximateAxisSpeed(id, at) else null
+            if (axis != null) CardData(CardReading.ApproximateAxis(kotlin.math.abs(axis)), null, false)
+            else CardData(reading, curve, result.blockAt(at)?.approximate == true)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             Log.w("Slackwater", "Reading unavailable for ${id.value}", error)

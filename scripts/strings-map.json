@@ -1338,6 +1338,11 @@
       "english": "Ebbing"
     },
     {
+      "name": "card_approximate_axis",
+      "key": "Approximate axis speed",
+      "english": "Approximate axis speed"
+    },
+    {
       "name": "card_not_downloaded",
       "key": "Not downloaded",
       "english": "Not downloaded"

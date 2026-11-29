@@ -59,6 +59,82 @@ class OnlineGateDownloadsTest {
         assertEquals(1, attempts)
     }
 
+    /** As iOS's onlineRefreshDue: an older axis-only download that reaches today's first instant still defers on Data Saver. */
+    @Test fun dataSaverDefersWhileAnAxisOnlyDownloadReachesTodaysStart() = runBlocking {
+        var attempts = 0
+        saver.value = true
+        var legacy = listOf(TimeSpan(now.minusSeconds(30 * 86400L), now))
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(full) },
+            network, saver, { now }, retryDelayMillis = 1, axisOnlyCoverage = { legacy })
+        downloads.prefetch(listOf(gate.id))
+        assertEquals(0, attempts)
+        legacy = listOf(TimeSpan(now.minusSeconds(30 * 86400L), now.minusSeconds(900)))
+        downloads.prefetch(listOf(gate.id))
+        assertEquals(1, attempts)
+    }
+
+    /** Opening a gate while a background refresh of it decides to wait still downloads it. */
+    @Test fun openingAGateJoinedToADeferredRefreshFetches() = runBlocking {
+        var attempts = 0
+        saver.value = true
+        val reading = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val legacy = listOf(TimeSpan(now.minusSeconds(86400L), now.plusSeconds(10 * 86400L)))
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(full) },
+            network, saver, { now }, retryDelayMillis = 1,
+            axisOnlyCoverage = { reading.complete(Unit); release.await(); legacy })
+        val prefetch = launch { downloads.prefetch(listOf(gate.id)) }
+        reading.await()
+        val opened = async { downloads.fetch(gate.id, day) }
+        delay(100)
+        release.complete(Unit)
+        prefetch.join()
+        assertTrue(opened.await())
+        assertEquals(1, attempts)
+    }
+
+    /** As iOS's legacyOnlineNeedsRefresh: only a gate whose today rests on axis-only samples is queued for a refresh. */
+    @Test fun aGateIsQueuedForRefreshWhileAxisOnlySamplesHoldItsToday() = runBlocking {
+        val other = StationId("chs-other")
+        val legacy = mutableMapOf(gate.id to listOf(TimeSpan(now.minusSeconds(86400L), now)))
+        val vectors = mutableMapOf<StationId, List<TimeSpan>>()
+        val downloads = OnlineGateDownloads({ if (it == gate.id) gate else null }, { vectors[it].orEmpty() }, { _, _, _ -> },
+            network, saver, { now.plusSeconds(3600) }, retryDelayMillis = 1,
+            axisOnlyCoverage = { legacy[it].orEmpty() }, storedGates = { setOf(gate.id, other) })
+        assertEquals(setOf(gate.id), downloads.legacyRefreshes())
+        // Vectors covering today end it, however far ahead the old samples reach.
+        legacy[gate.id] = listOf(TimeSpan(now.plusSeconds(55 * 86400L), now.plusSeconds(87 * 86400L)))
+        vectors[gate.id] = listOf(TimeSpan(now.minusSeconds(2 * 86400L), now.plusSeconds(30 * 86400L)))
+        assertEquals(emptySet<StationId>(), downloads.legacyRefreshes())
+        // Old samples that end before today's start can't be refreshed.
+        vectors.clear()
+        legacy[gate.id] = listOf(TimeSpan(now.minusSeconds(3 * 86400L), now.minusSeconds(1)))
+        assertEquals(emptySet<StationId>(), downloads.legacyRefreshes())
+    }
+
+    /** A file that can't be read leaves only its own gate out of the refresh scan. */
+    @Test fun anUnreadableWindowLeavesOnlyItsGateOutOfTheRefreshScan() = runBlocking {
+        val broken = StationIdentity(StationId("chs-broken"), "Broken", "", 0.0, 0.0, StationKind.CanadianCurrent, timezone = "UTC")
+        val downloads = OnlineGateDownloads({ id -> listOf(gate, broken).firstOrNull { it.id == id } }, { id ->
+            if (id == broken.id) throw java.io.IOException("unreadable") else emptyList()
+        }, { _, _, _ -> }, network, saver, { now }, retryDelayMillis = 1,
+            axisOnlyCoverage = { listOf(TimeSpan(now.minusSeconds(86400L), now)) }, storedGates = { setOf(broken.id, gate.id) })
+        assertEquals(setOf(gate.id), downloads.legacyRefreshes())
+    }
+
+    /** CHS data model §4: on Data Saver, a background refresh leaves a gate whose older axis-only download still reaches today. */
+    @Test fun dataSaverDefersRefreshingAnAxisOnlyDownloadButOpeningItFetches() = runBlocking {
+        var attempts = 0
+        saver.value = true
+        val legacy = listOf(TimeSpan(now.minusSeconds(86400L), now.plusSeconds(10 * 86400L)))
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(full) },
+            network, saver, { now }, retryDelayMillis = 1, axisOnlyCoverage = { legacy })
+        downloads.prefetch(listOf(gate.id))
+        assertEquals(0, attempts)
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(1, attempts)
+    }
+
     @Test fun prefetchAndDetailShareTheSameTransferEvenInDataSaver() = runBlocking {
         var tries = 0
         val entered = CompletableDeferred<Unit>()

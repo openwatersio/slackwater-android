@@ -1,5 +1,9 @@
 package io.openwaters.slackwater.android.detail
 
+import io.openwaters.slackwater.android.stations.kind
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalConfiguration
 import io.openwaters.almanac.MoonIllumination
 import io.openwaters.slackwater.android.SlackwaterTheme
 import io.openwaters.slackwater.android.StationDialogContent
@@ -213,6 +217,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     if (station != null) DetailFeedback(station, selected ?: clock, link, unavailable = true)
                 }
                 missing -> {
+                    LegacyAxisNow(repository, station.id, revision, clock, prefs.speedUnit)
                     val saved = onlineCoverage(station.id, revision)
                     if (saved.isNotEmpty()) ScheduleWeekBar(requestedDay, requestedDay.plusDays(6), clock, zone,
                         choose = { picker = requestedDay.toString() }, change = { pickDay(requestedDay.plusWeeks(it.toLong())) })
@@ -393,4 +398,36 @@ private fun OnlineAlternative(station: StationIdentity, model: StationListModel,
         }
     }
     alternative?.let { TextButton(onClick = { open(it.id) }) { Text(stringResource(R.string.detail_instead, it.name)) } }
+}
+
+/**
+ * CHS data model §4 and detail §11: an online gate whose download predates kept vectors shows that download's speed now
+ * as an approximate axis speed, with no slack or window, until a full-vector download covers today.
+ */
+@Composable
+private fun LegacyAxisNow(repository: PredictionRepository, id: StationId, revision: Long, now: Instant, unit: SpeedUnit) {
+    // The page's clock ticks while it is open, so "Now" follows it and clears once no axis-only sample covers it.
+    val speed by produceState<Double?>(null, repository, id, revision, now) {
+        value = repository.approximateAxisSpeed(id, now)
+    }
+    val knots = speed ?: return
+    val locale = LocalConfiguration.current.locales[0]
+    val value = formatSpeedValue(kotlin.math.abs(knots), unit.kind, locale)
+    val label = stringResource(R.string.card_approximate_axis)
+    val printed = stringResource(R.string.card_value_unit, value, stringResource(when (unit) {
+        SpeedUnit.KNOTS -> R.string.unit_knots
+        SpeedUnit.KILOMETRES_PER_HOUR -> R.string.unit_kilometres_per_hour
+        SpeedUnit.METRES_PER_SECOND -> R.string.unit_metres_per_second
+    }))
+    val spoken = "$label " + stringResource(R.string.card_value_unit, value, stringResource(when (unit) {
+        SpeedUnit.KNOTS -> R.string.spoken_knots
+        SpeedUnit.KILOMETRES_PER_HOUR -> R.string.spoken_kilometres_per_hour
+        SpeedUnit.METRES_PER_SECOND -> R.string.spoken_metres_per_second
+    }))
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(R.string.chart_now), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(printed, style = MaterialTheme.typography.titleLarge)
+    }
 }

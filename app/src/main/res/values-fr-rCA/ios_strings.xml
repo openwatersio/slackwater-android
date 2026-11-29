@@ -226,6 +226,7 @@
     <string name="card_slack">"Étale"</string>
     <string name="card_flooding">"Flot"</string>
     <string name="card_ebbing">"Jusant"</string>
+    <string name="card_approximate_axis">"Vitesse approximative selon l’axe de la station"</string>
     <string name="card_not_downloaded">"Non téléchargé"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

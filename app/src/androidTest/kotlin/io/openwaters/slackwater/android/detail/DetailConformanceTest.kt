@@ -138,7 +138,7 @@ class DetailConformanceTest {
                 release.await()
                 val start = anchor.minusSeconds(48 * 3600L)
                 val points = List((48 + 30 * 24) * 4 + 1) { index ->
-                    io.openwaters.slackwater.CurrentPoint(start.plusSeconds(900L * index), kotlin.math.cos(index / 8.0))
+                    io.openwaters.slackwater.android.data.downloaded(start.plusSeconds(900L * index), kotlin.math.cos(index / 8.0), 40.0, 220.0)
                 }
                 store.save(station.id, OnlineWindowBlock(points, 40.0, 220.0), today)
             }, network, kotlinx.coroutines.flow.MutableStateFlow(false), { now },
@@ -161,7 +161,7 @@ class DetailConformanceTest {
                 val day = now.atZone(zone).toLocalDate()
                 val window = io.openwaters.slackwater.android.core.timeline.TimelineWindow.fixed(day, zone)
                 val points = List(228 * 4 + 1) { index ->
-                    io.openwaters.slackwater.CurrentPoint(window.start.plusSeconds(900L * index), kotlin.math.cos(index / 8.0))
+                    io.openwaters.slackwater.android.data.downloaded(window.start.plusSeconds(900L * index), kotlin.math.cos(index / 8.0), 40.0, 220.0)
                 }
                 runBlocking { store.save(id, OnlineWindowBlock(points, 40.0, 220.0), now) }
             }

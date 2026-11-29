@@ -207,7 +207,8 @@ private fun Context.readingLine(reading: CardReading, prefs: ReadingPreferences,
             marked(text, mark, phaseColor(reading.state))
         }
         is CardReading.Derived -> phase(reading.phase).let { marked(it, it, phaseColor(reading.phase)) }
-        CardReading.NotDownloaded -> getString(R.string.card_not_downloaded)
+        // The widget reads predictions only, so an older axis-only download never reaches it (CHS data model §4).
+        CardReading.NotDownloaded, is CardReading.ApproximateAxis -> getString(R.string.card_not_downloaded)
         CardReading.Unavailable -> getString(R.string.card_unavailable)
     }
 }

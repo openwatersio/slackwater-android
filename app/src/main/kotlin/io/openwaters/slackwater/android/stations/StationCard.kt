@@ -146,6 +146,28 @@ private fun readingText(reading: CardReading, preferences: ReadingPreferences): 
                     if (reading.approximate) stringResource(R.string.card_spoken_approximate, value) else value, spokenUnit, spokenState),
             )
         }
+        is CardReading.ApproximateAxis -> {
+            val unit = preferences.speedUnit
+            val value = formatSpeedValue(reading.speedKnots, unit.kind, locale)
+            val label = stringResource(R.string.card_approximate_axis)
+            ReadingText(
+                value = stringResource(R.string.card_value_unit, value, stringResource(when (unit) {
+                    SpeedUnit.KNOTS -> R.string.unit_knots
+                    SpeedUnit.KILOMETRES_PER_HOUR -> R.string.unit_kilometres_per_hour
+                    SpeedUnit.METRES_PER_SECOND -> R.string.unit_metres_per_second
+                })),
+                state = label,
+                stateColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                glyph = null,
+                glyphColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                glyphRotation = 0f,
+                spoken = "$label " + stringResource(R.string.card_value_unit, value, stringResource(when (unit) {
+                    SpeedUnit.KNOTS -> R.string.spoken_knots
+                    SpeedUnit.KILOMETRES_PER_HOUR -> R.string.spoken_kilometres_per_hour
+                    SpeedUnit.METRES_PER_SECOND -> R.string.spoken_metres_per_second
+                })),
+            )
+        }
         is CardReading.Derived -> {
             val state = stateWord(reading.phase)
             ReadingText(

@@ -51,6 +51,12 @@ sealed interface CardReading {
 
     data class Derived(val phase: CardCurrentState) : CardReading
 
+    /**
+     * CHS data model §4: an online download saved before vectors were kept, read as the size of its signed flood-axis
+     * speed and labelled an approximate axis speed, with no phase, set, slack or window.
+     */
+    data class ApproximateAxis(val speedKnots: Double) : CardReading
+
     /** No predictions on this device yet: a Canadian station waiting for its download. */
     data object NotDownloaded : CardReading
 

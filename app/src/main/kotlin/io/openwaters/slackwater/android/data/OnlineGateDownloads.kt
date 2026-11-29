@@ -27,6 +27,8 @@ internal class OnlineGateDownloads(
     val restricted: StateFlow<Boolean>,
     private val clock: () -> Instant = Instant::now,
     private val retryDelayMillis: Long = 60_000,
+    private val axisOnlyCoverage: suspend (StationId) -> List<TimeSpan> = { emptyList() },
+    private val storedGates: suspend () -> Set<StationId> = { emptySet() },
 ) {
     private val pending = ConcurrentHashMap<Pair<StationId, LocalDate>, CompletableDeferred<Boolean?>>()
     private val retryWake = ConcurrentHashMap<StationId, MutableStateFlow<Long>>()
@@ -53,7 +55,8 @@ internal class OnlineGateDownloads(
         mutableStates.update { states -> states.filterValues { it != OnlineDownloadState.OFFLINE } }
     }
 
-    private enum class Attempt { COVERED, UNAVAILABLE, RETRY }
+    /** [DEFERRED]: an automatic refresh that chose not to download, which a request joining it tries again itself. */
+    private enum class Attempt { COVERED, UNAVAILABLE, RETRY, DEFERRED }
 
     private suspend fun attempt(
         station: StationIdentity, day: LocalDate, manual: Boolean, refresh: Boolean, last: Boolean,
@@ -68,6 +71,12 @@ internal class OnlineGateDownloads(
                 covered.end >= anchor.plus(Duration.ofDays(30)).minus(Duration.ofHours(12)))) {
             status(id, day, null)
             return Attempt.COVERED
+        }
+        // CHS data model §4: with Data Saver on a metered network, an automatic refresh waits while a download saved before
+        // vectors were kept still reaches the day, as iOS's onlineRefreshDue does on a constrained network.
+        if (covered == null && refresh && !manual && restricted.value && axisOnlyCoverage(id).any { it.end >= anchor }) {
+            status(id, day, null)
+            return Attempt.DEFERRED
         }
         if (!online.value) {
             status(id, day, OnlineDownloadState.OFFLINE)
@@ -134,6 +143,7 @@ internal class OnlineGateDownloads(
                     if (joined != null && (!manual || joined)) return joined
                     continue
                 }
+                if (first == Attempt.DEFERRED) return false // result stays null, so a joined request tries itself
                 val final = if (first != Attempt.RETRY) first else {
                     if (withTimeoutOrNull(retryDelayMillis) { wake.first { it != generation } } != null) {
                         result = false
@@ -142,6 +152,7 @@ internal class OnlineGateDownloads(
                     suspend fun retry() = hold.withLock { attempt(station, day, manual, refresh, last = true) }
                     if (background) prefetchLane.withLock { retry() } else retry()
                 }
+                if (final == Attempt.DEFERRED) return false // a deferred retry also leaves the request to a joined one
                 result = final == Attempt.COVERED
                 return result
             } catch (cancelled: CancellationException) {
@@ -168,6 +179,24 @@ internal class OnlineGateDownloads(
 
     suspend fun refreshIfStale(id: StationId, day: LocalDate) = withContext(Dispatchers.IO) {
         stationFor(id)?.let { request(it, day, refresh = true) }
+    }
+
+    /**
+     * CHS data model §4, as iOS's legacyOnlineNeedsRefresh: the saved gates whose local today no downloaded vectors
+     * cover, while samples saved before vectors were kept reach it. Each is refreshed until today is covered.
+     */
+    suspend fun legacyRefreshes(): Set<StationId> = withContext(Dispatchers.IO) {
+        storedGates().filterTo(mutableSetOf()) { id ->
+            val station = stationFor(id) ?: return@filterTo false
+            val zone = station.currentGateZone()
+            val today = clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
+            // One unreadable file leaves only its own gate out of this scan.
+            try {
+                coverage(id).none { today in it } && axisOnlyCoverage(id).any { it.end >= today }
+            } catch (_: IOException) {
+                false
+            }
+        }
     }
 
     suspend fun prefetch(ids: Collection<StationId>): Duration = withContext(Dispatchers.IO) {
@@ -220,7 +249,7 @@ internal class OnlineGateDownloads(
             }, store::coverage, { station, anchor, today ->
                 val result = source.fetch(station, anchor)
                 store.save(station.id, OnlineWindowBlock(result.points, result.floodDirection, result.ebbDirection), today)
-            }, online, restricted)
+            }, online, restricted, axisOnlyCoverage = store::axisOnlyCoverage, storedGates = store::storedStations)
             watchDownloadNetwork(app, preserveHandoffs = true) { available, limited, _ ->
                 restricted.value = limited
                 if (available && !online.value) service.reconnected()

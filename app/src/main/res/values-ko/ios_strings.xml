@@ -226,6 +226,7 @@
     <string name="card_slack">"정조"</string>
     <string name="card_flooding">"창조 중"</string>
     <string name="card_ebbing">"낙조 중"</string>
+    <string name="card_approximate_axis">"관측소 축 방향의 대략적인 유속"</string>
     <string name="card_not_downloaded">"다운로드 안 됨"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

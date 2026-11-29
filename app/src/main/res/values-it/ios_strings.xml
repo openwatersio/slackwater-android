@@ -226,6 +226,7 @@
     <string name="card_slack">"Stanca"</string>
     <string name="card_flooding">"In flusso"</string>
     <string name="card_ebbing">"In riflusso"</string>
+    <string name="card_approximate_axis">"Velocità approssimativa lungo l’asse della stazione"</string>
     <string name="card_not_downloaded">"Non scaricata"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

@@ -24,7 +24,7 @@ class AndroidPredictionRepositoryTest {
         val models = ModelStore(dir)
         val store = OnlineWindowStore(models)
         fun row(vararg seconds: Number) = JSONObject().put("times", JSONArray(seconds.toList()))
-            .put("speeds", JSONArray(listOf(-1.0, 1.0))).put("floodDirection", 20).put("ebbDirection", 215)
+            .put("speeds", JSONArray(listOf(-1.0, 1.0))).put("floodDirection", 20).put("ebbDirection", 215).asDownloaded()
         try {
             val records = JSONArray().put(row(1.001, 901.001)).put(row(5.0001, 6))
                 .put("corrupt").put(row(10_000, 10_900))
@@ -32,7 +32,7 @@ class AndroidPredictionRepositoryTest {
             val fractional = TimeSpan(Instant.ofEpochMilli(1001), Instant.ofEpochMilli(901001))
             val whole = TimeSpan(Instant.ofEpochSecond(10_000), Instant.ofEpochSecond(10_900))
             assertEquals(listOf(fractional, whole), store.coverage(id))
-            val incoming = OnlineWindowBlock(listOf(CurrentPoint(Instant.ofEpochMilli(30_000_001), 2.0)), 22.0, 215.0)
+            val incoming = OnlineWindowBlock(listOf(downloaded(Instant.ofEpochMilli(30_000_001), 2.0, 22.0, 215.0)), 22.0, 215.0)
             store.save(id, incoming, incoming.span.start)
             assertEquals(listOf(fractional, whole, incoming.span), OnlineWindowStore(ModelStore(dir)).coverage(id))
             val saved = (models.read(id, ModelKind.ONLINE_WINDOW) as StoredModel.Ready).record.getJSONArray("blocks")
@@ -48,7 +48,7 @@ class AndroidPredictionRepositoryTest {
         val id = StationId("chs-arran-rapids")
         val today = Instant.parse("2026-07-15T00:00:00Z")
         fun week(start: Instant) = OnlineWindowBlock(
-            listOf(CurrentPoint(start, -1.0), CurrentPoint(start.plusSeconds(900), 1.0)), 20.0, 215.0)
+            listOf(downloaded(start, -1.0, 20.0, 215.0), downloaded(start.plusSeconds(900), 1.0, 20.0, 215.0)), 20.0, 215.0)
         val first = week(today)
         val second = week(today.plusSeconds(7 * 86400L))
         try {
@@ -90,7 +90,7 @@ class AndroidPredictionRepositoryTest {
         val id = StationId("chs-arran-rapids")
         val today = Instant.parse("2026-07-15T00:00:00Z")
         fun block(start: Instant, vararg speeds: Double) = OnlineWindowBlock(
-            speeds.mapIndexed { i, speed -> CurrentPoint(start.plusSeconds(i * 600L), speed) }, 22.0, 215.0)
+            speeds.mapIndexed { i, speed -> downloaded(start.plusSeconds(i * 600L), speed, 22.0, 215.0) }, 22.0, 215.0)
         try {
             val old = block(today.minusSeconds(90 * 86400L), 1.0, 2.0)
             store.save(id, old, today)
@@ -199,7 +199,7 @@ class AndroidPredictionRepositoryTest {
             }
             val online = "chs-arran-rapids"
             val block = JSONObject().put("times",JSONArray(listOf(start.epochSecond,start.epochSecond+900,start.epochSecond+3600)))
-                .put("speeds",JSONArray(listOf(-1.0,1.0,2.0))).put("floodDirection",20).put("ebbDirection",215)
+                .put("speeds",JSONArray(listOf(-1.0,1.0,2.0))).put("floodDirection",20).put("ebbDirection",215).asDownloaded()
             store.write(StationId(online),ModelKind.ONLINE_WINDOW,block)
             val windows = (load(online) as PredictionResult.Disjoint).blocks
             assertEquals(2,windows.size)
@@ -212,7 +212,7 @@ class AndroidPredictionRepositoryTest {
             assertEquals(PredictionResult.Unavailable(PredictionResult.Reason.OUTSIDE_COVERAGE),load(online,range=TimeSpan(hole,hole)))
             assertEquals(PredictionResult.Unavailable(PredictionResult.Reason.UNSUPPORTED_PURPOSE),load(online,PredictionPurpose.ALERT))
             val fill = JSONObject().put("times",JSONArray(listOf(start.epochSecond+900,start.epochSecond+1800,start.epochSecond+2700)))
-                .put("speeds",JSONArray(listOf(2.0,3.0,1.5))).put("floodDirection",20).put("ebbDirection",215)
+                .put("speeds",JSONArray(listOf(2.0,3.0,1.5))).put("floodDirection",20).put("ebbDirection",215).asDownloaded()
             store.write(StationId(online),ModelKind.ONLINE_WINDOW,JSONObject().put("blocks",JSONArray().put(block).put(fill)))
             val complete = load(online,PredictionPurpose.WIDGET,TimeSpan(start,start.plusSeconds(3600))) as PredictionResult.Ready
             val points = (complete.series as PredictionSeries.Current).points

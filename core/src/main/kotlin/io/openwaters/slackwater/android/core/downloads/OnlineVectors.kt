@@ -10,6 +10,12 @@ import kotlin.math.cos
 /** A measured speed whose direction is missing: the water's speed is known, its set and its flood-axis share are not. */
 val CurrentPoint.isUnknownVector: Boolean get() = magnitudeIsKnown && directionDegrees == null && magnitudeKnots > 0
 
+/**
+ * A sample from a download saved before vectors were kept (CHS data model §4): its signed flood-axis speed alone, which
+ * cannot establish the full speed or a true slack. A sample downloaded since has a direction, or a measured speed.
+ */
+val CurrentPoint.isAxisOnly: Boolean get() = directionDegrees == null && !magnitudeIsKnown
+
 /** How far an official set may sit from a published bearing and still read as along it. */
 const val BEARING_TOLERANCE_DEGREES = 1.0
 

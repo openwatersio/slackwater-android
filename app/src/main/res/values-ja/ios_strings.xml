@@ -226,6 +226,7 @@
     <string name="card_slack">"潮止まり"</string>
     <string name="card_flooding">"上げ潮流"</string>
     <string name="card_ebbing">"下げ潮流"</string>
+    <string name="card_approximate_axis">"観測点の軸方向のおおよその流速"</string>
     <string name="card_not_downloaded">"未ダウンロード"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

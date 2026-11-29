@@ -226,6 +226,7 @@
     <string name="card_slack">"Strømstille"</string>
     <string name="card_flooding">"Inngående strøm"</string>
     <string name="card_ebbing">"Utgående strøm"</string>
+    <string name="card_approximate_axis">"Omtrentlig hastighet langs stasjonsaksen"</string>
     <string name="card_not_downloaded">"Ikke lastet ned"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>

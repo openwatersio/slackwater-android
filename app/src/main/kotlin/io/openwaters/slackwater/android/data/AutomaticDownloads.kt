@@ -6,6 +6,7 @@ import io.openwaters.slackwater.android.core.station.LocationSlot
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.fixCoordinate
 import io.openwaters.slackwater.android.stations.StationListModel
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 
@@ -51,11 +52,27 @@ internal fun heldOrigin(slot: LocationSlot, held: Coordinate?): Coordinate? = wh
     LocationSlot.Locating, LocationSlot.Failed -> held
 }
 
-/** The online current gates to keep current: the automatic candidates and every explicit request, while online. */
+/**
+ * The online current gates to keep current, while online: the automatic candidates, every explicit request, and every
+ * saved gate whose today is held only by samples from before vectors were kept, unless the user cancelled it, so each is
+ * refreshed to full vectors ([OnlineGateDownloads.legacyRefreshes], CHS data model §4).
+ */
 internal fun automaticOnlineCandidates(context: Context, fitCandidates: Flow<List<StationId>>): Flow<Set<StationId>> {
     val store = StationListModel.get(context).places.downloads
     val downloads = OnlineGateDownloads.get(context)
-    return combine(fitCandidates, store.state, downloads.online) { ids, intent, online ->
-        if (!online) emptySet() else (ids + intent.getOrNull()?.requested.orEmpty()).toSet()
+    // Each scan decodes every saved window off the main thread and runs to the end; writes during it are folded into one
+    // more scan. The first set waits for it, since a background run decides from that set whether there is anything to
+    // download. A listing that fails leaves those gates out until the next write, without stopping automatic downloads.
+    val legacy = ModelStore.get(context).revision.map {
+        try {
+            downloads.legacyRefreshes()
+        } catch (_: IOException) {
+            emptySet()
+        }
+    }.distinctUntilChanged()
+    return combine(fitCandidates, store.state, downloads.online, legacy) { ids, intent, online, stale ->
+        // An unreadable intent can't say which gates were cancelled, so none is refreshed for this reason until it reads.
+        val saved = intent.getOrNull()
+        if (!online) emptySet() else (ids + saved?.requested.orEmpty() + (if (saved == null) emptySet() else stale - saved.cancelled)).toSet()
     }
 }
