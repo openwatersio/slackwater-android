@@ -41,13 +41,31 @@ class ReducedMotionTest {
     }
 
     @After fun restoreAnimations() {
-        shell(previousScale?.let { "settings put global animator_duration_scale $it" }
-            ?: "settings delete global animator_duration_scale")
+        // Android 8 keeps its current scale when the row is deleted, so write the default back instead.
+        shell("settings put global animator_duration_scale ${previousScale ?: "1"}")
+        if ((previousScale?.toFloatOrNull() ?: 1f) == 0f) return
+        // Later tests in this process must not inherit the reduced setting.
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (!ValueAnimator.areAnimatorsEnabled() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(50)
+        assertTrue("The app never saw animations restored", ValueAnimator.areAnimatorsEnabled())
     }
 
     private fun offset(): Float? = compose.onAllNodes(androidx.compose.ui.test.hasTestTag("detailTimeline"))
         .fetchSemanticsNodes().firstOrNull()?.config
         ?.getOrElseNullable(SemanticsProperties.HorizontalScrollAxisRange) { null }?.value?.invoke()
+
+    /**
+     * The pills return 450 ms after rest on the controller's own clock, which is real time, so step paused frames
+     * with real time between them until the pill tagged [tag] appears.
+     */
+    private fun awaitPill(tag: String) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isEmpty() &&
+            SystemClock.uptimeMillis() < deadline) {
+            compose.mainClock.advanceTimeByFrame()
+            SystemClock.sleep(16)
+        }
+    }
 
     /** Steps [frames] paused frames and returns the strip's offset after each one. */
     private fun frames(frames: Int) = (1..frames).map { compose.mainClock.advanceTimeByFrame(); offset() }
@@ -71,13 +89,13 @@ class ReducedMotionTest {
             assertTrue("The strip never laid out", opened != null && opened > 0f)
             // An ordinary opening rides two hours, 36 units, over 650 ms.
             assertEquals("The opening travelled", listOf(opened), frames(60).distinct())
-            // The pills return 450 ms after rest.
-            compose.mainClock.advanceTimeBy(1_000)
+            awaitPill("detailCommentary")
+            assertEquals("Waiting for the pills moved the strip", opened, offset())
             compose.onNodeWithTag("detailCommentary").performClick()
             val after = frames(30)
             assertNotEquals("Commentary did not move the strip", opened, after.first())
             assertEquals("Commentary travelled instead of landing", listOf(after.first()), after.distinct())
-            compose.mainClock.advanceTimeBy(1_000)
+            awaitPill("detailNow")
             compose.onNodeWithTag("detailNow").performClick()
             val home = frames(30)
             // Now refreshes the session's now, a few seconds and a fraction of a unit past the opening.

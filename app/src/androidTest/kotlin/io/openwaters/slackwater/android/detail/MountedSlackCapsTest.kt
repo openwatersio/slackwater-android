@@ -109,8 +109,8 @@ class MountedSlackCapsTest {
                 while (offset <= 17.5) {
                     val at = side * offset
                     val ink = if (offset < 3) Ink.GREEN else Ink.BLUE
-                    // The now dot's halo breaks the curve around it.
-                    if (offset !in 2.75..3.25 && abs(at - plot.nowOffset) > 7) assertTrue("Expected $ink at ${plot.describe(at, plot.stroke(at))}", plot.ink(at, ink))
+                    // The now dot's 6 dp halo breaks this steep curve within about 4 dp of now.
+                    if (offset !in 2.75..3.25 && abs(at - plot.nowOffset) > 4.5) assertTrue("Expected $ink at ${plot.describe(at, plot.stroke(at))}", plot.ink(at, ink))
                     offset += .25
                 }
                 for (gap in listOf(19.0, 19.4)) {
