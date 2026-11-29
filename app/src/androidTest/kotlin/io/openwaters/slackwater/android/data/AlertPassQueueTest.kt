@@ -1,7 +1,22 @@
 package io.openwaters.slackwater.android.data
 
+import android.app.PendingIntent
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.openwaters.slackwater.android.alerts.AlarmAccess
+import io.openwaters.slackwater.android.alerts.AlarmScheduler
+import io.openwaters.slackwater.android.core.planning.AlertOccurrence
+import io.openwaters.slackwater.android.core.planning.AlertRule
+import io.openwaters.slackwater.android.core.planning.AlertTrigger
+import io.openwaters.slackwater.android.core.planning.ReminderEntitlement
+import io.openwaters.slackwater.android.core.station.StationId
+import java.io.File
 import java.io.IOException
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.*
 import java.util.UUID
 import kotlinx.coroutines.*
@@ -9,6 +24,19 @@ import kotlinx.coroutines.channels.Channel
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
+
+/** Alarm inventory whose commits fail while [failing] is set. */
+private class FailingInventory(private val real: SharedPreferences) : SharedPreferences by real {
+    @Volatile var failing = false
+    @Volatile var failed = 0
+
+    override fun edit(): SharedPreferences.Editor = Editor(real.edit())
+
+    private inner class Editor(private val editor: SharedPreferences.Editor) : SharedPreferences.Editor by editor {
+        override fun putStringSet(key: String?, values: MutableSet<String>?) = apply { editor.putStringSet(key, values) }
+        override fun commit(): Boolean = if (failing) false.also { failed++ } else editor.commit()
+    }
+}
 
 @RunWith(AndroidJUnit4::class)
 class AlertPassQueueTest {
@@ -27,7 +55,7 @@ class AlertPassQueueTest {
         try {
             val started = Channel<Set<UUID>>(Channel.UNLIMITED)
             val finish = Channel<Unit>()
-            val queue = AlertPassQueue(scope) {
+            val queue = AlertPassQueue(scope, sync = {}) {
                 started.send(it)
                 finish.receive()
             }
@@ -44,6 +72,86 @@ class AlertPassQueueTest {
             assertEquals(emptySet<UUID>(), withTimeout(5000) { started.receive() })
         } finally {
             scope.cancel()
+        }
+    }
+
+    // Alerts §6 at 96567d88: one immediate reminder per rule edit, even when the alarm sync after the plan fails.
+    @Test fun aFailedAlarmSyncAfterTheSavedPlanDoesNotReplayTheEdit() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val planFile = File(app.cacheDir, "${UUID.randomUUID()}.preferences_pb")
+        val inventoryName = "alarm-test-${UUID.randomUUID()}"
+        val inventory = FailingInventory(app.getSharedPreferences(inventoryName, Context.MODE_PRIVATE))
+        val scheduler = AlarmScheduler(app, inventory)
+        val alarmAccess = AlarmAccess(notificationsAllowed = true, exactAllowed = false)
+        val entitlement = ReminderEntitlement.Purchased
+        val storeJob = SupervisorJob()
+        val queueScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        // Days ahead, so the test's alarms cannot fire while it runs.
+        val start = Instant.now().plus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS)
+        val lows = listOf(start.plusSeconds(40 * 60), start.plusSeconds(12 * 3600 + 50 * 60))
+        var rule = AlertRule(stationId = StationId("test"), trigger = AlertTrigger.TideExtreme(high = false), leadSeconds = 1800)
+        var now = start
+        val store = DeliveryPlanStore(PreferenceDataStoreFactory.create(scope = CoroutineScope(storeJob + Dispatchers.IO)) { planFile })
+        val planned = Channel<Set<UUID>>(Channel.UNLIMITED)
+        val synced = Channel<Unit>(Channel.UNLIMITED)
+        val queue = AlertPassQueue(
+            queueScope,
+            sync = {
+                try {
+                    scheduler.applyPlan(store.plan.first(), now, alarmAccess)
+                } finally {
+                    synced.send(Unit)
+                }
+            },
+        ) { ids ->
+            try {
+                val occurrences = lows.map { AlertOccurrence(rule.id, it, it.minusSeconds(rule.leadSeconds)) }
+                store.rebuild(listOf(rule), occurrences, emptyList(), now, entitlement, ids)
+            } finally {
+                planned.send(ids)
+            }
+        }
+        suspend fun pass(newRule: UUID? = null): Set<UUID> {
+            queue.request(newRule)
+            return withTimeout(5000) { planned.receive().also { synced.receive() } }
+        }
+        fun token(key: String) = PendingIntent.getBroadcast(app, 0, AlarmScheduler.intent(app, key),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+        try {
+            pass(rule.id)
+            assertEquals(lows, store.plan.first()!!.notifications.map { it.event })
+
+            // The lead becomes a day, so both lows are overdue; the edit brings the first one forward. The sync
+            // installs its alarm, then fails to commit the inventory that drops the second low's alarm. Cancel the
+            // first low's alarm beforehand, so only the edit's sync can install it again.
+            rule = rule.copy(leadSeconds = 86_400)
+            val firstKey = "${rule.id}.${lows.first().epochSecond}"
+            token(firstKey)!!.cancel()
+            assertNull(token(firstKey))
+            inventory.failing = true
+            assertEquals(setOf(rule.id), pass(rule.id))
+            inventory.failing = false
+            val due = store.plan.first()!!.notifications.single()
+            assertEquals(firstKey, due.key)
+            assertEquals(now, due.fire)
+            assertEquals(1, inventory.failed)
+            assertEquals(lows.map { "${rule.id}.${it.epochSecond}" }.toSet(), inventory.getStringSet("keys", null))
+            assertNotNull("The edit's alarm is installed before the commit fails", token(due.key))
+
+            // Android delivers it before the next pass.
+            now = start.plusSeconds(60)
+            assertTrue(store.consume(due, now, entitlement, valid = true))
+
+            now = start.plusSeconds(120)
+            assertEquals(emptySet<UUID>(), pass())
+            assertEquals(emptyList<AlertOccurrence>(), store.plan.first()!!.notifications)
+        } finally {
+            queueScope.cancel()
+            inventory.failing = false
+            scheduler.applyPlan(null, now, alarmAccess)
+            storeJob.cancelAndJoin()
+            planFile.delete()
+            app.deleteSharedPreferences(inventoryName)
         }
     }
 }
