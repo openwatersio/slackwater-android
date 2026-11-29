@@ -409,8 +409,9 @@ private fun OnlineAlternative(station: StationIdentity, model: StationListModel,
 private fun LegacyAxisNow(repository: PredictionRepository, id: StationId, revision: Long, now: Instant, unit: SpeedUnit) {
     // "Now" follows the wall clock from the page's time, which a page opened from a link keeps fixed, each minute and
     // after the phone sleeps, and clears once no axis-only sample covers it.
+    // Kept apart from the reads, which restart on every write, so a write doesn't pull "Now" back to the page's time.
+    val opened = remember(now) { Instant.now() }
     val speed by produceState<Double?>(null, repository, id, revision, now) {
-        val opened = Instant.now()
         while (true) {
             value = repository.approximateAxisSpeed(id, now.plus(Duration.between(opened, Instant.now())))
             delay(60_000)
