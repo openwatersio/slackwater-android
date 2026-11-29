@@ -23,10 +23,17 @@ import kotlinx.coroutines.withContext
 
 data class AlarmAccess(val notificationsAllowed: Boolean, val exactAllowed: Boolean)
 
-internal fun alarmsToSchedule(plan: DeliveryPlan?, now: Instant, access: AlarmAccess): Map<String, Instant> {
+/** [missed] holds keys whose alarms a failed sync did not install; like a delayed inexact alarm, one past due still goes. */
+internal fun alarmsToSchedule(
+    plan: DeliveryPlan?,
+    now: Instant,
+    access: AlarmAccess,
+    missed: Set<String> = emptySet(),
+): Map<String, Instant> {
     if (plan == null || now > plan.horizon || !access.notificationsAllowed) return emptyMap()
     return plan.notifications.filter { entry ->
-        entry.isDeliverableAt(now) && entry.fire <= plan.horizon && (entry.fire >= now || entry.originalFire != null)
+        entry.isDeliverableAt(now) && entry.fire <= plan.horizon &&
+            (entry.fire >= now || entry.originalFire != null || entry.key in missed)
     }.associate { it.key to maxOf(it.fire, now) }
 }
 
@@ -37,6 +44,9 @@ class AlarmScheduler internal constructor(
     private val alarmManager = app.getSystemService(AlarmManager::class.java)
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val lock = Mutex()
+    // Process memory only; passes run one at a time under [lock].
+    private val missed = mutableSetOf<String>()
+    private var unsaved = false
 
     fun access(): AlarmAccess {
         notifications.createNotificationChannel(NotificationChannel(CHANNEL_ID, app.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
@@ -57,7 +67,10 @@ class AlarmScheduler internal constructor(
     }
 
     internal fun applyPlan(plan: DeliveryPlan?, now: Instant, access: AlarmAccess) {
-        val desired = alarmsToSchedule(plan, now, access)
+        // Denied notifications cancel installed alarms for good, so they also end what a failed sync still owed.
+        if (access.notificationsAllowed) missed.retainAll(plan?.notifications.orEmpty().mapTo(mutableSetOf()) { it.key })
+        else missed.clear()
+        val desired = alarmsToSchedule(plan, now, access, missed)
         val previous = inventory.getStringSet("keys", emptySet()).orEmpty()
         // An inexact alarm may still be waiting in Android after its fire time.
         // Keep existing tokens for those entries; a reboot must not recreate the overdue alarm.
@@ -65,8 +78,19 @@ class AlarmScheduler internal constructor(
             it.fire < now && it.isDeliverableAt(now) && it.key in previous && it.key !in desired
         }.mapTo(mutableSetOf()) { it.key } else emptySet()
         val keep = desired.keys + delayed
-        // Record every possibly live token before touching AlarmManager so a retry can cancel it.
-        saveInventory(previous + keep)
+        // Record every possibly live token before touching AlarmManager so a retry can cancel it. A failed commit has
+        // already put the new list in memory, which a later pass would read as alarms that exist, so put the old one
+        // back; if its own disk write fails too, the next save writes the file. Alarms this pass did not install are
+        // still owed: the next one in this process installs them, now if their reminder time has passed. The file
+        // always holds at least what memory lists, so with no new key the save only brings the file up to date and
+        // need not stop the pass.
+        try {
+            saveInventory(previous + keep, required = !previous.containsAll(keep))
+        } catch (e: IOException) {
+            unsaved = !inventory.edit().putStringSet("keys", previous).commit()
+            missed += desired.keys - previous
+            throw e
+        }
         for (key in previous - keep) {
             token(key, PendingIntent.FLAG_NO_CREATE)?.let {
                 alarmManager.cancel(it)
@@ -86,12 +110,17 @@ class AlarmScheduler internal constructor(
             }
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, token)
         }
+        missed -= desired.keys
+        // If this commit fails, memory still lists exactly the alarms that now exist.
         saveInventory(keep)
     }
 
-    private fun saveInventory(keys: Set<String>) {
-        if (inventory.getStringSet("keys", emptySet()) == keys) return
-        if (!inventory.edit().putStringSet("keys", keys).commit()) throw IOException("Could not save reminder alarm inventory")
+    private fun saveInventory(keys: Set<String>, required: Boolean = true) {
+        // After a failed commit, memory can match while the file still holds an older list. SharedPreferencesImpl
+        // writes an unchanged value then too, since the failed write left its disk state behind memory.
+        if (!unsaved && inventory.getStringSet("keys", emptySet()) == keys) return
+        unsaved = !inventory.edit().putStringSet("keys", keys).commit()
+        if (unsaved && required) throw IOException("Could not save reminder alarm inventory")
     }
 
     private fun token(key: String, flags: Int): PendingIntent? = PendingIntent.getBroadcast(

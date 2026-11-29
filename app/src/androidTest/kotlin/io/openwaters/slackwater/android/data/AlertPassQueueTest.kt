@@ -2,7 +2,6 @@ package io.openwaters.slackwater.android.data
 
 import android.app.PendingIntent
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -10,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.android.alerts.AlarmAccess
 import io.openwaters.slackwater.android.alerts.AlarmScheduler
+import io.openwaters.slackwater.android.alerts.FailingInventory
 import io.openwaters.slackwater.android.core.planning.AlertOccurrence
 import io.openwaters.slackwater.android.core.planning.AlertRule
 import io.openwaters.slackwater.android.core.planning.AlertTrigger
@@ -27,19 +27,6 @@ import kotlinx.coroutines.channels.Channel
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-
-/** Alarm inventory whose commits fail while [failing] is set. */
-private class FailingInventory(private val real: SharedPreferences) : SharedPreferences by real {
-    @Volatile var failing = false
-    @Volatile var failed = 0
-
-    override fun edit(): SharedPreferences.Editor = Editor(real.edit())
-
-    private inner class Editor(private val editor: SharedPreferences.Editor) : SharedPreferences.Editor by editor {
-        override fun putStringSet(key: String?, values: MutableSet<String>?) = apply { editor.putStringSet(key, values) }
-        override fun commit(): Boolean = if (failing) false.also { failed++ } else editor.commit()
-    }
-}
 
 @RunWith(AndroidJUnit4::class)
 class AlertPassQueueTest {
@@ -73,6 +60,50 @@ class AlertPassQueueTest {
             finish.send(Unit)
             queue.request()
             assertEquals(emptySet<UUID>(), withTimeout(5000) { started.receive() })
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun aFailedAlarmSyncRunsAgainWithoutAnotherChange() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val syncs = Channel<Int>(Channel.UNLIMITED)
+            val planned = Channel<Set<UUID>>(Channel.UNLIMITED)
+            var attempts = 0
+            val queue = AlertPassQueue(scope, sync = {
+                val attempt = ++attempts
+                syncs.send(attempt)
+                if (attempt <= 2) throw IOException("temporary alarm inventory failure")
+            }, retryMillis = 1) { planned.send(it) }
+            val rule = UUID.randomUUID()
+            queue.request(rule)
+            assertEquals(setOf(rule), withTimeout(5000) { planned.receive() })
+            assertEquals(listOf(1, 2, 3), List(3) { withTimeout(5000) { syncs.receive() } })
+            // The retries replan without the edit, and stop once a sync succeeds.
+            assertEquals(listOf(emptySet<UUID>(), emptySet()), List(2) { withTimeout(5000) { planned.receive() } })
+            delay(200)
+            assertTrue(syncs.tryReceive().isFailure)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test fun aRetryThatCannotPlanKeepsRetrying() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val syncs = Channel<Int>(Channel.UNLIMITED)
+            var plans = 0
+            var attempts = 0
+            val queue = AlertPassQueue(scope, sync = {
+                syncs.send(++attempts)
+                if (attempts == 1) throw IOException("temporary alarm inventory failure")
+            }, retryMillis = 1) {
+                if (++plans == 2) throw IOException("temporary plan store failure")
+            }
+            queue.request()
+            assertEquals(listOf(1, 2), List(2) { withTimeout(5000) { syncs.receive() } })
+            assertEquals(3, plans)
         } finally {
             scope.cancel()
         }
@@ -199,6 +230,8 @@ class AlertPassQueueTest {
                     synced.send(Unit)
                 }
             },
+            // Each pass below is one the test asks for, so the failed sync's retry must not run in between.
+            retryMillis = 3_600_000,
         ) { ids ->
             try {
                 val occurrences = lows.map { AlertOccurrence(rule.id, it, it.minusSeconds(rule.leadSeconds)) }
@@ -231,7 +264,9 @@ class AlertPassQueueTest {
             assertEquals(firstKey, due.key)
             assertEquals(now, due.fire)
             assertEquals(1, inventory.failed)
-            assertEquals(lows.map { "${rule.id}.${it.epochSecond}" }.toSet(), inventory.getStringSet("keys", null))
+            // The failed commit still lists only the edit's alarm, the one that exists; the second low's was cancelled.
+            assertEquals(setOf(firstKey), inventory.getStringSet("keys", null))
+            assertNull(token("${rule.id}.${lows.last().epochSecond}"))
             assertNotNull("The edit's alarm is installed before the commit fails", token(due.key))
 
             // Android delivers it before the next pass.
