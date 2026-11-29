@@ -2,6 +2,7 @@ package io.openwaters.slackwater.android.detail
 
 import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -275,6 +276,67 @@ class DetailConformanceTest {
         }
     }
 
+    // Scrubber §17 scenario 25 at slackwater-ios e8e3c13: a full-span fetch that comes back short and is short again
+    // on its retry is the end. The strip stops at the last sample, the alert line's row reads the end-of-prediction
+    // notice there, a press parks nothing, and leaving the end puts the row back.
+    @Test fun onlineGateEndOfPredictionStopsTheStripAndSaysSo() {
+        val id = StationId("chs-arran-rapids")
+        val zone = java.time.ZoneId.of("America/Vancouver")
+        val models = ModelStore.get(context)
+        val store = OnlineWindowStore(models)
+        val previous = runBlocking { models.read(id, ModelKind.ONLINE_WINDOW) }
+        assertTrue(previous is StoredModel.Ready || previous is StoredModel.Missing)
+        val catalog = BundledStationCatalog(context.assets)
+        // CHS has published two days ahead of now, whatever the fetch asks for.
+        val end = now.plusSeconds(2 * 86400L)
+        var fetches = 0
+        val downloads = OnlineGateDownloads(
+            { (catalog.resolve(it) as? StationResolution.Live)?.identity },
+            store::coverage, { station, anchor, today ->
+                fetches++
+                val start = anchor.minusSeconds(48 * 3600L)
+                val points = List((java.time.Duration.between(start, end).toMinutes() / 15).toInt() + 1) { index ->
+                    io.openwaters.slackwater.android.data.downloaded(start.plusSeconds(900L * index), kotlin.math.cos(index / 8.0), 40.0, 220.0)
+                }
+                store.save(station.id, OnlineWindowBlock(points, 40.0, 220.0), today)
+            }, kotlinx.coroutines.flow.MutableStateFlow(true), kotlinx.coroutines.flow.MutableStateFlow(false), { now },
+            retryDelayMillis = 200,
+        )
+        val visible = androidx.compose.runtime.mutableStateOf(true)
+        try {
+            runBlocking { models.remove(id, ModelKind.ONLINE_WINDOW) }
+            compose.setContent {
+                if (visible.value) StationDetailScreen(StationListModel.get(context), id, now, end.minusSeconds(3600), {}, {},
+                    downloads = downloads)
+            }
+            compose.waitUntil(60_000) { compose.onAllNodesWithTag("detailPredictionEnd").fetchSemanticsNodes().isNotEmpty() }
+            // The short block and its retry; the page's daily refresh may add one more once the strip is up.
+            assertTrue("$fetches fetches", fetches >= 2)
+            assertEquals(end, downloads.knownEnds.value[id])
+            val strip = compose.onNodeWithTag("detailTimeline")
+            strip.assertIsDisplayed()
+            compose.onNodeWithTag("detailPredictionEnd").assertIsDisplayed()
+            compose.onNodeWithText("Set an alert").assertDoesNotExist()
+            compose.onNodeWithText("No saved predictions cover this week.", substring = true).assertDoesNotExist()
+            // The selection stops at the end: dragging on toward later keeps the notice.
+            strip.performTouchInput { swipe(Offset(width * .8f, centerY), Offset(width * .2f, centerY), 300) }
+            compose.waitForIdle()
+            compose.onNodeWithTag("detailPredictionEnd").assertExists()
+            strip.performTouchInput { longClick(center) }
+            compose.waitForIdle()
+            compose.onNodeWithText("Set alert for", substring = true).assertDoesNotExist()
+            strip.performTouchInput { swipe(Offset(width * .2f, centerY), Offset(width * .8f, centerY), 300) }
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("detailPredictionEnd").fetchSemanticsNodes().isEmpty() }
+        } finally {
+            compose.runOnIdle { visible.value = false }
+            compose.waitForIdle()
+            runBlocking {
+                if (previous is StoredModel.Ready) models.write(id, ModelKind.ONLINE_WINDOW, previous.record)
+                else models.remove(id, ModelKind.ONLINE_WINDOW)
+            }
+        }
+    }
+
     @Test fun norwegianFooterNamesItsHarmonicPublisher() {
         compose.setContent { StationDetailScreen(StationListModel.get(context), StationId("kartverket/ANX"), now, null, {}, {}) }
         val credit = hasText("Harmonic constants from Kartverket", substring = true)
@@ -314,6 +376,8 @@ class DetailConformanceTest {
         val plot = compose.onNodeWithTag("detailTimeline")
         compose.waitUntil(60_000) { compose.onAllNodesWithTag("detailTimeline").fetchSemanticsNodes().size == 1 }
         plot.assertIsDisplayed()
+        // A constituent-backed series and a derived gate extend continuously: no end, so no notice (scrubber §12.6).
+        compose.onNodeWithTag("detailPredictionEnd").assertDoesNotExist()
         val spoken = plot.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
         assertTrue("Missing chart reading on $name", spoken.isNotBlank())
         if (name == "vector-current") assertFalse(spoken, spoken.contains("slack", ignoreCase = true))

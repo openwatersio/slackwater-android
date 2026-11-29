@@ -39,6 +39,20 @@ internal class OnlineGateDownloads(
     private val mutableStates = MutableStateFlow<Map<Pair<StationId, LocalDate>, OnlineDownloadState>>(emptyMap())
     val weekStates = mutableStates.asStateFlow()
 
+    /**
+     * Each gate's known end: the last sample CHS has published, learned from a full-span fetch that came back short
+     * once its retry was spent (scrubber §4.2 at slackwater-ios e8e3c13). Held in memory only, so a relaunch fetches
+     * again rather than trusting an old end.
+     */
+    private val ends = MutableStateFlow<Map<StationId, Instant>>(emptyMap())
+    val knownEnds = ends.asStateFlow()
+
+    /** The stored block that serves [day]'s week: one covering its whole window, or one reaching the gate's known end. */
+    private fun weekBlock(blocks: List<TimeSpan>, id: StationId, day: LocalDate, zone: java.time.ZoneId): TimeSpan? {
+        val span = TimelineWindow.online(day, zone, ends.value[id])
+        return blocks.firstOrNull { span.start in it && span.end in it }
+    }
+
     private fun status(id: StationId, day: LocalDate, state: OnlineDownloadState?) {
         val key = id to day
         mutableStates.update { if (state == null) it - key else it + (key to state) }
@@ -62,7 +76,7 @@ internal class OnlineGateDownloads(
         val zone = station.currentGateZone()
         val anchor = day.atStartOfDay(zone).toInstant()
         val span = TimelineWindow.fixed(day, zone)
-        val covered = coverage(id).firstOrNull { span.start in it && span.end in it }
+        val covered = weekBlock(coverage(id), id, day, zone)
         val quiet = covered != null && !manual
         if (covered != null && !manual && (!refresh || restricted.value || !online.value || refreshedDay[id] == day ||
                 covered.end >= anchor.plus(Duration.ofDays(30)).minus(Duration.ofHours(12)))) {
@@ -83,8 +97,23 @@ internal class OnlineGateDownloads(
                 if (quiet) refreshedDay[id] = day
                 download(station, anchor, clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant())
             }
-            if (coverage(id).none { span.start in it && span.end in it }) {
-                throw IwlsException.Permanent("Downloaded predictions do not cover this week")
+            val blocks = coverage(id)
+            // A block that now reaches past the known end means CHS has published more: the end lifts.
+            ends.update { known ->
+                val end = known[id]
+                if (end != null && blocks.any { it.start <= end && it.end > end }) known - id else known
+            }
+            if (blocks.none { span.start in it && span.end in it }) {
+                // The fetch asks for a month ahead of the anchor. A block that holds the window's start but stops
+                // before its end came back short; once the retry is spent, its last sample is the known end.
+                val short = blocks.firstOrNull { span.start in it }?.end
+                    ?.takeIf { TimelineWindow.online(day, zone, it).end == it }
+                    ?: throw IwlsException.Permanent("Downloaded predictions do not cover this week")
+                if (!last && !quiet && ends.value[id] != short) {
+                    status(id, day, OnlineDownloadState.WAITING_TO_RETRY)
+                    return Attempt.RETRY
+                }
+                ends.update { it + (id to short) }
             }
             failedWeeks.remove(id to day)
             status(id, day, null)

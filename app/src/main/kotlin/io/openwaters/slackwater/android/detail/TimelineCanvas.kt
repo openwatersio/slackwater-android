@@ -68,6 +68,8 @@ internal fun TimelineCanvas(
     paintEnd: Dp = 0.dp,
     pageTop: Dp = 0.dp,
     inputModifier: (String) -> Modifier = { Modifier },
+    /** Where the source's prediction is known to end, which the fog thickens toward (scrubber §12.6). */
+    predictionEnd: Instant? = null,
 ) {
     val resources = LocalContext.current.resources
     val locale = LocalConfiguration.current.locales[0]
@@ -91,12 +93,13 @@ internal fun TimelineCanvas(
             ), locale
         )
     }
-    val scene = remember(series, days, thresholdKnots, showSky) {
+    val scene = remember(series, days, thresholdKnots, showSky, predictionEnd) {
         ChartScene(
             series,
             days,
             thresholdKnots,
-            showSky
+            showSky,
+            predictionEnd
         )
     }
     val first = scene.points.firstOrNull()?.at

@@ -32,6 +32,15 @@ data class TimelineState(
 fun isNearSessionNow(position: Instant, now: Instant): Boolean =
     Duration.between(now, position).abs() <= Duration.ofSeconds(200)
 
+/**
+ * Whether the selection sits at [end], the end of prediction that closes this strip (scrubber §12.6 at slackwater-ios
+ * e8e3c13). The strip stops there as at any loaded edge, so the centre rests half a viewport short of the last sample;
+ * within one logical unit of that stop counts, as the reading may sit a fraction of a unit off it (scrubber §4.3).
+ */
+fun TimelineState.atPredictionEnd(end: Instant?): Boolean =
+    end != null && end == coverage.end && viewport > 0 &&
+        Duration.between(selected, coverage.clamp(end, viewport)) <= Duration.ofSeconds(200)
+
 sealed interface TimelineAction {
     data object Tick : TimelineAction
     data object BeginHingeFollow : TimelineAction
@@ -74,8 +83,19 @@ class TimelineController(
     private val clockMillis: () -> Long = { System.nanoTime() / 1_000_000 },
     anchor: LocalDate = openingAnchor(now, initialSelection, zone),
     allowOpening: Boolean = true,
+    onlineEnd: Instant? = null,
 ) {
     init { require(viewport >= 0 && viewport.isFinite()) }
+
+    /**
+     * An online gate's known end, the last sample CHS has published (scrubber §4.2 at slackwater-ios e8e3c13). A new
+     * end applies to the next window the strip asks for; the window on screen stays until then.
+     */
+    var onlineEnd: Instant? = onlineEnd
+
+    /** The window a schedule anchored on [day] shows: an online gate's stops at its known end. */
+    fun anchorWindow(day: LocalDate): TimelineWindow =
+        if (mode == TimelineMode.ONLINE) TimelineWindow.online(day, zone, onlineEnd) else TimelineWindow.fixed(day, zone)
 
     private var openedAt = clockMillis()
     private var lastActivity = openedAt
@@ -150,7 +170,7 @@ class TimelineController(
             } else state = state.copy(now = action.instant)
             is TimelineAction.Now -> goHome(action.instant, action.coverage, elapsedMillis)
             is TimelineAction.PickDay -> if (mode != TimelineMode.PREVIEW) {
-                val window = TimelineWindow.fixed(action.day, zone)
+                val window = anchorWindow(action.day)
                 val target = if (state.selected in window.start..window.end) state.selected
                     else action.day.atTime(12, 0).atZone(zone).toInstant()
                 requestDay(target, action.day, action.coverage, elapsedMillis)
@@ -180,7 +200,7 @@ class TimelineController(
                 }
             }
             is TimelineAction.OnlineBlock -> if (action.day == state.onlineDayRequested &&
-                action.window == TimelineWindow.fixed(action.day, zone)
+                action.window == anchorWindow(action.day)
             ) {
                 if (state.awaitingCoverage) completeCoverage(action.window, elapsedMillis)
                 else {
@@ -205,7 +225,7 @@ class TimelineController(
 
     private fun requestDay(target: Instant, day: LocalDate, coverage: TimelineWindow?, at: Long) {
         val move = TimelineAction.Request(target, coverage = coverage, anchor = day)
-        if (mode == TimelineMode.ONLINE && (coverage ?: state.coverage) != TimelineWindow.fixed(day, zone)) prepare(move, at)
+        if (mode == TimelineMode.ONLINE && (coverage ?: state.coverage) != anchorWindow(day)) prepare(move, at)
         else explicit(move, at)
     }
 
@@ -246,7 +266,7 @@ class TimelineController(
 
     private fun completeCoverage(window: TimelineWindow, at: Long) {
         val request = requireNotNull(pending)
-        if (mode == TimelineMode.ONLINE && request.anchor != null && window != TimelineWindow.fixed(request.anchor, zone)) return
+        if (mode == TimelineMode.ONLINE && request.anchor != null && window != anchorWindow(request.anchor)) return
         if (mode == TimelineMode.CONTINUOUS && (state.viewport == 0.0 || !canCenter(window, request.target, state.viewport))) {
             prepare(request.copy(coverage = null), at)
             return
@@ -342,7 +362,7 @@ class TimelineController(
         if (quiet < 600 || state.settled) return
         state = state.copy(settled = true)
         val day = state.selected.atZone(zone).toLocalDate()
-        val window = TimelineWindow.fixed(state.anchor, zone)
+        val window = anchorWindow(state.anchor)
         when (mode) {
             TimelineMode.CONTINUOUS -> if (state.selected !in window.start..window.end) state = state.copy(anchor = day)
             TimelineMode.ONLINE -> if (day != state.anchor && state.viewport > 0) {

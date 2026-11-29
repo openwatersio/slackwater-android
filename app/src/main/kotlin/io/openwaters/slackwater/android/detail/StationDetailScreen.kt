@@ -57,6 +57,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
     val repository = remember { AndroidPredictionRepository(context) }
     val catalog = remember { BundledStationCatalog(context.assets) }
     val online by downloads.online.collectAsState()
+    val knownEnds by downloads.knownEnds.collectAsState()
     val records = remember { DetailRecords(context.assets) }
     val identity by produceState<StationResolution?>(null, id) { value = catalog.resolve(id) }
     val resolved = identity
@@ -97,7 +98,9 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
         }
     }
     DisposableEffect(Unit) { onDispose { loaded?.timeline?.close() } }
-    LaunchedEffect(station, revision, reloadAt, pickerRevision) {
+    // An online gate's known end shortens its window, so learning or lifting one rebuilds the strip (scrubber §4.2).
+    val onlineEnd = station?.id?.let { knownEnds[it] }
+    LaunchedEffect(station, revision, reloadAt, pickerRevision, onlineEnd) {
         if (station == null || !live) { loading = resolved == null; return@LaunchedEffect }
         val previous = loaded?.timeline
         if (previous?.mode == TimelineMode.ONLINE && (previous.missingDay != null || previous.state.onlineDayRequested != null)) {
@@ -107,7 +110,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
         val instant = previous?.state?.selected ?: restoredTime?.let(Instant::parse) ?: clock.takeIf { restoredDay != null }
         val now = previous?.state?.now ?: reloadAt ?: clock
         val day = anchor ?: (instant ?: now).atZone(zone).toLocalDate()
-        val window = TimelineWindow.fixed(day, zone)
+        val window = TimelineWindow.online(day, zone, onlineEnd)
         var next: DetailTimeline? = null
         try {
             loading = previous == null && (loading || metadata?.gate?.online != true)
@@ -117,7 +120,8 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
             }
             val ready = result.onlineTimelineBlock(window) ?: result as? PredictionResult.Ready
             if (ready != null) next = openDetailTimeline(repository, station, zone, now, ready,
-                !ValueAnimator.areAnimatorsEnabled(), instant, day.takeIf { ready.capabilities == StationCapabilities.ONLINE_CURRENT } ?: anchor)
+                !ValueAnimator.areAnimatorsEnabled(), instant, day.takeIf { ready.capabilities == StationCapabilities.ONLINE_CURRENT } ?: anchor,
+                onlineEnd)
             if (previous != null && next != null) {
                 do {
                     val settled = snapshotFlow { previous.state }.first { !it.busy }
@@ -140,8 +144,10 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
     val timeline = detail?.timeline
     DetailHinge(timeline)
     if (timeline != null && station != null) {
+        LaunchedEffect(timeline, onlineEnd) { timeline.onlineEnd = onlineEnd }
         DetailTimelineEffects(timeline, station, prefs.effectiveThresholdKn(station.id), prefs.showSky, online) { day ->
-            downloads.fetch(station.id, day)
+            // The fetch may learn the known end; the strip reads it before it looks for the week's block again.
+            downloads.fetch(station.id, day).also { timeline.onlineEnd = downloads.knownEnds.value[station.id] }
         }
         LaunchedEffect(timeline) {
             snapshotFlow { timeline.state }.collect { state ->
@@ -166,7 +172,10 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
     LaunchedEffect(gateId, missing, requestedDay, retry, online) {
         if (gateId != null && missing && online) {
             val covered = downloads.fetch(gateId, requestedDay, manual = retry > 0)
-            if (covered && timeline?.missingDay == requestedDay) timeline.dispatch(TimelineAction.PickDay(requestedDay))
+            if (covered && timeline?.missingDay == requestedDay) {
+                timeline.onlineEnd = downloads.knownEnds.value[gateId]
+                timeline.dispatch(TimelineAction.PickDay(requestedDay))
+            }
             if (requestedDay != today) downloads.refreshIfStale(gateId, today)
         }
     }
@@ -310,7 +319,8 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         // axis, centre line and controls stay on the content, as the iOS strip stretches rather than widens.
         val sideInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
         val direction = LocalLayoutDirection.current
-        TimelineCanvas(station, series, timeline.days, state.selected, state.now, inputModifier = input,
+        val predictionEnd = timeline.predictionEnd
+        TimelineCanvas(station, series, timeline.days, state.selected, state.now, inputModifier = input, predictionEnd = predictionEnd,
             thresholdKnots = threshold, alertMoments = marks, useFeet = units == HeightUnits.IMPERIAL,
             speedUnit = SpeedUnitKind.valueOf(prefs.speedUnit.name), bearingDegrees = prefs.setFormat == SetFormat.DEGREES,
             approximate = cap == StationCapabilities.BOUNDED_CURRENT || cap == StationCapabilities.PROVISIONAL_CURRENT,
@@ -319,7 +329,11 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
             parked = parked?.epochSecond?.div(60) == state.selected.epochSecond / 60, bleed = PagePadding, paintStart = sideInsets.calculateStartPadding(direction),
             paintEnd = sideInsets.calculateEndPadding(direction), pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })
         val active = state.selected.takeIf { state.motion == TimelineMotion.RESTING && (!state.home || parked?.epochSecond?.div(60) == it.epochSecond / 60) }
-        if (supportsAlerts) AlertLine(active?.let { plotSelection(series, base, it, units) } ?: base, active != null, rules, state.now, edit)
+        // At the end of the source's prediction the alert line's row reads the end-of-prediction notice instead, over
+        // Rest, Pressed and Set alike (alerts §7 at slackwater-ios e8e3c13). Only an online gate and a tide preview end,
+        // and neither offers alerts, so today the notice only ever takes a row that has no line.
+        if (state.atPredictionEnd(predictionEnd)) PredictionEndNotice(predictionEndSentence)
+        else if (supportsAlerts) AlertLine(active?.let { plotSelection(series, base, it, units) } ?: base, active != null, rules, state.now, edit)
         detail.ready.slackErrorBoundMinutes?.let { Text(stringResource(R.string.detail_bound, station.name, it)) }
         if (cap == StationCapabilities.TIDE_PREVIEW || cap == StationCapabilities.PROVISIONAL_CURRENT) {
             Text(stringResource(R.string.detail_more_data))

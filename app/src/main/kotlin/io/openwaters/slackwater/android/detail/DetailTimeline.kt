@@ -50,6 +50,23 @@ internal class DetailTimeline(
 
     init { sync() }
 
+    /** An online gate's known end, which shortens the windows this strip asks for from now on. */
+    var onlineEnd: Instant?
+        get() = controller.onlineEnd
+        set(value) { controller.onlineEnd = value }
+
+    /**
+     * Where this strip's prediction is known to end (scrubber §12.6 at slackwater-ios e8e3c13): a tide preview's last
+     * sample, which its strip spans exactly, or the known end an online gate's window stops at. A continuous strip and
+     * an online week with data past its edge have none.
+     */
+    val predictionEnd: Instant?
+        get() = when (mode) {
+            TimelineMode.PREVIEW -> state.coverage.end
+            TimelineMode.ONLINE -> controller.onlineEnd?.takeIf { it == state.coverage.end }
+            TimelineMode.CONTINUOUS -> null
+        }
+
     private fun sync() {
         if (closed) return
         val data = continuous?.content?.data
@@ -114,7 +131,7 @@ internal class DetailTimeline(
                 continuous.dispatch(request).await()
                 sync()
             }
-            mode == TimelineMode.ONLINE && state.coverage != TimelineWindow.fixed(previous.anchor, zone) -> {
+            mode == TimelineMode.ONLINE && state.coverage != controller.anchorWindow(previous.anchor) -> {
                 dispatch(TimelineAction.PrepareRequest(previous.selected, direct = true, anchor = previous.anchor))
                 online(previous.anchor, state.generation)
             }
@@ -129,10 +146,14 @@ internal class DetailTimeline(
     }
 
     suspend fun online(day: LocalDate, generation: Long, fetch: (suspend (LocalDate) -> Boolean)? = null) {
-        val window = TimelineWindow.fixed(day, zone)
-        suspend fun readBlock() = withContext(Dispatchers.IO) {
-            repository.load(station.id, TimeSpan(window.start, window.end), PredictionPurpose.DISPLAY)
-                .onlineTimelineBlock(window)
+        var window = controller.anchorWindow(day)
+        suspend fun readBlock(): PredictionResult.Ready? {
+            // A fetch can learn the gate's known end, which shortens the window this day asks for.
+            window = controller.anchorWindow(day)
+            val span = TimeSpan(window.start, window.end)
+            return withContext(Dispatchers.IO) {
+                repository.load(station.id, span, PredictionPurpose.DISPLAY).onlineTimelineBlock(TimelineWindow(span.start, span.end))
+            }
         }
         val block = readBlock() ?: if (fetch?.invoke(day) == true) readBlock() else null
         val chrome = block?.let { fixedDays(station, zone, window) }
@@ -157,7 +178,7 @@ internal class DetailTimeline(
 internal suspend fun openDetailTimeline(
     repository: PredictionRepository, station: StationIdentity, zone: ZoneId,
     now: Instant, result: PredictionResult.Ready, reduceMotion: Boolean, initialSelection: Instant? = null,
-    initialAnchor: LocalDate? = null,
+    initialAnchor: LocalDate? = null, onlineEnd: Instant? = null,
 ): DetailTimeline? {
     val initial = initialSelection ?: now.minusSeconds(7200)
     val today = now.atZone(zone).toLocalDate()
@@ -178,7 +199,7 @@ internal suspend fun openDetailTimeline(
     }
     val preview = result.capabilities == StationCapabilities.TIDE_PREVIEW
     val mode = if (preview) TimelineMode.PREVIEW else TimelineMode.ONLINE
-    val fixed = TimelineWindow.fixed(anchor, zone)
+    val fixed = if (preview) TimelineWindow.fixed(anchor, zone) else TimelineWindow.online(anchor, zone, onlineEnd)
     val full = withContext(Dispatchers.IO) {
         if (preview) repository.completeTimelinePreview(result, now)
         else result.onlineTimelineBlock(fixed) ?: repository.load(station.id, TimeSpan(fixed.start, fixed.end),
@@ -186,7 +207,7 @@ internal suspend fun openDetailTimeline(
     } ?: return null
     val window = if (preview) full.previewTimelineWindow(now) ?: return null else fixed
     val controller = TimelineController(now, zone, window, 0.0, mode, initial, reduceMotion, anchor = anchor,
-        allowOpening = initialSelection == null)
+        allowOpening = initialSelection == null, onlineEnd = onlineEnd.takeIf { !preview })
     return DetailTimeline(controller, null, repository, station, zone, full.series, fixedDays(station, zone, window))
 }
 

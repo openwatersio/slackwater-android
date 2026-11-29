@@ -531,6 +531,32 @@ internal class ChartDrawing(
                 64f
             )
         }
+        for (t in alerts) if (x(t) in -5f..width + 5f) {
+            val px = x(t)
+            line(px, 168f, px, 320f, opacity(paper, 0.55), 1.5f)
+            pen.color = opacity(paper, 0.90)
+            c.drawRoundRect(px - 3f, 157f, px + 3f, 163f, 3f, 3f, pen)
+            line(px - 3.5f, 163.5f, px + 3.5f, 163.5f, pen.color)
+            disc(px, 165f, 1f, pen.color)
+        }
+        if (x(now) in 0f..width) scene.at(now)
+            ?.let { halo(x(now), scale.y(it), 6f); disc(x(now), scale.y(it), 3.5f, paper) }
+        // The fog (scrubber §12.6 at slackwater-ios e8e3c13) comes after the tracks, their marks and the alert markers
+        // and before the day chrome, so the day names, dates and sun times stay crisp over it. It takes the layer back
+        // toward the canvas beneath rather than painting a colour, so the curve sinks into whatever sky is behind it
+        // without changing its own colour, width or shape, and the past fade stays under it as drawn.
+        scene.end?.let { end ->
+            val from = x(end.minus(ChartScene.FOG_SPAN))
+            if (from < paintRight) {
+                // The paint's own alpha scales the shader's, so it is set opaque rather than left from the last stroke.
+                pen.color = Color.BLACK
+                pen.shader = LinearGradient(from, 0f, x(end), 0f, Color.TRANSPARENT,
+                    Color.argb((ChartScene.FOG_FULL * 255).roundToInt(), 0, 0, 0), Shader.TileMode.CLAMP)
+                pen.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+                c.drawRect(max(from, paintLeft), 155f, paintRight, floor, pen)
+                pen.xfermode = null; pen.shader = null
+            }
+        }
         val weekdayFormat = DateTimeFormatter.ofPattern("EEE", locale)
         val dayFormat = DateTimeFormatter.ofPattern(
             android.text.format.DateFormat.getBestDateTimePattern(
@@ -564,16 +590,6 @@ internal class ChartDrawing(
             measured(text, px, 381f + extra, 11f, paper, 7)
         }
         for (t in eclipses) if (x(t) in 0f..width) label("🌘", x(t), 395f + extra, 7f)
-        for (t in alerts) if (x(t) in -5f..width + 5f) {
-            val px = x(t)
-            line(px, 168f, px, 320f, opacity(paper, 0.55), 1.5f)
-            pen.color = opacity(paper, 0.90)
-            c.drawRoundRect(px - 3f, 157f, px + 3f, 163f, 3f, 3f, pen)
-            line(px - 3.5f, 163.5f, px + 3.5f, 163.5f, pen.color)
-            disc(px, 165f, 1f, pen.color)
-        }
-        if (x(now) in 0f..width) scene.at(now)
-            ?.let { halo(x(now), scale.y(it), 6f); disc(x(now), scale.y(it), 3.5f, paper) }
         c.restoreToCount(layer)
         if (controls || parked) line(
             width / 2,

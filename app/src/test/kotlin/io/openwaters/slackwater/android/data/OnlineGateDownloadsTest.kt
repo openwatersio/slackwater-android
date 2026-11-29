@@ -186,6 +186,42 @@ class OnlineGateDownloadsTest {
         assertEquals(2, attempts)
     }
 
+    // Scrubber §4.2 and §17 scenario 25 at slackwater-ios e8e3c13: a full-span fetch that comes back short is an end
+    // only once its retry is spent, and until then the week keeps its honesty state.
+    @Test fun aShortFetchBecomesTheKnownEndOnlyOnceItsRetryIsSpent() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(3 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+            network, saver, { now }, retryDelayMillis = 500)
+        val request = async { downloads.fetch(gate.id, day) }
+        downloads.weekStates.first { it[gate.id to day] == OnlineDownloadState.WAITING_TO_RETRY }
+        assertTrue(downloads.knownEnds.value.isEmpty())
+        assertTrue(withTimeout(5_000) { request.await() })
+        assertEquals(short.end, downloads.knownEnds.value[gate.id])
+        assertNull(downloads.weekStates.value[gate.id to day])
+        assertEquals(2, attempts)
+    }
+
+    @Test fun aFailedOrOfflineFetchProvesNoEnd() = runBlocking {
+        blocks = listOf(full.copy(end = now.plusSeconds(3 * 86400L)))
+        val downloads = service { throw IwlsException.Transient("unavailable") }
+        assertFalse(downloads.fetch(gate.id, day))
+        network.value = false
+        assertFalse(downloads.fetch(gate.id, day, manual = true))
+        assertTrue(downloads.knownEnds.value.isEmpty())
+    }
+
+    @Test fun aLaterPublicationLiftsTheKnownEnd() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(3 * 86400L))
+        var published = short
+        val downloads = service { blocks = listOf(published) }
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(short.end, downloads.knownEnds.value[gate.id])
+        published = full
+        assertTrue(downloads.fetch(gate.id, day, manual = true))
+        assertTrue(downloads.knownEnds.value.isEmpty())
+    }
+
     @Test fun incompleteResponseNeverClaimsCoverage() = runBlocking {
         var attempts = 0
         val downloads = service { attempts++; blocks = listOf(full.copy(start = now)) }

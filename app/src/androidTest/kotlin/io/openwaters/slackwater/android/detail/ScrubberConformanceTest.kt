@@ -70,6 +70,7 @@ class ScrubberConformanceTest {
 
     @Test fun adjustableValueAndKeyboardUseFiveMinuteStepsInRtlAndExactEventTargets() {
         mount()
+        assertNull(timeline.predictionEnd)
         assertTrue(action("Later by five minutes"))
         assertEquals(now.plusSeconds(300), timeline.state.selected)
         strip.performSemanticsAction(SemanticsActions.RequestFocus)
@@ -136,8 +137,12 @@ class ScrubberConformanceTest {
 
     @Test fun previewStopsAtHardDataEdgesAndHasNoAlertActionOrPressHandoff() {
         mount(mode = TimelineMode.PREVIEW)
+        assertEquals(window.end, timeline.predictionEnd)
+        assertFalse(timeline.state.atPredictionEnd(timeline.predictionEnd))
         compose.runOnIdle { timeline.direct(window.end) }
         assertEquals(window.clamp(window.end, timeline.state.viewport), timeline.state.selected)
+        // A preview ends at its last sample, which its strip spans exactly (scrubber §12.6 at slackwater-ios e8e3c13).
+        assertTrue(timeline.state.atPredictionEnd(timeline.predictionEnd))
         assertFalse(action("Later by five minutes"))
         assertFalse(strip.fetchSemanticsNode().config[SemanticsActions.CustomActions].any { it.label == "Set an alert" })
         strip.performTouchInput { longClick(center) }
