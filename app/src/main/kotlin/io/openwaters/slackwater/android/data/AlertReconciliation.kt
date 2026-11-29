@@ -43,12 +43,12 @@ internal class AlertPassQueue(
         scope.launch {
             for (signal in wake) {
                 val ids = synchronized(saved) { saved.toSet().also { saved.clear() } }
-                // Any failure is caught, not only storage errors: damaged stored data would otherwise end this
-                // worker and crash the process on every start.
+                // Any failure is caught, not only storage errors, so one bad pass cannot end this worker and crash the
+                // process. Only this worker's own cancellation ends it.
                 try {
                     plan(ids)
                 } catch (e: Exception) {
-                    if (e is CancellationException) throw e
+                    ensureActive()
                     synchronized(saved) { saved.addAll(ids) }
                     Log.w("Slackwater", "Could not plan reminders; retrying on the next change", e)
                     continue
@@ -58,7 +58,7 @@ internal class AlertPassQueue(
                 try {
                     sync()
                 } catch (e: Exception) {
-                    if (e is CancellationException) throw e
+                    ensureActive()
                     Log.w("Slackwater", "Could not install reminder alarms; retrying on the next change", e)
                 }
             }

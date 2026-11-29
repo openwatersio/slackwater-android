@@ -1,6 +1,8 @@
 package io.openwaters.slackwater.android.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.planning.AlertRule
@@ -18,7 +20,9 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.json.JSONObject
 import org.junit.Test
 
 class DeliveryPlanStoreTest {
@@ -83,6 +87,59 @@ class DeliveryPlanStoreTest {
                 assertEquals(emptyList<AlertOccurrence>(), store.plan.first()!!.notifications)
             }
         } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun damagedSavedDataReadsAsAbsentAndTheNextRebuildReplacesIt() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File(context.cacheDir, "${UUID.randomUUID()}.preferences_pb")
+        val now = Instant.parse("2026-11-01T18:00:00Z")
+        val rule = AlertRule(stationId = StationId("test"), trigger = AlertTrigger.Slack, leadSeconds = 600)
+        val event = now.plusSeconds(3600)
+        val occurrence = AlertOccurrence(rule.id, event, event.minusSeconds(rule.leadSeconds))
+        val access = ReminderEntitlement.Purchased
+        val job = SupervisorJob()
+        try {
+            val data = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { file }
+            val store = DeliveryPlanStore(data)
+            val other = AlertOccurrence(rule.id, event.plusSeconds(86_400), event.plusSeconds(86_400 - rule.leadSeconds))
+            data.edit {
+                it[stringPreferencesKey("deliveryPlan.v1")] = "{\"horizon\":"
+                it[stringPreferencesKey("deliveredReminders.v1")] =
+                    JSONObject(mapOf(occurrence.key to event.toString(), "bad" to "not a time")).toString()
+            }
+            assertNull(store.plan.first())
+            assertNull(store.refill(setOf(occurrence.key), now, access))
+            assertFalse(store.consume(occurrence, now, access, valid = true))
+
+            // The rebuild replaces the damaged plan. The damaged claim is dropped and the readable one still holds.
+            store.rebuild(listOf(rule), listOf(occurrence, other), emptyList(), now, access, setOf(rule.id))
+            assertEquals(listOf(other), store.plan.first()!!.notifications)
+            val record = JSONObject(data.data.first()[stringPreferencesKey("deliveredReminders.v1")]!!)
+            assertEquals(listOf(occurrence.key), record.keys().asSequence().toList())
+        } finally {
+            job.cancelAndJoin()
+            file.delete()
+        }
+    }
+
+    @Test fun aDamagedPlanFileIsReplacedSoTheNextRebuildSucceeds() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File(context.cacheDir, "${UUID.randomUUID()}.preferences_pb")
+        val now = Instant.parse("2026-11-01T18:00:00Z")
+        val rule = AlertRule(stationId = StationId("test"), trigger = AlertTrigger.Slack, leadSeconds = 600)
+        val event = now.plusSeconds(3600)
+        val occurrence = AlertOccurrence(rule.id, event, event.minusSeconds(rule.leadSeconds))
+        val job = SupervisorJob()
+        try {
+            file.writeBytes(byteArrayOf(0x0a, 0x7f, 0x01, 0x02))
+            val store = DeliveryPlanStore.open(file, CoroutineScope(job + Dispatchers.IO))
+            assertNull(store.plan.first())
+            store.rebuild(listOf(rule), listOf(occurrence), emptyList(), now, ReminderEntitlement.Purchased)
+            assertEquals(listOf(occurrence), store.plan.first()!!.notifications)
+        } finally {
+            job.cancelAndJoin()
             file.delete()
         }
     }

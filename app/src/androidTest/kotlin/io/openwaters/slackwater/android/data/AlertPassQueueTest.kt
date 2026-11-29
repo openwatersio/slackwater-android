@@ -21,6 +21,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.*
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import org.junit.Assert.*
@@ -77,7 +78,7 @@ class AlertPassQueueTest {
         }
     }
 
-    @Test fun aDamagedSavedPlanLeavesLaterPassesRunning() = runBlocking {
+    @Test fun aPlanRuntimeFailureKeepsTheEditAndTheNextPassReplacesADamagedPlan() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val planFile = File(app.cacheDir, "${UUID.randomUUID()}.preferences_pb")
         val storeJob = SupervisorJob()
@@ -89,8 +90,10 @@ class AlertPassQueueTest {
         val occurrence = AlertOccurrence(rule.id, start, start.minusSeconds(rule.leadSeconds))
         val planned = Channel<Result<Set<UUID>>>(Channel.UNLIMITED)
         val synced = Channel<Unit>(Channel.UNLIMITED)
+        val failNext = AtomicBoolean(true)
         val queue = AlertPassQueue(queueScope, sync = { synced.send(Unit) }) { ids ->
             runCatching {
+                check(!failNext.getAndSet(false)) { "prediction failure" }
                 store.rebuild(listOf(rule), listOf(occurrence), emptyList(), start.minus(1, ChronoUnit.DAYS),
                     ReminderEntitlement.Purchased, ids)
                 ids
@@ -101,12 +104,12 @@ class AlertPassQueueTest {
             queue.request(rule.id)
             assertTrue(withTimeout(5000) { planned.receive() }.isFailure)
 
-            // The plan failed before it saved the edit, so the next pass still carries it.
-            data.edit { it.remove(stringPreferencesKey("deliveryPlan.v1")) }
+            // The plan failed before it saved the edit, so the next pass still carries it, and its rebuild replaces
+            // the damaged plan.
             queue.request()
             assertEquals(setOf(rule.id), withTimeout(5000) { planned.receive() }.getOrThrow())
             withTimeout(5000) { synced.receive() }
-            assertTrue("Only the repaired pass syncs alarms", synced.tryReceive().isFailure)
+            assertTrue("Only the pass that planned syncs alarms", synced.tryReceive().isFailure)
             assertEquals(listOf(occurrence.key), store.plan.first()!!.notifications.map { it.key })
         } finally {
             queueScope.cancel()
@@ -126,23 +129,39 @@ class AlertPassQueueTest {
         val data = PreferenceDataStoreFactory.create(scope = CoroutineScope(storeJob + Dispatchers.IO)) { planFile }
         val store = DeliveryPlanStore(data)
         val now = Instant.now()
+        // Days ahead, so the test's alarm cannot fire while it runs.
+        val event = now.plus(2, ChronoUnit.DAYS)
+        val rule = AlertRule(stationId = StationId("test"), trigger = AlertTrigger.TideExtreme(high = false), leadSeconds = 1800)
+        val occurrence = AlertOccurrence(rule.id, event, event.minusSeconds(rule.leadSeconds))
+        val planned = Channel<Set<UUID>>(Channel.UNLIMITED)
         val synced = Channel<Result<Unit>>(Channel.UNLIMITED)
+        val failNext = AtomicBoolean(true)
         val queue = AlertPassQueue(
             queueScope,
             sync = {
-                runCatching { scheduler.applyPlan(store.plan.first(), now, alarmAccess) }
-                    .also { synced.send(it) }.getOrThrow()
+                runCatching {
+                    // As AlarmManager or a missing token would throw at runtime.
+                    check(!failNext.getAndSet(false)) { "AlarmManager failure" }
+                    scheduler.applyPlan(store.plan.first(), now, alarmAccess)
+                }.also { synced.send(it) }.getOrThrow()
             },
-        ) { }
+        ) { ids ->
+            store.rebuild(listOf(rule), listOf(occurrence), emptyList(), now, ReminderEntitlement.Purchased, ids)
+            planned.send(ids)
+        }
+        fun token() = PendingIntent.getBroadcast(app, 0, AlarmScheduler.intent(app, occurrence.key),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
         try {
-            // Reading the damaged plan throws from the sync, as a runtime failure in AlarmManager would.
-            data.edit { it[stringPreferencesKey("deliveryPlan.v1")] = "not a plan" }
-            queue.request()
+            queue.request(rule.id)
+            assertEquals(setOf(rule.id), withTimeout(5000) { planned.receive() })
             assertTrue(withTimeout(5000) { synced.receive() }.isFailure)
+            assertNull(token())
 
-            data.edit { it.remove(stringPreferencesKey("deliveryPlan.v1")) }
+            // The saved plan already holds the edit, so the next pass must not replay it.
             queue.request()
+            assertEquals(emptySet<UUID>(), withTimeout(5000) { planned.receive() })
             assertTrue(withTimeout(5000) { synced.receive() }.isSuccess)
+            assertNotNull("The next pass installs the reminder", token())
         } finally {
             queueScope.cancel()
             scheduler.applyPlan(null, now, alarmAccess)
