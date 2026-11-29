@@ -2,6 +2,10 @@ package io.openwaters.slackwater.android.stations
 
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -25,10 +29,13 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+
+// Far more stops than the list has; reached only if focus keeps moving without coming back round.
+private const val TAB_LIMIT = 200
 
 class StationListTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -60,6 +67,44 @@ class StationListTest {
         compose.waitUntil(60_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() ||
             compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+    }
+
+    /**
+     * Presses Tab until [target] holds focus. How many stops lie ahead of it depends on the device's location and what
+     * it has saved, so there is no fixed number of presses. Every lap passes the Search button once, after the list;
+     * Tab then wraps to the first item still on screen, not to the top of the list. The test starts at the top of a
+     * fresh list, so two visits to Search cover it, and the search ends there. A failure lists every stop in order.
+     */
+    private fun tabUntilFocused(target: SemanticsMatcher, name: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val search = hasText(context.getString(io.openwaters.slackwater.android.R.string.list_search))
+        fun focused() = compose.onAllNodes(isFocused()).fetchSemanticsNodes().firstOrNull()
+        val stops = mutableListOf<String>()
+        var searchVisits = 0
+        while (compose.onAllNodes(target and isFocused()).fetchSemanticsNodes().isEmpty()) {
+            if (searchVisits == 2 || stops.size >= TAB_LIMIT) {
+                val reason = if (searchVisits == 2) "focus went round the list without reaching it"
+                else "focus did not come back to Search within $TAB_LIMIT presses"
+                // The slot's kind, not its fix: a local run's message would otherwise carry the contributor's position.
+                val sections = StationListModel.get(context).state.value?.let {
+                    "location ${it.slot::class.simpleName}; Recents ${it.sections.recents.map { id -> id.value }}"
+                }
+                fail("Tab never focused $name: $reason. List state: $sections. Focus visited, in order:\n  " + stops.joinToString("\n  "))
+            }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
+            compose.waitForIdle()
+            val now = focused()
+            if (now != null && search.matches(now)) searchVisits++
+            stops += now?.let(::focusLabel) ?: "nothing"
+        }
+    }
+
+    // A card's description runs on into its live reading; the first part is enough to tell the stops apart in a trace.
+    private fun focusLabel(node: SemanticsNode): String {
+        val config = node.config
+        val description = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+        val text = config.getOrNull(SemanticsProperties.Text)?.joinToString()
+        return (description ?: text ?: "node ${node.id}").take(60)
     }
 
     @Test fun favoritesShowLiveAndRemovedStationsInStarOrder() {
@@ -97,18 +142,17 @@ class StationListTest {
         val before = runBlocking { places.places.first().getOrThrow() }
         ActivityScenario.launch(MainActivity::class.java).use {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
-            val bostonCard = hasContentDescription("Boston,", substring = true)
+            val remove = context.getString(io.openwaters.slackwater.android.R.string.action_remove)
+            // Boston's own card, not another station in Boston such as Moon Head, and its Recents card: a fix near
+            // Boston would show it in My Location or Near Me instead, without a Remove action.
+            val bostonCard = SemanticsMatcher("Boston's Recents card") { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Boston, ") } &&
+                    node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == remove }
+            }
             compose.waitUntil(60_000) {
                 compose.onAllNodes(hasContentDescription("Friday Harbor,", substring = true)).fetchSemanticsNodes().isNotEmpty()
             }
-            for (step in 1..60) {
-                if (compose.onAllNodes(bostonCard and isFocused()).fetchSemanticsNodes().isNotEmpty()) break
-                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
-                compose.waitForIdle()
-            }
-            val focusedCard = compose.onNode(bostonCard and isFocused()).fetchSemanticsNode()
-            val remove = context.getString(io.openwaters.slackwater.android.R.string.action_remove)
-            assertTrue(focusedCard.config[SemanticsActions.CustomActions].any { it.label == remove })
+            tabUntilFocused(bostonCard, "Boston's Recents card")
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
             compose.onNode(hasText("$remove · Boston") and isFocused()).assertExists()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
