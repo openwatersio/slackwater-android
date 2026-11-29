@@ -85,7 +85,8 @@ class AlertReceiver : BroadcastReceiver() {
                 }
             }
         } finally {
-            scheduler.syncLatest()
+            // The claim above is made once; a retry only syncs the plan it saved.
+            scheduler.syncOrRetryLater()
         }
     }
 
