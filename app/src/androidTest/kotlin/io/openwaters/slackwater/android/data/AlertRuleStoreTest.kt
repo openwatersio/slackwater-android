@@ -58,14 +58,13 @@ class AlertRuleStoreTest {
                 // Saving the rule exactly as stored writes nothing, and is not an edit (alerts §6).
                 assertFalse(store.confirmHeight(edited, heightM = 1.1))
                 assertFalse(store.upsert(store.rules.first().single()))
-                store.expire(now)
                 assertFalse(store.rules.first().single().heightNeedsReview)
             }
             withStoreScope { scope ->
                 val store = AlertRuleStore.open(file, catalog, scope)
                 assertEquals(AlertTrigger.TideCrossing(1.1, true), store.rules.first().single().trigger)
                 assertTrue(store.rules.first().single().enabled)
-                store.expire(now.plusSeconds(60))
+                store.applyPass(store.rules.first(), emptySet(), setOf(id))
                 assertTrue(store.rules.first().isEmpty())
                 store.remove(id)
             }
@@ -74,6 +73,47 @@ class AlertRuleStoreTest {
                 val stored = JSONArray(raw.data.first()[key]!!)
                 assertEquals(1, stored.length())
                 assertArrayEquals(unknown.toByteArray(), stored.getString(0).toByteArray())
+            }
+        } finally { file.delete() }
+    }
+
+    @Test fun aPassMarksOnlyUnchangedWindowAlertsForReviewAndASaveSettlesIt() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File(app.cacheDir, "${UUID.randomUUID()}.preferences_pb")
+        val identity = StationIdentity(StationId("current/pass"), "Pass", "", 0.0, 0.0, StationKind.Current)
+        val catalog = object : StationCatalog {
+            override suspend fun identities() = listOf(identity)
+            override suspend fun resolve(id: StationId) = StationResolution.Live(identity)
+        }
+        val moment = Instant.parse("2026-07-01T12:00:00Z")
+        val chosenOff = AlertRule(stationId = identity.id, trigger = AlertTrigger.SlackWindowOpens, once = moment)
+        val edited = chosenOff.copy(id = UUID.randomUUID())
+        try {
+            withStoreScope { scope ->
+                val store = AlertRuleStore.open(file, catalog, scope)
+                // Saved while Off, so it remembers that.
+                store.upsert(chosenOff, byUser = true, thresholdKnots = 0.0)
+                store.upsert(edited, byUser = true, thresholdKnots = 0.0)
+                val snapshot = store.rules.first()
+                assertTrue(snapshot.all { it.windowWasOff })
+                // The setting changed back before the pass wrote its decision.
+                store.applyPass(snapshot, review = setOf(chosenOff.id), expired = emptySet()) { false }
+                assertTrue(store.rules.first().none { it.slackNeedsReview })
+                store.upsert(snapshot.last().copy(leadSeconds = 900), byUser = true, thresholdKnots = 0.0)
+                store.applyPass(snapshot, review = setOf(chosenOff.id, edited.id), expired = emptySet())
+                val (marked, untouched) = store.rules.first()
+                assertTrue(marked.slackNeedsReview && !marked.enabled)
+                assertFalse("a rule edited during the pass is left for the next one", untouched.slackNeedsReview)
+                store.markReviewNotified(marked.id)
+            }
+            withStoreScope { scope ->
+                val store = AlertRuleStore.open(file, catalog, scope)
+                val reread = store.rules.first().first()
+                assertTrue(reread.slackNeedsReview && reread.reviewNotified && reread.windowWasOff)
+                assertTrue(store.upsert(reread.copy(enabled = true), byUser = true, thresholdKnots = 0.5))
+                val settled = store.rules.first().first()
+                assertFalse(settled.slackNeedsReview || settled.reviewNotified || settled.windowWasOff)
+                assertTrue(settled.enabled)
             }
         } finally { file.delete() }
     }

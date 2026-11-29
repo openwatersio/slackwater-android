@@ -34,12 +34,13 @@ class CurrentMapFieldSourceTest {
                 "constituents":[{"name":"M2","amplitude":1,"phase":10}]}""").put("recipe", ChsCurrentFit.STAMP)
             models.write(seymour, ModelKind.CURRENT, fit)
             val window = OnlineWindowBlock(
-                listOf(CurrentPoint(time, 1.0), CurrentPoint(time.plusSeconds(900), -1.0)), 355.0, 155.0)
+                listOf(downloaded(time, 1.0, 355.0, 155.0), downloaded(time.plusSeconds(900), -1.0, 355.0, 155.0)), 355.0, 155.0)
             OnlineWindowStore(models).save(dodd, window, time)
             val covered = source.evaluate(time)
             assertEquals(66, covered.patches.size)
             assertEquals(355.0, requireNotNull(covered.dodd).second, 0.0)
-            assertNull(source.evaluate(time.plusSeconds(450)).dodd)
+            // Halfway, 1 kn toward 355° and 1 kn toward 155° average to about 0.17 kn toward 75°, not slack.
+            assertEquals(75.0, requireNotNull(source.evaluate(time.plusSeconds(450)).dodd).second, 0.5)
             assertEquals(155.0, requireNotNull(source.evaluate(time.plusSeconds(900)).dodd).second, 0.0)
             assertNull(source.evaluate(time.plusSeconds(901)).dodd)
 

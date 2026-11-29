@@ -211,6 +211,12 @@
     <string name="query_date">"날짜"</string>
     <string name="query_unavailable">"예측 사용 불가"</string>
     <string name="reminder_status_off">"끔"</string>
+    <string name="reminder_review">"이 알림을 확인하거나 삭제하세요."</string>
+    <string name="reminder_window_off">"정조 시간대가 꺼져 있습니다. 켜려면 Slackwater 설정에서 편안한 조류 속도를 설정하세요."</string>
+    <string name="reminder_no_slack">"사용 가능한 예측에 정조가 없습니다"</string>
+    <string name="alert_waiting_station">"관측소 데이터를 기다리는 중"</string>
+    <string name="alert_not_offered">"Slackwater는 아직 여기서 그 알림을 보낼 수 없습니다"</string>
+    <string name="alert_reminder_passed">"알림 시각이 지났습니다"</string>
     <string name="schedule_table_action">"인쇄용 표"</string>
     <string name="schedule_unavailable">"이 날짜의 예측은 제공되지 않습니다."</string>
     <string name="schedule_support_title">"Slackwater 후원"</string>

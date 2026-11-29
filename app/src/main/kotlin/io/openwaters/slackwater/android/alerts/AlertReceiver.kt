@@ -45,12 +45,12 @@ internal class AlertDeliveryVerifier(
         expected: AlertOccurrence, rule: AlertRule?, thresholdKnots: Double, now: Instant, entitlement: ReminderEntitlement,
     ): StationIdentity? {
         if (expected.fire > now || !expected.isDeliverableAt(now) || !entitlement.allows(now)) return null
-        if (rule == null || rule.id != expected.ruleId || !rule.enabled || rule.heightNeedsReview || rule.isExpired(now)) return null
+        if (rule == null || rule.id != expected.ruleId || !rule.enabled || rule.heightNeedsReview || rule.slackNeedsReview) return null
         val station = (catalog.resolve(rule.stationId) as? StationResolution.Live)?.identity ?: return null
         val zone = station.timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
         // Sample either side of the target so local extrema and crossings can be observed.
         val span = TimeSpan(expected.event.minusSeconds(3600), expected.event.plusSeconds(3600))
-        val current = OccurrenceResolver.resolve(rule, predictions, span, zone, station.latitude, station.longitude, thresholdKnots)
+        val current = OccurrenceResolver.resolve(rule, predictions, span, zone, station.latitude, station.longitude, thresholdKnots, now)
         return station.takeIf {
             current.any { it.key == expected.key && it.fire == (expected.originalFire ?: expected.fire) && it.noWindow == expected.noWindow }
         }
@@ -106,6 +106,30 @@ class AlertReceiver : BroadcastReceiver() {
             .build()
         app.getSystemService(NotificationManager::class.java).notify(entry.key, 1, notification)
     }
+}
+
+private const val REVIEW_TAG = "review."
+
+/** Alerts §6: tells the user a window alert is waiting for them to review or delete it. */
+internal fun postSlackReview(app: Context, station: StationIdentity, rule: AlertRule) {
+    val open = PendingIntent.getActivity(app, rule.id.hashCode(), AlertDestination.intent(app, station.id, rule.once ?: Instant.now()),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    val notification = Notification.Builder(app, AlarmScheduler.CHANNEL_ID)
+        .setSmallIcon(android.R.drawable.ic_dialog_info)
+        .setContentTitle(station.name)
+        .setContentText(app.getString(R.string.reminder_review))
+        .setContentIntent(open)
+        .setAutoCancel(true)
+        .build()
+    app.getSystemService(NotificationManager::class.java).notify(REVIEW_TAG + rule.id, 1, notification)
+}
+
+/** Withdraws review notices for rules that no longer need one. */
+internal fun withdrawSlackReviews(app: Context, reviewing: Set<java.util.UUID>) {
+    val manager = app.getSystemService(NotificationManager::class.java)
+    val keep = reviewing.mapTo(mutableSetOf()) { REVIEW_TAG + it }
+    manager.activeNotifications.filter { it.tag?.startsWith(REVIEW_TAG) == true && it.tag !in keep }
+        .forEach { manager.cancel(it.tag, it.id) }
 }
 
 internal fun alertNotificationLabel(context: Context, trigger: AlertTrigger, noWindow: Boolean): String = when (trigger) {

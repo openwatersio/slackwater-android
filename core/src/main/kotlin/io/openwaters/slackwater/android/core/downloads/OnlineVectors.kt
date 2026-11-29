@@ -34,9 +34,6 @@ fun vectorPoint(time: Instant, speed: Double, direction: Double, flood: Double, 
     return CurrentPoint(time, speed * cos((set - flood) * PI / 180), speed, set)
 }
 
-/** Whether [a] and [b] lie on opposite halves of the compass relative to each other: a flood axis turned past 90°. */
-fun bearingsOpposed(a: Double, b: Double) = degreesApart(a, b) > 90
-
 /**
  * Gives each unknown-direction sample a signed flood-axis value for the chart: linear between its nearest samples whose
  * direction is known, clamped to its own speed, or 0 where it has no known sample on one side (CHS data model §4, as

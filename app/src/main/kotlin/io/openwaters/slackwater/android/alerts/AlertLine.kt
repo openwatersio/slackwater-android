@@ -58,7 +58,8 @@ internal fun StationIdentity.timeLabel(time: Instant): String =
 
 internal fun ChartAlertSelection.lineDraft(parked: Boolean, rules: List<AlertRule>, now: Instant): AlertEditorDraft? {
     if (!capability.supports(PredictionPurpose.ALERT)) return null
-    val matches = rules.filter { it.stationId == station.id && it.trigger == trigger }
+    // A rule waiting for review is reached from the Alerts screen, not offered as set here (alerts §7.1).
+    val matches = rules.filter { it.stationId == station.id && it.trigger == trigger && !it.slackNeedsReview }
     val minute = moment.truncatedTo(ChronoUnit.MINUTES)
     val set = matches.firstOrNull { it.once?.truncatedTo(ChronoUnit.MINUTES) == minute }
         ?: if (parked) null else matches.filter { it.once?.let { time -> time >= now } == true }.minByOrNull { it.once!! }

@@ -211,6 +211,12 @@
     <string name="query_date">"日付"</string>
     <string name="query_unavailable">"予測を利用できません"</string>
     <string name="reminder_status_off">"オフ"</string>
+    <string name="reminder_review">"この通知を確認または削除してください。"</string>
+    <string name="reminder_window_off">"潮止まり時間帯はオフになっています。オンにするには、Slackwaterの設定で利用しやすい流速を設定してください。"</string>
+    <string name="reminder_no_slack">"利用可能な予測に転流時はありません"</string>
+    <string name="alert_waiting_station">"観測地点のデータを待機中"</string>
+    <string name="alert_not_offered">"Slackwaterはまだここではそれを通知できません"</string>
+    <string name="alert_reminder_passed">"通知予定時刻を過ぎています"</string>
     <string name="schedule_table_action">"印刷用の表"</string>
     <string name="schedule_unavailable">"これらの日の予測はありません。"</string>
     <string name="schedule_support_title">"Slackwaterを支援"</string>

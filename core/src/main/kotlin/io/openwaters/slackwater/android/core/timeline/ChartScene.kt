@@ -213,7 +213,7 @@ class ChartScene(
             }
 
             is PredictionSeries.Derived -> ChartLead(
-                (derivedPhase(series.slacks, time) ?: CardCurrentState.SLACK)
+                (derivedPhase(series, time) ?: CardCurrentState.SLACK)
                     .name.lowercase().replaceFirstChar(Char::uppercase)
             )
         } ?: ChartLead("Unavailable")

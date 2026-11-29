@@ -19,6 +19,31 @@ import io.openwaters.slackwater.android.data.*
 import io.openwaters.slackwater.android.premium.entitlementClock
 import kotlinx.coroutines.launch
 
+/** A rule's status string and, for "Scheduled through", its date. */
+internal data class AlertStatus(@androidx.annotation.StringRes val text: Int, val through: java.time.Instant? = null)
+
+internal fun AlertStatus.format(context: android.content.Context, time: (java.time.Instant) -> String): String =
+    through?.let { context.getString(text, time(it)) } ?: context.getString(text)
+
+/** Alerts §6 at 96567d88: the first thing that explains a quiet rule, in the contract's order. */
+internal fun alertStatus(rule: AlertRule, plan: DeliveryPlan?, premium: Boolean, access: AlarmAccess): AlertStatus {
+    val through = plan?.scheduledThrough?.get(rule.id)
+    val state = plan?.states?.get(rule.id)
+    return when {
+        rule.heightNeedsReview -> AlertStatus(R.string.reminder_reset_height)
+        rule.slackNeedsReview -> AlertStatus(R.string.reminder_review)
+        !rule.enabled -> AlertStatus(R.string.reminder_status_off)
+        state == RuleState.UNAVAILABLE -> AlertStatus(R.string.alert_waiting_station)
+        !premium -> AlertStatus(R.string.reminder_premium_required)
+        !access.notificationsAllowed -> AlertStatus(R.string.reminder_notifications_blocked)
+        state == RuleState.HELD -> AlertStatus(if (rule.windowWasOff) R.string.reminder_review else R.string.reminder_window_off)
+        state == RuleState.NO_SLACK -> AlertStatus(R.string.reminder_no_slack)
+        through == null -> AlertStatus(R.string.reminder_no_scheduled)
+        !access.exactAllowed -> AlertStatus(R.string.reminder_inexact)
+        else -> AlertStatus(R.string.reminder_through, through)
+    }
+}
+
 @Composable
 internal fun DetailAlertControls(
     content: @Composable (List<AlertRule>, (AlertEditorDraft) -> Unit, () -> Unit) -> Unit,
@@ -55,17 +80,7 @@ internal fun DetailAlertControls(
             value = rules.map { rule ->
                 val identity = (catalog.resolve(rule.stationId) as? StationResolution.Known)?.identity
                     ?: StationIdentity(rule.stationId, rule.stationId.value, "", 0.0, 0.0, StationKind.Retired)
-                val through = plan?.scheduledThrough?.get(rule.id)
-                val status = when {
-                    rule.heightNeedsReview -> context.getString(R.string.reminder_reset_height)
-                    !rule.enabled -> context.getString(R.string.reminder_status_off)
-                    !premium -> context.getString(R.string.reminder_premium_required)
-                    !access.notificationsAllowed -> context.getString(R.string.reminder_notifications_blocked)
-                    through == null -> context.getString(R.string.reminder_no_scheduled)
-                    !access.exactAllowed -> context.getString(R.string.reminder_inexact)
-                    else -> context.getString(R.string.reminder_through, identity.timeLabel(through))
-                }
-                AlertRow(rule, identity, status)
+                AlertRow(rule, identity, alertStatus(rule, plan, premium, access).format(context) { identity.timeLabel(it) })
             }
         }
         Dialog(onDismissRequest = { showRules = false }) {
