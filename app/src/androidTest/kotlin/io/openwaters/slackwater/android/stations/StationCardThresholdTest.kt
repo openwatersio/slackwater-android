@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.SlackwaterTheme
+import io.openwaters.slackwater.android.openFromFooter
 import io.openwaters.slackwater.android.data.BundledStationCatalog
 import io.openwaters.slackwater.android.data.UserStateStore
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -128,9 +129,9 @@ class StationCardThresholdTest {
         val mounted = card.fetchSemanticsNode().id
         val off = card.blueWindowPixels()
         fun changeThreshold(increase: Boolean) {
-            compose.onNodeWithText(settings).performClick()
-            val button = compose.onNodeWithContentDescription(context.getString(
-                if (increase) R.string.settings_increase else R.string.settings_decrease))
+            val label = context.getString(if (increase) R.string.settings_increase else R.string.settings_decrease)
+            compose.openFromFooter("footerSettings", hasContentDescription(label))
+            val button = compose.onNodeWithContentDescription(label)
             button.performScrollTo()
             for (step in 1..5) {
                 button.performClick()

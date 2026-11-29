@@ -9,6 +9,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.android.R
+import io.openwaters.slackwater.android.openFromFooter
 import io.openwaters.slackwater.android.core.station.Coordinate
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.tour.TourStep
@@ -51,21 +52,13 @@ class SettingsReplayTest {
 
     private fun replay(coordinate: Coordinate?) {
         compose.setContent { StationsHome(onDownloads = {}, cachedTourCoordinate = { coordinate }) }
-        val list = compose.onNode(hasScrollAction())
         compose.waitUntil("Station list has a footer", 60_000) {
             compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().any { node ->
                 SemanticsProperties.IndexForKey in node.config && node.config[SemanticsProperties.IndexForKey]("footer") >= 0
             }
         }
-        compose.waitUntil("Settings footer is available", 30_000) {
-            // Card heights can change while predictions load, moving the footer out of composition.
-            list.performScrollToKey("footer")
-            val row = compose.onAllNodesWithTag("footerSettings")
-            if (row.fetchSemanticsNodes().isEmpty()) false else { row[0].performClick(); true }
-        }
-        // The settings sheet opens after the tap, so its replay row can arrive a frame or more later.
         val title = context.getString(R.string.tour_replay_title)
-        compose.waitUntil("Settings sheet shows the replay row", 30_000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
+        compose.openFromFooter("footerSettings", hasText(title))
         compose.onNodeWithText(title).performScrollTo().performClick()
     }
 
