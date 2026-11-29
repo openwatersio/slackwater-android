@@ -50,9 +50,15 @@ class ReducedMotionTest {
         assertTrue("The app never saw animations restored", ValueAnimator.areAnimatorsEnabled())
     }
 
-    private fun offset(): Float? = compose.onAllNodes(androidx.compose.ui.test.hasTestTag("detailTimeline"))
+    private fun strip() = compose.onAllNodes(androidx.compose.ui.test.hasTestTag("detailTimeline"))
         .fetchSemanticsNodes().firstOrNull()?.config
-        ?.getOrElseNullable(SemanticsProperties.HorizontalScrollAxisRange) { null }?.value?.invoke()
+
+    /** The strip's laid-out offset, which is relative to the loaded coverage and moves when a week loads. */
+    private fun offset(): Float? =
+        strip()?.getOrElseNullable(SemanticsProperties.HorizontalScrollAxisRange) { null }?.value?.invoke()
+
+    /** The selected moment as the strip speaks it, to the minute, whatever coverage is loaded. */
+    private fun selected(): String? = strip()?.getOrElseNullable(SemanticsProperties.StateDescription) { null }
 
     /**
      * The pills return 450 ms after rest on the controller's own clock, which is real time, so step paused frames
@@ -67,8 +73,8 @@ class ReducedMotionTest {
         }
     }
 
-    /** Steps [frames] paused frames and returns the strip's offset after each one. */
-    private fun frames(frames: Int) = (1..frames).map { compose.mainClock.advanceTimeByFrame(); offset() }
+    /** Steps [frames] paused frames and returns the selected moment after each one. */
+    private fun frames(frames: Int) = (1..frames).map { compose.mainClock.advanceTimeByFrame(); selected() }
 
     @Test fun detailOpensOnNowAndCommentaryAndNowLandWithoutTravel() {
         compose.mainClock.autoAdvance = false
@@ -85,12 +91,12 @@ class ReducedMotionTest {
                 compose.mainClock.advanceTimeByFrame()
                 SystemClock.sleep(16)
             }
-            val opened = offset()
-            assertTrue("The strip never laid out", opened != null && opened > 0f)
-            // An ordinary opening rides two hours, 36 units, over 650 ms.
+            assertTrue("The strip never laid out", (offset() ?: 0f) > 0f)
+            val opened = selected()
+            // An ordinary opening rides two hours over 650 ms, through every minute between.
             assertEquals("The opening travelled", listOf(opened), frames(60).distinct())
             awaitPill("detailCommentary")
-            assertEquals("Waiting for the pills moved the strip", opened, offset())
+            assertEquals("Waiting for the pills moved the strip", opened, selected())
             compose.onNodeWithTag("detailCommentary").performClick()
             val after = frames(30)
             assertNotEquals("Commentary did not move the strip", opened, after.first())
@@ -98,9 +104,11 @@ class ReducedMotionTest {
             awaitPill("detailNow")
             compose.onNodeWithTag("detailNow").performClick()
             val home = frames(30)
-            // Now refreshes the session's now, a few seconds and a fraction of a unit past the opening.
+            assertNotEquals("Now did not move the strip", after.first(), home.first())
             assertEquals("Now travelled instead of landing", listOf(home.first()), home.distinct())
-            assertEquals("Now did not return home", opened!!, home.first()!!, 1f)
+            // Home hides the Now pill.
+            assertTrue("Now did not return home",
+                compose.onAllNodes(androidx.compose.ui.test.hasTestTag("detailNow")).fetchSemanticsNodes().isEmpty())
         }
     }
 }
