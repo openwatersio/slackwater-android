@@ -20,17 +20,17 @@
   },
   "resources": {
     "repository": "openwatersio/slackwater-ios",
-    "commit": "b9fb68b7ab4b9f62b854cafc2ccaecd7930d389c",
+    "commit": "3746f80c13b37df474ef175b402c136200238d5d",
     "assets": [
       {
         "name": "station-index.json",
         "path": "Slackwater/Resources/station-index.json",
-        "sha256": "6b310efc6df2a37e3d2b4e7a34c9e41fe050cc074f71162bb09fa24bae8543cc"
+        "sha256": "e9dcc0cb5672cfa5b82ee22922a87a42782c42e1a2a2e306e578a46f0b7baa7c"
       },
       {
         "name": "stations.tcdb",
         "path": "Slackwater/Resources/stations.tcdb",
-        "sha256": "81a77b3c7f7bb2d2666aa74a3ff846d1d07e540bfaa658bf78046b1242ac2c88"
+        "sha256": "f31cd99d63ef068202a5bd1194bfecdd8ac426192f3fc3eb0fa75242006d5858"
       },
       {
         "name": "currents.json",
@@ -40,7 +40,7 @@
       {
         "name": "currents.tcdb",
         "path": "Slackwater/Resources/currents.tcdb",
-        "sha256": "a30b0d12cbc23cd755c2eeb6509082d4a1a69a1b6e4a263b897401487077cdc5"
+        "sha256": "0aea8465e011eb24b17c52cdbdce94100a6c1db830fd10b99924a9a590aaebe6"
       },
       {
         "name": "chs-stations.json",
@@ -65,12 +65,12 @@
       {
         "name": "station-successors.json",
         "path": "Slackwater/Resources/station-successors.json",
-        "sha256": "d18ddd129f146f82b8e976de9f72be9c9347ffcfa143f5630c9be2bfe20955e5"
+        "sha256": "6a7fa3be68b51047c9d5163a43e4a54cab49ba1f7244c6862feae1223d4180bb"
       },
       {
         "name": "station-tombstones.json",
         "path": "Slackwater/Resources/station-tombstones.json",
-        "sha256": "87878b87c3910f696190ba37ed93d6e4ec9efa6c5d61ace7ae7444882b1af7c1"
+        "sha256": "5a12ca9c1f9bb6c64f7ebe3a2840b1250356548d7c982098ad00c34e8b265b4c"
       },
       {
         "name": "unavailable-stations.json",
@@ -80,7 +80,7 @@
       {
         "name": "slugs.json",
         "path": "Slackwater/Resources/slugs.json",
-        "sha256": "f32e136ddb27f2a76602e6bb1d3ef2508cd64cb2245041ee2cb5643239ad0403"
+        "sha256": "4ee314d67f82ba6f8d450da571ad4e79269b363010dfdd450158881c438a0e66"
       },
       {
         "name": "fill-salish.json",
