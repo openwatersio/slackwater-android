@@ -211,6 +211,12 @@
     <string name="query_date">"Data"</string>
     <string name="query_unavailable">"Previsões indisponíveis"</string>
     <string name="reminder_status_off">"Desativado"</string>
+    <string name="reminder_review">"Revise ou exclua este alerta."</string>
+    <string name="reminder_window_off">"Sua janela de estofo está desativada. Defina uma corrente confortável nos ajustes do Slackwater para ativá-la."</string>
+    <string name="reminder_no_slack">"Nenhuma estofa nas previsões disponíveis"</string>
+    <string name="alert_waiting_station">"Aguardando dados da estação"</string>
+    <string name="alert_not_offered">"O Slackwater ainda não consegue alertar sobre isso aqui"</string>
+    <string name="alert_reminder_passed">"A hora do lembrete já passou"</string>
     <string name="schedule_table_action">"Tabelas para imprimir"</string>
     <string name="schedule_unavailable">"Nenhuma previsão disponível para estes dias."</string>
     <string name="schedule_support_title">"Apoie o Slackwater"</string>

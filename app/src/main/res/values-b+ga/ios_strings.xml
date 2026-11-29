@@ -211,6 +211,12 @@
     <string name="query_date">"Dáta"</string>
     <string name="query_unavailable">"Níl tuartha ar fáil"</string>
     <string name="reminder_status_off">"As"</string>
+    <string name="reminder_review">"Athbhreithnigh nó scrios an foláireamh seo."</string>
+    <string name="reminder_window_off">"Tá do thréimhse fáfaill múchta. Socraigh sruth compordach i socruithe Slackwater chun í a chasadh air."</string>
+    <string name="reminder_no_slack">"Níl aon uisce bog sna réamhaisnéisí atá ar fáil"</string>
+    <string name="alert_waiting_station">"Ag fanacht le sonraí an stáisiúin"</string>
+    <string name="alert_not_offered">"Ní féidir le Slackwater foláireamh a thabhairt faoi sin anseo fós"</string>
+    <string name="alert_reminder_passed">"Tá am an mheabhrúcháin thart"</string>
     <string name="schedule_table_action">"Táblaí le priontáil"</string>
     <string name="schedule_unavailable">"Níl aon tuar ar fáil do na laethanta seo."</string>
     <string name="schedule_support_title">"Tacaigh le Slackwater"</string>

@@ -211,6 +211,12 @@
     <string name="query_date">"Datum"</string>
     <string name="query_unavailable">"Voorspellingen niet beschikbaar"</string>
     <string name="reminder_status_off">"Uit"</string>
+    <string name="reminder_review">"Controleer of verwijder deze melding."</string>
+    <string name="reminder_window_off">"Je kenteringsvenster staat uit. Stel een comfortabele stroming in bij de instellingen van Slackwater om het aan te zetten."</string>
+    <string name="reminder_no_slack">"Geen stroomkentering in de beschikbare voorspellingen"</string>
+    <string name="alert_waiting_station">"Wachten op stationsgegevens"</string>
+    <string name="alert_not_offered">"Slackwater kan daar hier nog niet voor waarschuwen"</string>
+    <string name="alert_reminder_passed">"De herinneringstijd is voorbij"</string>
     <string name="schedule_table_action">"Afdrukbare tabellen"</string>
     <string name="schedule_unavailable">"Geen voorspellingen beschikbaar voor deze dagen."</string>
     <string name="schedule_support_title">"Steun Slackwater"</string>

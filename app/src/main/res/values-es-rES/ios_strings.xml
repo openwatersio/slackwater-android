@@ -211,6 +211,12 @@
     <string name="query_date">"Fecha"</string>
     <string name="query_unavailable">"Predicciones no disponibles"</string>
     <string name="reminder_status_off">"Desactivado"</string>
+    <string name="reminder_review">"Revisa o elimina este aviso."</string>
+    <string name="reminder_window_off">"Tu ventana de estoa está desactivada. Establece una corriente cómoda en los ajustes de Slackwater para activarla."</string>
+    <string name="reminder_no_slack">"No hay estoa en las predicciones disponibles"</string>
+    <string name="alert_waiting_station">"Esperando datos de la estación"</string>
+    <string name="alert_not_offered">"Slackwater aún no puede avisar de eso aquí"</string>
+    <string name="alert_reminder_passed">"La hora del recordatorio ya pasó"</string>
     <string name="schedule_table_action">"Tablas para imprimir"</string>
     <string name="schedule_unavailable">"No hay predicciones disponibles para estos días."</string>
     <string name="schedule_support_title">"Apoya Slackwater"</string>

@@ -211,6 +211,12 @@
     <string name="query_date">"Date"</string>
     <string name="query_unavailable">"Predictions are unavailable."</string>
     <string name="reminder_status_off">"Off"</string>
+    <string name="reminder_review">"Review or delete this alert."</string>
+    <string name="reminder_window_off">"Your slack window is off. Set a comfort current in Slackwater\'s settings to turn it on."</string>
+    <string name="reminder_no_slack">"No slack in available predictions"</string>
+    <string name="alert_waiting_station">"Waiting for station data"</string>
+    <string name="alert_not_offered">"Slackwater can\'t alert on that here yet"</string>
+    <string name="alert_reminder_passed">"The reminder time has passed"</string>
     <string name="schedule_table_action">"Printable tables"</string>
     <string name="schedule_unavailable">"No predictions available for these days."</string>
     <string name="schedule_support_title">"Support Slackwater"</string>

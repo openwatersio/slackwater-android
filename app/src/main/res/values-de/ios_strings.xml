@@ -211,6 +211,12 @@
     <string name="query_date">"Datum"</string>
     <string name="query_unavailable">"Vorhersagen nicht verfügbar"</string>
     <string name="reminder_status_off">"Aus"</string>
+    <string name="reminder_review">"Überprüfe oder lösche diesen Hinweis."</string>
+    <string name="reminder_window_off">"Dein Stauwasserfenster ist aus. Lege in den Einstellungen von Slackwater eine angenehme Strömung fest, um es einzuschalten."</string>
+    <string name="reminder_no_slack">"Kein Stillwasser in den verfügbaren Vorhersagen"</string>
+    <string name="alert_waiting_station">"Warten auf Stationsdaten"</string>
+    <string name="alert_not_offered">"Slackwater kann hier noch nicht davor warnen"</string>
+    <string name="alert_reminder_passed">"Die Erinnerungszeit ist vorbei"</string>
     <string name="schedule_table_action">"Tabellen zum Drucken"</string>
     <string name="schedule_unavailable">"Für diese Tage sind keine Vorhersagen verfügbar."</string>
     <string name="schedule_support_title">"Slackwater unterstützen"</string>

@@ -1260,6 +1260,36 @@
       "english": "Off"
     },
     {
+      "name": "reminder_review",
+      "key": "Review or delete this alert.",
+      "english": "Review or delete this alert."
+    },
+    {
+      "name": "reminder_window_off",
+      "key": "Your slack window is off. Set a comfort current in Slackwater's settings to turn it on.",
+      "english": "Your slack window is off. Set a comfort current in Slackwater's settings to turn it on."
+    },
+    {
+      "name": "reminder_no_slack",
+      "key": "No slack in available predictions",
+      "english": "No slack in available predictions"
+    },
+    {
+      "name": "alert_waiting_station",
+      "key": "Waiting for station data",
+      "english": "Waiting for station data"
+    },
+    {
+      "name": "alert_not_offered",
+      "key": "Slackwater can't alert on that here yet",
+      "english": "Slackwater can't alert on that here yet"
+    },
+    {
+      "name": "alert_reminder_passed",
+      "key": "The reminder time has passed",
+      "english": "The reminder time has passed"
+    },
+    {
       "name": "schedule_table_action",
       "key": "Printable tables",
       "english": "Printable tables"

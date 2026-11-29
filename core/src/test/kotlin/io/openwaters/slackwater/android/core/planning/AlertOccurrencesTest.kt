@@ -39,6 +39,155 @@ class AlertOccurrencesTest {
         return requireNotNull(answer).getOrThrow()
     }
 
+    private fun <T> run(block: suspend () -> T): T {
+        var answer: Result<T>? = null
+        block.startCoroutine(object : Continuation<T> {
+            override val context = EmptyCoroutineContext
+            override fun resumeWith(result: Result<T>) { answer = result }
+        })
+        return requireNotNull(answer).getOrThrow()
+    }
+
+    private fun repository(series: PredictionSeries?) = object : PredictionRepository {
+        override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose): PredictionResult =
+            series?.let { PredictionResult.Ready(id, span, "fixture", StationCapabilities.HARMONIC_CURRENT, it) }
+                ?: PredictionResult.Unavailable(PredictionResult.Reason.MISSING_DOWNLOAD)
+    }
+
+    private fun resolution(rule: AlertRule, series: PredictionSeries?, span: TimeSpan, threshold: Double = 0.5, now: Instant = span.start) =
+        run { OccurrenceResolver.resolveRule(rule, repository(series), span, zone, 49.0, -123.0, threshold, now) }
+
+    /** A ten-minute curve of [speed] by minute, with true slacks at [slackMinutes]. */
+    private fun curve(minutes: LongProgression, slackMinutes: List<Long>, speed: (Long) -> Double) = PredictionSeries.Current(
+        minutes.map { CurrentPoint(t(it), speed(it)) }, slackMinutes.map { CurrentEvent(t(it), 0.0, CurrentEventKind.SLACK) }, null, null,
+    )
+
+    /** Windows around slacks at minutes 560 and 950, each about 50 minutes long under half a knot. */
+    private val twoWindows = curve(300L..1300L step 10, listOf(560, 950)) { m ->
+        (if (m < 755) (m - 560) / 50.0 else (950 - m) / 50.0).coerceIn(-1.0, 1.0)
+    }
+
+    private fun window(once: Instant?) = AlertRule(stationId = id, trigger = AlertTrigger.SlackWindowOpens, once = once)
+
+    @Test fun aOneTimeWindowAlertWatchesTheNextOpeningWhenNoWindowContainsItsMoment() {
+        val openings = resolution(window(null), twoWindows, TimeSpan(t(300), t(1300))).occurrences.map { it.event }
+        assertEquals(2, openings.size)
+        // Pressed at minute 720, between the windows and nearer the first one, seen at minute 660.
+        val selected = resolution(window(t(720)), twoWindows, TimeSpan(t(660), t(1300)))
+        assertEquals(listOf(openings[1]), selected.occurrences.map { it.event })
+        assertTrue(selected.selectionAhead)
+    }
+
+    @Test fun aOneTimeWindowAlertWatchesTheWindowContainingItsMomentOverANearerOpening() {
+        // A window from about minute 596 to 894, then another opening at about 986.
+        val series = curve(400L..1200L step 10, listOf(745, 1010)) { m ->
+            when {
+                m < 600 -> -1.0
+                m < 900 -> if (m < 745) -0.2 else 0.2
+                m < 990 -> 1.0
+                m < 1040 -> if (m < 1010) 0.2 else -0.2
+                else -> -1.0
+            }
+        }
+        val openings = resolution(window(null), series, TimeSpan(t(400), t(1200))).occurrences
+        assertEquals(2, openings.size)
+        val first = openings[0]
+        // Pressed at 880, inside the long window and nearer the second opening.
+        val early = resolution(window(t(880)), series, TimeSpan(t(500), t(1200)))
+        assertEquals(listOf(first.event), early.occurrences.map { it.event })
+        val later = resolution(window(t(880)), series, TimeSpan(t(860), t(1200)))
+        assertTrue("the passed opening is not retargeted", later.occurrences.isEmpty())
+        assertTrue("the selected window is still open", later.selectionAhead)
+        assertFalse(resolution(window(t(880)), series, TimeSpan(t(900), t(1200))).selectionAhead)
+    }
+
+    @Test fun aWindowLongerThanSixHoursKeepsItsRuleUntilItCloses() {
+        // Open from about minute 596 to 1394: past six hours after a press at 620.
+        val series = curve(400L..1600L step 10, listOf(1000)) { m ->
+            when {
+                m < 600 -> -1.0
+                m < 1400 -> if (m < 1000) -0.2 else 0.2
+                else -> 1.0
+            }
+        }
+        val pressed = window(t(620))
+        val late = resolution(pressed, series, TimeSpan(t(1000), t(1600)))
+        assertTrue(late.occurrences.isEmpty())
+        assertTrue("still open at minute 1000, past the six hours", late.selectionAhead)
+        assertFalse(resolution(pressed, series, TimeSpan(t(1400), t(1600))).selectionAhead)
+        // Open for a day: the close lies past the predictions loaded around the moment.
+        val day = curve(400L..2400L step 10, listOf(1000)) { m ->
+            when {
+                m < 600 -> -1.0
+                m < 2200 -> if (m < 1000) -0.2 else 0.2
+                else -> 1.0
+            }
+        }
+        assertTrue(resolution(pressed, day, TimeSpan(t(2000), t(2400))).selectionAhead)
+        assertFalse(resolution(pressed, day, TimeSpan(t(2210), t(2400))).selectionAhead)
+    }
+
+    @Test fun aWindowRunningPastThePredictionsIsOpenOnlyThroughTheirLastSample() {
+        // The predictions end at minute 800 inside a window that opened at about 596.
+        val series = curve(400L..800L step 10, listOf(700)) { m -> if (m < 600) -1.0 else if (m < 700) -0.2 else 0.2 }
+        val opening = resolution(window(null), series, TimeSpan(t(400), t(800))).occurrences.single()
+        assertNull(opening.end)
+        assertEquals(listOf(opening.event), resolution(window(t(780)), series, TimeSpan(t(400), t(1000))).occurrences.map { it.event })
+        // A moment after the last sample is not inside that window.
+        assertTrue(resolution(window(t(900)), series, TimeSpan(t(400), t(1000))).occurrences.isEmpty())
+        assertTrue(resolution(window(t(780)), series, TimeSpan(t(700), t(1000))).selectionAhead)
+        assertFalse(resolution(window(t(780)), series, TimeSpan(t(801), t(1000))).selectionAhead)
+    }
+
+    @Test fun aWindowAlertWaitsWhileTheComfortCurrentIsOff() {
+        val pressed = t(560)
+        val held = resolution(window(pressed), twoWindows, TimeSpan(t(400), t(1300)), threshold = 0.0)
+        assertEquals(RuleState.HELD, held.state)
+        assertTrue(held.occurrences.isEmpty())
+        // Restored, it watches its window again.
+        assertEquals(RuleState.ACTIVE, resolution(window(pressed), twoWindows, TimeSpan(t(400), t(1300))).state)
+        // Saved while Off, it follows the true slack while Off, and waits for review when the setting comes back.
+        val chosenOff = window(pressed).copy(windowWasOff = true)
+        val slack = resolution(chosenOff, twoWindows, TimeSpan(t(400), t(1300)), threshold = 0.0).occurrences.single()
+        assertEquals(t(560), slack.event)
+        assertTrue(slack.noWindow)
+        assertEquals(RuleState.HELD, resolution(chosenOff, twoWindows, TimeSpan(t(400), t(1300)), now = t(500)).state)
+        assertEquals(RuleState.REVIEW_DUE, resolution(chosenOff, twoWindows, TimeSpan(t(400), t(1300)), now = t(560)).state)
+        assertTrue(resolution(chosenOff.copy(slackNeedsReview = true, enabled = false), twoWindows, TimeSpan(t(400), t(1300)),
+            threshold = 0.0).occurrences.isEmpty())
+    }
+
+    @Test fun aCurrentAlertWithTheWindowOffReportsWhenThePredictionsHoldNoTrueSlack() {
+        val noSlack = curve(300L..1300L step 10, emptyList()) { 1.0 }
+        val span = TimeSpan(t(400), t(1200))
+        assertEquals(RuleState.NO_SLACK, resolution(window(null), noSlack, span, threshold = 0.0).state)
+        assertEquals(RuleState.NO_SLACK, resolution(window(t(600)).copy(windowWasOff = true), noSlack, span, threshold = 0.0).state)
+        assertEquals(RuleState.ACTIVE, resolution(window(null), twoWindows, span, threshold = 0.0).state)
+        assertEquals(RuleState.ACTIVE, resolution(window(null), noSlack, span).state)
+        assertEquals(RuleState.UNAVAILABLE, resolution(window(null), null, span, threshold = 0.0).state)
+    }
+
+    @Test fun theEditorFindsAOneTimeWindowsOpeningAfterItsMomentHasPassed() {
+        fun availability(rule: AlertRule, series: PredictionSeries?, now: Instant, threshold: Double = 0.5) = run {
+            OccurrenceResolver.openingAvailability(rule, repository(series), zone, 49.0, -123.0, threshold, now)
+        }
+        val second = resolution(window(null), twoWindows, TimeSpan(t(300), t(1300))).occurrences[1].event
+        val pressed = window(t(720))
+        val opening = availability(pressed, twoWindows, now = t(730))
+        assertEquals(OpeningAvailability.Available(second), opening)
+        assertTrue(opening.allowsSave(t(730), 1800))
+        // As delivery accepts it: an advance reminder until the opening, one at the opening through its minute.
+        assertFalse(opening.allowsSave(second.plusSeconds(20), 1800))
+        assertTrue(opening.allowsSave(second.plusSeconds(20), 0))
+        assertFalse(opening.allowsSave(second.plusSeconds(60), 0))
+        assertEquals(OpeningAvailability.Held, availability(pressed, twoWindows, t(730), threshold = 0.0))
+        assertEquals(OpeningAvailability.WaitingForStation, availability(pressed, null, t(730)))
+        assertTrue(OpeningAvailability.WaitingForStation.allowsSave(t(730), 1800))
+        val calm = curve(300L..1300L step 10, emptyList()) { 1.0 }
+        assertEquals(OpeningAvailability.Unavailable, availability(pressed, calm, t(730)))
+        assertEquals(OpeningAvailability.NotAWindow, availability(window(null), twoWindows, t(730)))
+    }
+
     private fun current(vararg speeds: Double, slackMinutes: List<Long>) = PredictionSeries.Current(
         speeds.mapIndexed { index, speed -> CurrentPoint(t(index * 10L), speed) },
         slackMinutes.map { CurrentEvent(t(it), 0.0, CurrentEventKind.SLACK) }, null, null,
