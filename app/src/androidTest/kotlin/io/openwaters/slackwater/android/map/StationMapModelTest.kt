@@ -2,7 +2,11 @@ package io.openwaters.slackwater.android.map
 
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.ChsCurrentFit
+import io.openwaters.slackwater.CurrentEventKind
+import io.openwaters.slackwater.android.core.map.MapPinState
 import io.openwaters.slackwater.android.core.map.PinBox
+import io.openwaters.slackwater.android.data.BundledCurrentRecords
+import io.openwaters.slackwater.android.data.subordinateCurrent
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationSeries
 import io.openwaters.slackwater.android.data.ModelKind
@@ -28,6 +32,27 @@ class StationMapModelTest {
             .single { it.station.id.value == "current:noaa/PUG1741" }.state
         assertEquals("3.1 kn", pin.reading)
         assertEquals(5.85, requireNotNull(pin.bearing), 0.5)
+    }
+
+    /**
+     * Current predictions §4: a subordinate's slack is its reference's major-axis crossing moved by the published offset.
+     * Chesapeake Bay Entrance still runs across its axis at this crossing, and the pin read 0.4 kn at the predicted slack.
+     */
+    @Test fun aSubordinateCurrentPinIsSlackAtItsPredictedSlack() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val records = BundledCurrentRecords(context.assets)
+        val row = requireNotNull(records["noaa/ACT5176"])
+        val station = row.subordinateCurrent(requireNotNull(records.harmonic(row.getString("reference"))))
+        val slack = station.events(Instant.parse("2026-07-15T03:40:00Z"), Instant.parse("2026-07-15T04:00:00Z"))
+            .single { it.kind == CurrentEventKind.SLACK }.time
+        val model = StationMapModel(context)
+        val id = StationId("current:noaa/ACT5176")
+        val box = PinBox(36.99517, -76.31567, 36.99717, -76.31367)
+        suspend fun pin(at: Instant) = model.pins(box, 12.0, StationSeries.Current, id, at).single { it.station.id == id }.state
+        assertEquals(MapPinState("#88b868", "0.0 kn", null), pin(slack))
+        // Either side the water runs: the flood before the slack, the ebb after it.
+        assertEquals(240.0, requireNotNull(pin(slack.minusSeconds(1800)).bearing), 0.0)
+        assertEquals(75.0, requireNotNull(pin(slack.plusSeconds(1800)).bearing), 0.0)
     }
 
     @Test fun bundledReferencesAndSubordinatesKeepTheirReadingsOnWarmRefresh() = runBlocking {
