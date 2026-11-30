@@ -15,10 +15,15 @@ import androidx.compose.ui.unit.dp
 import io.openwaters.slackwater.android.core.planning.*
 import io.openwaters.slackwater.android.core.prediction.*
 import io.openwaters.slackwater.android.core.station.StationKind
+import io.openwaters.slackwater.android.core.station.formatHeightValue
+import io.openwaters.slackwater.android.core.station.heightInMetres
+import io.openwaters.slackwater.android.core.station.heightShowsInEitherUnit
 import io.openwaters.slackwater.android.data.AndroidPredictionRepository
+import io.openwaters.slackwater.android.data.HeightUnits
 import io.openwaters.slackwater.android.data.ModelStore
 import io.openwaters.slackwater.android.data.ReadingPreferencesStore
 import java.time.Instant
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -46,7 +51,7 @@ private fun <T> Choice(label: String, value: T, options: Map<T, String>, onChoos
 }
 
 @Composable
-fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, onSave: (AlertRule) -> Unit,
+fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, heightUnits: HeightUnits, onSave: (AlertRule) -> Unit,
                 onDelete: (UUID) -> Unit, onPremium: () -> Unit, onDismiss: () -> Unit,
                 models: ModelStore = ModelStore.get(LocalContext.current),
                 repository: PredictionRepository? = null,
@@ -58,8 +63,13 @@ fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, onSave: (AlertRule)
     // Alerts §6: the review sheet starts with the alert On.
     var enabled by rememberSaveable(original) { mutableStateOf(original.enabled || original.slackNeedsReview) }
     val crossing = original.trigger as? AlertTrigger.TideCrossing
-    var height by rememberSaveable(original) { mutableStateOf(if (original.heightNeedsReview) "" else crossing?.heightM?.toString().orEmpty()) }
-    val level = height.toDoubleOrNull()?.takeIf { it.isFinite() }
+    val imperial = heightUnits == HeightUnits.IMPERIAL
+    // The field reads and takes the height in the reader's unit, rounded as the lead prints it.
+    val shown = crossing?.takeUnless { original.heightNeedsReview }?.let { formatHeightValue(it.heightM, imperial, Locale.ROOT) }.orEmpty()
+    var height by rememberSaveable(original, heightUnits) { mutableStateOf(shown) }
+    // Text left as shown keeps the stored height, so saving in feet does not move a threshold set in metres.
+    val level = if (crossing != null && shown.isNotEmpty() && height == shown) crossing.heightM
+        else height.toDoubleOrNull()?.let { heightInMetres(it, imperial) }?.takeIf(::heightShowsInEitherUnit)
     val trigger = if (crossing != null && level != null) crossing.copy(heightM = level) else original.trigger
     val bound = if (repeating) null else initial.boundMoment
     val draft = original.copy(trigger = trigger, once = bound, leadSeconds = lead, sun = sun, enabled = enabled, heightNeedsReview = false,
@@ -110,7 +120,7 @@ fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, onSave: (AlertRule)
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial.existing) stringResource(R.string.alert_edit) else stringResource(R.string.alert_set_action)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${initial.station.name} · ${trigger.label()}")
+                Text("${initial.station.name} · ${trigger.label(heightUnits)}")
                 if (initial.station.kind == StationKind.CanadianCurrent) {
                     val minutes by produceState<Int?>(null, predictions, initial.station.id) {
                         models.revision.collect {
@@ -123,9 +133,10 @@ fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, onSave: (AlertRule)
                 }
                 if (crossing != null) {
                     OutlinedTextField(value = height, onValueChange = { height = it }, singleLine = true,
-                        label = { Text(if (original.heightNeedsReview) stringResource(R.string.alert_review_height) else stringResource(R.string.alert_height)) })
+                        label = { Text(stringResource(R.string.alert_plot_tide, stringResource(if (imperial) R.string.unit_feet else R.string.unit_metres))) },
+                        supportingText = if (original.heightNeedsReview) ({ Text(stringResource(R.string.reminder_reset_height)) }) else null)
                 }
-                val every = stringResource(R.string.alert_every, trigger.label())
+                val every = trigger.everyLabel(heightUnits)
                 if (initial.boundMoment != null) {
                     Choice(stringResource(R.string.alert_repeat), repeating, mapOf(false to stringResource(R.string.alert_once), true to every)) { repeating = it }
                 } else Text(every)

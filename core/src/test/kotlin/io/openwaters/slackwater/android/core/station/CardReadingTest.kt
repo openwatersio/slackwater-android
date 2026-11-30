@@ -180,6 +180,14 @@ class CardReadingTest {
         assertEquals(CardReading.Unavailable, cardReading(ready(fast, StationCapabilities.FINAL_CURRENT), at(60)))
     }
 
+    @Test fun aHeightTooLargeForFeetCannotBeShownInEitherUnit() {
+        assertTrue(heightShowsInEitherUnit(heightInMetres(8.4, imperial = true)))
+        assertEquals(8.4, heightInUnit(heightInMetres(8.4, imperial = true), imperial = true), 1e-12)
+        // Finite in metres, but feet overflow, which formatHeightValue cannot print.
+        assertFalse(heightShowsInEitherUnit(1e308))
+        assertFalse(heightShowsInEitherUnit(Double.NaN))
+    }
+
     @Test fun valuesFormatInTheChosenUnits() {
         assertEquals("4.2", formatHeightValue(1.28, imperial = true, Locale.US))
         assertEquals("1.28", formatHeightValue(1.28, imperial = false, Locale.US))

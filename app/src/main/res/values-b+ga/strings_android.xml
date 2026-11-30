@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"Uiscí marbha tuartha"</string>
     <string name="alert_plot_range">"%1$s go %2$s"</string>
     <string name="alert_plot_reset_event">"Fill ar an imeacht"</string>
-    <string name="alert_rise">"ag ardú thar %1$s m"</string>
-    <string name="alert_fall">"ag titim faoi %1$s m"</string>
     <string name="alert_edit">"Cuir foláireamh in eagar"</string>
     <string name="alert_on_time">"Ag an am"</string>
     <string name="alert_15min">"15 nóiméad roimh ré"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1 lá roimh ré"</string>
     <string name="alert_seconds">"%1$d soicind roimh ré"</string>
     <string name="alert_overdue">"Tá am an mheabhrúcháin thart. Seolfar anois é má shábhálann tú é."</string>
-    <string name="alert_review_height">"Socraigh an airde arís (méadair)"</string>
-    <string name="alert_height">"Airde (méadair)"</string>
     <string name="alert_screen_empty">"Níl foláirimh ann fós. Socraigh foláireamh ó stáisiún."</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"Líon foláireamh marcáilte: %1$d"</item>
@@ -257,8 +253,6 @@
     <string name="reminder_channel">"Meabhrúcháin stáisiúin"</string>
     <string name="notification_window_opens">"Tosaíonn tréimhse fáfaill"</string>
     <string name="notification_eclipse_begins">"Tosaíonn an t-urú"</string>
-    <string name="notification_rise">"Ag ardú thar %1$s m"</string>
-    <string name="notification_fall">"Ag titim faoi %1$s m"</string>
     <string name="curve_spoken">"Cuar 25 uair an chloig: %1$s"</string>
     <string name="curve_spoken_item">"%1$s ag %2$s"</string>
     <string name="map_open">"Léarscáil"</string>

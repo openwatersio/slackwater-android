@@ -21,6 +21,10 @@
     <string name="alert_high">"Alta marea"</string>
     <string name="alert_higher_high">"Alta marea più alta"</string>
     <string name="alert_lower_low">"Bassa marea più bassa"</string>
+    <string name="alert_rising_past">"Sale sopra %1$s %2$s"</string>
+    <string name="alert_falling_past">"Scende sotto %1$s %2$s"</string>
+    <string name="alert_every_rising_past">"Ogni volta che sale sopra %1$s %2$s"</string>
+    <string name="alert_every_falling_past">"Ogni volta che scende sotto %1$s %2$s"</string>
     <string name="alert_once">"Non si ripete"</string>
     <string name="alert_repeat">"Ripeti"</string>
     <string name="alert_remind">"Ricordamelo"</string>

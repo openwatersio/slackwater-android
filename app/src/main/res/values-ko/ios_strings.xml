@@ -21,6 +21,10 @@
     <string name="alert_high">"만조"</string>
     <string name="alert_higher_high">"고고조"</string>
     <string name="alert_lower_low">"저저조"</string>
+    <string name="alert_rising_past">"%1$s %2$s 위로 상승"</string>
+    <string name="alert_falling_past">"%1$s %2$s 아래로 하강"</string>
+    <string name="alert_every_rising_past">"수위가 %1$s %2$s 위로 올라갈 때마다"</string>
+    <string name="alert_every_falling_past">"수위가 %1$s %2$s 아래로 내려갈 때마다"</string>
     <string name="alert_once">"반복 안 함"</string>
     <string name="alert_repeat">"반복"</string>
     <string name="alert_remind">"미리 알림"</string>

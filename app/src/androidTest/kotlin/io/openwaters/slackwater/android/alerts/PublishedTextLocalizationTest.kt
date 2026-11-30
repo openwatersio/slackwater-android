@@ -9,6 +9,7 @@ import io.openwaters.slackwater.android.core.planning.AlertTrigger
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
+import io.openwaters.slackwater.android.data.HeightUnits
 import java.util.Locale
 import org.junit.Assert.*
 import org.junit.Test
@@ -26,31 +27,45 @@ class PublishedTextLocalizationTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         val config = Configuration(app.resources.configuration).apply { setLocales(LocaleList(Locale.US)) }
         val context = app.createConfigurationContext(config)
-        assertEquals("High tide", alertNotificationLabel(context, AlertTrigger.TideExtreme(true), false))
-        assertEquals("Low tide", alertNotificationLabel(context, AlertTrigger.TideExtreme(false), false))
-        assertEquals("Rising past 1.5 m", alertNotificationLabel(context, AlertTrigger.TideCrossing(1.5, true), false))
-        assertEquals("Falling past 1.5 m", alertNotificationLabel(context, AlertTrigger.TideCrossing(1.5, false), false))
-        assertEquals("Slack window opens", alertNotificationLabel(context, AlertTrigger.SlackWindowOpens, false))
-        assertEquals("Eclipse begins", alertNotificationLabel(context, AlertTrigger.Eclipse, false))
+        assertEquals("High tide", label(context, AlertTrigger.TideExtreme(true)))
+        assertEquals("Low tide", label(context, AlertTrigger.TideExtreme(false)))
+        assertEquals("Rising past 1.50 m", label(context, AlertTrigger.TideCrossing(1.5, true)))
+        assertEquals("Falling past 1.50 m", label(context, AlertTrigger.TideCrossing(1.5, false)))
+        assertEquals("Slack window opens", label(context, AlertTrigger.SlackWindowOpens))
+        assertEquals("Eclipse begins", label(context, AlertTrigger.Eclipse))
+    }
+
+    @Test fun aCrossingNotificationSpeaksTheReadersHeightUnit() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = Configuration(app.resources.configuration).apply { setLocales(LocaleList(Locale.US)) }
+        val context = app.createConfigurationContext(config)
+        // 8.4 ft as the chart's press stores it.
+        val crossing = AlertTrigger.TideCrossing(8.4 * 0.3048, false)
+        assertEquals("Falling past 8.4 ft", label(context, crossing, HeightUnits.IMPERIAL))
+        assertEquals("Falling past 2.56 m", label(context, crossing, HeightUnits.METRIC))
+        assertEquals("Steigt über 4,1 ft", label(german(), AlertTrigger.TideCrossing(1.25, true), HeightUnits.IMPERIAL))
     }
 
     @Test fun notificationUsesConfiguredLanguageAndDecimalSeparator() {
         val context = german()
-        assertEquals("Hochwasser", alertNotificationLabel(context, AlertTrigger.TideExtreme(true), false))
-        assertEquals("Niedrigwasser", alertNotificationLabel(context, AlertTrigger.TideExtreme(false), false))
-        assertEquals("Max. Flutstrom", alertNotificationLabel(context, AlertTrigger.CurrentPeak(true), false))
-        assertEquals("Max. Ebbstrom", alertNotificationLabel(context, AlertTrigger.CurrentPeak(false), false))
-        assertEquals("Steigend über 1,25 m", alertNotificationLabel(context, AlertTrigger.TideCrossing(1.25, true), false))
-        assertEquals("Fallend unter -1,25 m", alertNotificationLabel(context, AlertTrigger.TideCrossing(-1.25, false), false))
+        assertEquals("Hochwasser", label(context, AlertTrigger.TideExtreme(true)))
+        assertEquals("Niedrigwasser", label(context, AlertTrigger.TideExtreme(false)))
+        assertEquals("Max. Flutstrom", label(context, AlertTrigger.CurrentPeak(true)))
+        assertEquals("Max. Ebbstrom", label(context, AlertTrigger.CurrentPeak(false)))
+        assertEquals("Steigt über 1,25 m", label(context, AlertTrigger.TideCrossing(1.25, true)))
+        assertEquals("Fällt unter -1,25 m", label(context, AlertTrigger.TideCrossing(-1.25, false)))
     }
 
     @Test fun noWindowFallsBackToSlackAndEclipseKeepsItsMeaning() {
         val context = german()
-        assertEquals("Stauwasserfenster öffnet sich", alertNotificationLabel(context, AlertTrigger.SlackWindowOpens, false))
-        assertEquals("Stauwasser", alertNotificationLabel(context, AlertTrigger.SlackWindowOpens, true))
-        assertEquals("Stauwasser", alertNotificationLabel(context, AlertTrigger.Slack, false))
-        assertEquals("Finsternis beginnt", alertNotificationLabel(context, AlertTrigger.Eclipse, false))
+        assertEquals("Stauwasserfenster öffnet sich", label(context, AlertTrigger.SlackWindowOpens))
+        assertEquals("Stauwasser", alertNotificationLabel(context, AlertTrigger.SlackWindowOpens, true, HeightUnits.METRIC))
+        assertEquals("Stauwasser", label(context, AlertTrigger.Slack))
+        assertEquals("Finsternis beginnt", label(context, AlertTrigger.Eclipse))
     }
+
+    private fun label(context: Context, trigger: AlertTrigger, units: HeightUnits = HeightUnits.METRIC) =
+        alertNotificationLabel(context, trigger, false, units)
 
     @Test fun calendarDisplayNameUsesStationSeriesWithoutChangingItsName() {
         val context = german()

@@ -135,6 +135,15 @@ private fun decimal(value: Double, places: Int, locale: Locale): String {
 fun formatHeightValue(metres: Double, imperial: Boolean, locale: Locale): String =
     if (imperial) decimal(metres / METRES_PER_FOOT, 1, locale) else decimal(metres, 2, locale)
 
+/** A height in metres, read in feet or metres. */
+fun heightInUnit(metres: Double, imperial: Boolean): Double = if (imperial) metres / METRES_PER_FOOT else metres
+
+/** A height read in feet or metres, in metres. */
+fun heightInMetres(value: Double, imperial: Boolean): Double = if (imperial) value * METRES_PER_FOOT else value
+
+/** Whether a height in metres stays finite in both units, so [formatHeightValue] can print it in either. */
+fun heightShowsInEitherUnit(metres: Double): Boolean = metres.isFinite() && (metres / METRES_PER_FOOT).isFinite()
+
 enum class SpeedUnitKind(val perKnot: Double) { KNOTS(1.0), KILOMETRES_PER_HOUR(1.852), METRES_PER_SECOND(1.852 / 3.6) }
 
 /** One decimal in the chosen unit, without the unit. */
