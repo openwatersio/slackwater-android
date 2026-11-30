@@ -107,6 +107,13 @@
     <string name="chooser_you">"내 위치"</string>
     <string name="chooser_shown">"표시됨"</string>
     <string name="detail_none">"측정값 없음"</string>
+    <string name="detail_flood_direction">"창조류 방향"</string>
+    <string name="detail_ebb_direction">"낙조류 방향"</string>
+    <string name="detail_noaa_current_footer">"NOAA 조화 조류 예측. 창조류 방향은 %1$d°T입니다. 속도 단위는 %2$s입니다."</string>
+    <string name="detail_sub_current_footer">"%1$s. 창조류 방향은 %2$d°T입니다."</string>
+    <string name="detail_sub_current_reference">"NOAA 종속 관측소: %1$s의 정조와 최대 유속을 공개된 보정값으로 조정"</string>
+    <string name="detail_sub_current_own">"NOAA 종속 관측소: 정조와 최대 유속을 공개된 보정값으로 조정"</string>
+    <string name="detail_chs_current_footer">"CHS (IWLS)에서 다운로드한 후 이 기기에서 모델을 맞추고 계산합니다. CHS가 발표한 예측이 아닙니다. 창조류 방향은 %1$d°T입니다."</string>
     <string name="detail_network_missing">"%1$s까지 오프라인 사용 가능"</string>
     <string name="detail_context">"큰 조석에 관한 정보: %1$s. 이 해협의 예측은 아닙니다."</string>
     <string name="detail_instead">"대신 %1$s 사용"</string>
@@ -184,7 +191,7 @@
     <string name="pdf_event">"이벤트"</string>
     <string name="pdf_height">"높이"</string>
     <string name="pdf_speed">"속도"</string>
-    <string name="pdf_set">"짐"</string>
+    <string name="pdf_set">"방향"</string>
     <string name="pdf_day">"날짜"</string>
     <string name="pdf_high">"만조"</string>
     <string name="pdf_low">"간조"</string>

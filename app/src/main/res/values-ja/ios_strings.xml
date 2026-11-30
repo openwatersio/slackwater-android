@@ -107,6 +107,13 @@
     <string name="chooser_you">"現在地"</string>
     <string name="chooser_shown">"表示中"</string>
     <string name="detail_none">"計測値なし"</string>
+    <string name="detail_flood_direction">"上げ潮流の流向"</string>
+    <string name="detail_ebb_direction">"下げ潮流の流向"</string>
+    <string name="detail_noaa_current_footer">"NOAAの調和解析による潮流予測。上げ潮流の流向は%1$d°Tです。流速の単位は%2$sです。"</string>
+    <string name="detail_sub_current_footer">"%1$s。上げ潮流の流向は%2$d°Tです。"</string>
+    <string name="detail_sub_current_reference">"NOAA従属観測所：%1$sの潮止まりと最強流を公開補正値で調整しています"</string>
+    <string name="detail_sub_current_own">"NOAA従属観測所：潮止まりと最強流を公開補正値で調整しています"</string>
+    <string name="detail_chs_current_footer">"CHS（IWLS）からダウンロードしたデータにこのデバイスでモデルを当てはめ、計算しています。CHSが公開する予測値ではありません。上げ潮流の流向は%1$d°Tです。"</string>
     <string name="detail_network_missing">"%1$sまでオフラインで利用可能"</string>
     <string name="detail_context">"大きな潮差の参考情報：%1$s。この水道の予測ではありません。"</string>
     <string name="detail_instead">"代わりに%1$sを試す"</string>
@@ -184,7 +191,7 @@
     <string name="pdf_event">"事象"</string>
     <string name="pdf_height">"高さ"</string>
     <string name="pdf_speed">"速度"</string>
-    <string name="pdf_set">"月の入り"</string>
+    <string name="pdf_set">"方向"</string>
     <string name="pdf_day">"日"</string>
     <string name="pdf_high">"満潮"</string>
     <string name="pdf_low">"干潮"</string>

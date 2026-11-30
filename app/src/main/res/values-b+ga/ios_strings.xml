@@ -107,6 +107,13 @@
     <string name="chooser_you">"do shuíomh"</string>
     <string name="chooser_shown">"Á thaispeáint"</string>
     <string name="detail_none">"Gan tomhas"</string>
+    <string name="detail_flood_direction">"Treo na tuile"</string>
+    <string name="detail_ebb_direction">"Treo na haife"</string>
+    <string name="detail_noaa_current_footer">"Tuar armónach srutha NOAA. Treo na tuile %1$d°T. Luasanna i %2$s."</string>
+    <string name="detail_sub_current_footer">"%1$s. Treo na tuile %2$d°T."</string>
+    <string name="detail_sub_current_reference">"Fo-stáisiún NOAA: fáfaill agus buaiceanna %1$s, ceartaithe le difríochtaí foilsithe"</string>
+    <string name="detail_sub_current_own">"Fo-stáisiún NOAA: fáfaill agus buaiceanna, ceartaithe le difríochtaí foilsithe"</string>
+    <string name="detail_chs_current_footer">"Íoslódáilte ó CHS (IWLS), ansin feistithe agus ríomhtha ar an ngléas seo. Ní tuartha a d’fhoilsigh CHS iad seo. Treo na tuile %1$d°T."</string>
     <string name="detail_network_missing">"As líne go dtí %1$s"</string>
     <string name="detail_context">"Comhthéacs taoidí móra: %1$s. Ní tuar don turas seo é."</string>
     <string name="detail_instead">"Bain triail as %1$s ina ionad"</string>
@@ -184,7 +191,7 @@
     <string name="pdf_event">"Imeacht"</string>
     <string name="pdf_height">"Airde"</string>
     <string name="pdf_speed">"Luas"</string>
-    <string name="pdf_set">"Luí"</string>
+    <string name="pdf_set">"Treo"</string>
     <string name="pdf_day">"Lá"</string>
     <string name="pdf_high">"Lán mara"</string>
     <string name="pdf_low">"Lag trá"</string>

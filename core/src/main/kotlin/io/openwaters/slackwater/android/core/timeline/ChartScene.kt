@@ -45,6 +45,14 @@ class ChartScene(
 ) {
     val derived = series is PredictionSeries.Derived
     val tide = series is PredictionSeries.Tide
+
+    /**
+     * The speed the detail strip draws its ± threshold pair at, in place of the zero line, or null for the dashed zero
+     * line: a measured current with the slack-window speed on (scrubber §12.3 at slackwater-ios e8e3c13).
+     * NOTE: The contract keeps the zero line at a rotary station, but current-charts §10 leaves the rotary ratio open,
+     * so no station is classed rotary yet and every measured current draws the pair.
+     */
+    val thresholdLines = threshold.takeIf { series is PredictionSeries.Current && it > 0 }
     val points = when (series) {
         is PredictionSeries.Tide -> series.points.mapIndexed { i, p ->
             ChartPoint(

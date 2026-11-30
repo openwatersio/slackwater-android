@@ -20,6 +20,8 @@ internal data class DetailMetadata(
     val credit: String?, val gate: CurrentGateEvidence?, val datum: String?,
     val highLag: Int?, val lowLag: Int?, val meanFlow: Double?,
     val publisher: String?, val flood: Double?, val magnitudeNote: String?,
+    /** A NOAA current's reference record name. The reference can be a bin the station list leaves out. */
+    val currentReferenceName: String?,
 )
 
 internal class DetailRecords(private val assets: AssetManager) {
@@ -73,7 +75,9 @@ internal class DetailRecords(private val assets: AssetManager) {
             row?.takeIf { it.has("lwLagMinutes") }?.getInt("lwLagMinutes"),
             row?.takeIf { it.has("meanFlow") }?.getDouble("meanFlow"), record?.source?.name,
             row?.takeIf { it.has("floodDirection") }?.getDouble("floodDirection"),
-            gate?.magnitudeNote ?: row?.optString("magnitudeNote")?.takeIf(String::isNotBlank))
+            gate?.magnitudeNote ?: row?.optString("magnitudeNote")?.takeIf(String::isNotBlank),
+            if (station.kind == StationKind.Current) row?.optString("reference")?.takeIf(String::isNotBlank)
+                ?.let { currents[it]?.optString("name")?.takeIf(String::isNotBlank) } else null)
     }
 }
 
