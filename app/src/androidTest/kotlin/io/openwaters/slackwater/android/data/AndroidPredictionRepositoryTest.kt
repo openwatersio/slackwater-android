@@ -138,8 +138,10 @@ class AndroidPredictionRepositoryTest {
         }
         fun fit() = JSONObject("""{"offset":1.387,"constituents":[{"name":"M2","amplitude":1.5,"phase":10}]}""")
         try {
-            ready("noaa/9449880",StationCapabilities.HARMONIC_TIDE)
-            ready("noaa/TEC4635",StationCapabilities.SUBORDINATE_TIDE)
+            // Only a subordinate tide's model is read off the chart's frame (#247).
+            fun subordinate(result: PredictionResult.Ready) = (result.chartModel as ChartModel.Tide).subordinate
+            assertFalse(subordinate(ready("noaa/9449880",StationCapabilities.HARMONIC_TIDE)))
+            assertTrue(subordinate(ready("noaa/TEC4635",StationCapabilities.SUBORDINATE_TIDE)))
             ready("current:noaa/CHB9904",StationCapabilities.HARMONIC_CURRENT)
             ready("current:noaa/PCT3896",StationCapabilities.SUBORDINATE_CURRENT)
             val port = "chs-point-atkinson"
@@ -152,7 +154,7 @@ class AndroidPredictionRepositoryTest {
             store.write(StationId(port),ModelKind.TIDE,JSONObject().put("offset",1.0))
             ready(port,StationCapabilities.TIDE_PREVIEW)
             store.write(StationId(port),ModelKind.TIDE,fit())
-            ready(port,StationCapabilities.FITTED_TIDE)
+            assertFalse(subordinate(ready(port,StationCapabilities.FITTED_TIDE)))
             val derived = ready("chs-malibu-rapids",StationCapabilities.DERIVED_TIMING).series as PredictionSeries.Derived
             val referenceTurns = fit().fittedTide().extremes(span.start.minusSeconds(35 * 60L), span.end.minusSeconds(25 * 60L))
             val expected = referenceTurns.map { turn ->

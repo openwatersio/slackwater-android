@@ -121,11 +121,11 @@ class AndroidPredictionRepository(
         if (offsets == null) {
             val station = tideReference(record)
             return PredictionResult.Ready(id, span, record.attribution, StationCapabilities.HARMONIC_TIDE,
-                EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(station::heights))
+                EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(subordinate = false, heights = station::heights))
         }
         val ref = tideReference(tides.station(StationId(offsets.reference)) ?: bad())
         val station = tideSubordinate(record, ref)
-        return PredictionResult.Ready(id, span, record.attribution, StationCapabilities.SUBORDINATE_TIDE, EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(station::heights))
+        return PredictionResult.Ready(id, span, record.attribution, StationCapabilities.SUBORDINATE_TIDE, EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(subordinate = true, heights = station::heights))
     }
 
     private fun bundledCurrent(id: StationId, span: TimeSpan, stepSeconds: Double): PredictionResult {
@@ -161,7 +161,7 @@ class AndroidPredictionRepository(
                 null
             }
             if (station != null) return PredictionResult.Ready(id, span, "CHS", StationCapabilities.FITTED_TIDE,
-                EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(station::heights))
+                EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(subordinate = false, heights = station::heights))
         }
         val preview = record(id, ModelKind.TIDE_PREVIEW)
             ?: bad(if (stored == StoredModel.Missing) Reason.MISSING_DOWNLOAD else Reason.INVALID_MODEL)
