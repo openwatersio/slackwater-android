@@ -111,10 +111,26 @@ class ChartThresholdLinesTest {
         }
     }
 
-    /** The plot y of the 1 kn curve: the reddest pixel row of the upper half, since the curve is its only warm ink. */
+    /**
+     * The plot y of the 1 kn curve above the threshold: the reddest pixel row of the upper half, since the curve is
+     * its only warm ink.
+     */
     private fun PixelMap.curveY(): Double {
         val row = (rowAt(173.0)..rowAt(240.0)).maxBy { r -> columns.map { this[it, r].red }.average() }
         return STRIP_DP - (height - row - 0.5) / density
+    }
+
+    /**
+     * The plot y of the 1 kn curve below the threshold, where the whole day is one slack window and the curve draws in
+     * opaque graph blue 3.5 dp wide: the middle of the upper half's rows that hold it across the strip's right side,
+     * which is ahead of now and so at full opacity. The pair's 75% blue and the fill's gradient stay under its mean
+     * blue there.
+     */
+    private fun PixelMap.windowCurveY(): Double {
+        val right = (width * 0.69).roundToInt()..(width * 0.92).roundToInt()
+        val rows = (rowAt(173.0)..rowAt(240.0)).filter { r -> right.map { this[it, r].blue }.average() > .9 }
+        assertTrue("Expected the window curve's opaque blue in the upper half", rows.isNotEmpty())
+        return STRIP_DP - (height - rows.average() - 0.5) / density
     }
 
     /**
@@ -178,7 +194,7 @@ class ChartThresholdLinesTest {
         for (speed in listOf(1.5, -1.5)) pixels.assertLine(speed, 1.575)
         assertFalse("Expected the old line gone", pixels.lineAt(y(-2.0, 1.575)))
         // The settled 2.0 and 1.5 kn pairs land on the same rows, so the curve shows which fit is in force.
-        assertEquals("Expected the curve at the 1.575 kn fit", y(1.0, 1.575), pixels.curveY(), 3.0)
+        assertEquals("Expected the curve at the 1.575 kn fit", y(1.0, 1.575), pixels.windowCurveY(), 3.0)
 
         // Off returns the dashed zero line and the curve's own fit, which the held rule alone would keep wider.
         compose.runOnIdle { threshold = 0.0 }
