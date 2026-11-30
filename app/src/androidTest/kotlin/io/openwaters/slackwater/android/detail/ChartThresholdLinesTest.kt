@@ -132,8 +132,18 @@ class ChartThresholdLinesTest {
     /** The plot y of [speed] at a fitted half-span of [half], as the strip places it. */
     private fun y(speed: Double, half: Double) = ChartScale(0f, half.toFloat()).y(speed).toDouble()
 
-    private fun PixelMap.assertLine(speed: Double, half: Double) =
-        assertTrue("Expected a line at $speed kn, at plot y ${y(speed, half)}; ${strongest()}", lineAt(y(speed, half)))
+    /** The mean red, green and blue, and the least blue, of each pixel row within 5 dp of plot y [y]. */
+    private fun PixelMap.rowsNear(y: Double) = (rowAt(y - 5)..rowAt(y + 5)).joinToString(" ") { r ->
+        val row = columns.map { this[it, r] }
+        "%d:%.2f/%.2f/%.2f/%.2f".format(r, row.map { it.red }.average(), row.map { it.green }.average(),
+            row.map { it.blue }.average(), row.minOf { it.blue })
+    }
+
+    private fun PixelMap.assertLine(speed: Double, half: Double) = assertTrue(
+        "Expected a line at $speed kn, at plot y ${y(speed, half)} (row %.1f); ${strongest()}; rows ${rowsNear(y(speed, half))}"
+            .format(py(y(speed, half))),
+        lineAt(y(speed, half)),
+    )
 
     @Test fun thePairFollowsTheThresholdBothWaysAndTheZeroLineReturnsWhenItIsOff() {
         val station = StationIdentity(StationId("test"), "Test", "", Double.NaN, Double.NaN, StationKind.Current)
