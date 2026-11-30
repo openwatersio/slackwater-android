@@ -302,6 +302,31 @@ class AlertOccurrencesTest {
         assertTrue(blue.none { b -> daylight.any { it.event == b.event } })
     }
 
+    @Test fun aRescheduledSlackAlertKeepsEachOccurrenceKey() {
+        // Alerts §4: harmonic current slacks come from fixed UTC-day searches, so a later pass names the same slacks.
+        val f = java.io.File(System.getProperty("predictionFixtures"), "currents-parity.json")
+            .bufferedReader().use { com.google.gson.JsonParser.parseReader(it).asJsonObject }.getAsJsonObject("harmonic")
+        val station = CurrentStation(f.getAsJsonArray("constituents").map { it.asJsonObject }.map {
+            HarmonicConstituent(it["name"].asString, it["amplitude"].asDouble, it["phase"].asDouble)
+        }, f["floodDirection"].asDouble, f["ebbDirection"].asDouble, f["offset"].asDouble)
+        val engine = object : PredictionRepository {
+            override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose): PredictionResult =
+                PredictionResult.Ready(id, span, "fixture", StationCapabilities.HARMONIC_CURRENT, EngineAdapter.current(station, span))
+        }
+        val rule = window(null)
+        // The padded query of a 05:55Z pass starts the day before; later passes start on the day itself or mid-day.
+        val now = Instant.parse("2026-06-01T05:55:00Z")
+        val week = now.plusSeconds(7 * 86400L)
+        fun keys(from: Instant) = run { OccurrenceResolver.resolve(rule, engine, TimeSpan(from, week), zone, 49.0, -123.0, 0.0) }
+        val found = keys(now)
+        val slacks = station.slacks(now, week).map { it.time.truncatedTo(java.time.temporal.ChronoUnit.MINUTES) }
+        assertTrue(slacks.isNotEmpty() && found.all { it.noWindow })
+        assertEquals(slacks, found.map { it.event })
+        for (later in listOf(now.plusSeconds(720), Instant.parse("2026-06-02T11:37:00Z"))) {
+            assertEquals("from $later", found.filter { it.event >= later }.map { it.key }, keys(later).map { it.key })
+        }
+    }
+
     @Test fun eclipseOccurrenceUsesFirstUmbralContact() {
         val span = TimeSpan(Instant.parse("2026-03-03T00:00:00Z"), Instant.parse("2026-03-04T00:00:00Z"))
         val event = resolve(AlertTrigger.Eclipse, PredictionSeries.Derived(emptyList()), span).single()
