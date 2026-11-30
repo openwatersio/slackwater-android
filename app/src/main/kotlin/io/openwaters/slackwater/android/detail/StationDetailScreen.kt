@@ -227,7 +227,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                         }
                     }
                     OnlineAlternative(station, model, repository, clock, revision, onOpen)
-                    // Detail §12.3 at the product documents of 96567d88: the card is followed by "the footer
+                    // Detail §12.3 at 96567d88: the card is followed by "the footer
                     // disclaimer and report menu without a provenance note. Reports use the time sent because there
                     // is no selected moment." The earlier documents replaced the footer and listed that as an iOS bug.
                     // A saved gate's timeline still holds the time last chosen on a covered week, but no chart shows

@@ -92,7 +92,7 @@ On API 37 the real permission controller showed its location dialog while the un
 |---|---|---|
 | 1. Tide page | Pending | shows header, scrubber, Range and Moon, the nearby-current link when a current lies within 20 km, the schedule, the footer, collapsed Station details, and Nearby, in that order. |
 | 2. Derived gate | Pending | shows "Shape only / No speed", links its reference port, and lists only slacks with no values. |
-| 3. Online gate, never downloaded | `DetailConformanceTest.neverDownloadedOnlineGateHasAnAlternativeAndNoWeekBar` | shows the honesty card, no scrubber, no week bar, the "Try … instead" link, and the footer disclaimer and report menu ([§12.3 at the pinned documents](https://github.com/openwatersio/slackwater-ios/blob/96567d88e93baad6cee27ef533a1e99aa1a2f2a0/docs/detail.md#123-online-honesty-card)); the star still works. |
+| 3. Online gate, never downloaded | `DetailConformanceTest.neverDownloadedOnlineGateHasAnAlternativeAndNoWeekBar` | shows the honesty card, no scrubber, no week bar, the "Try … instead" link, and the footer disclaimer and report menu ([§12.3 at `96567d8`](https://github.com/openwatersio/slackwater-ios/blob/96567d88e93baad6cee27ef533a1e99aa1a2f2a0/docs/detail.md#123-online-honesty-card)); the star still works. |
 | 4. Unavailable station | Pending | has no star, no schedule, no tiles, and gives no reason. |
 | 5. Opening | Pending | the schedule starts at today, today's day is open, and the row nearest now is highlighted. |
 | 6. One open day | Pending | opening Wednesday closes Today; tapping Wednesday again closes it. |
