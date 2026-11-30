@@ -35,9 +35,20 @@ class ReducedMotionTest {
             android.os.ParcelFileDescriptor.AutoCloseInputStream(pipe).bufferedReader().readText().trim()
         }
 
+    /**
+     * A process reads the animator scale from the window manager as it opens its window session, and hears of later
+     * changes only once a window is added. A window opened just after the setting is written can read the old scale
+     * and then miss the change, so the setting is written while the station list's window is up, and the detail page
+     * opens only once the app has heard it.
+     */
     @Before fun disableAnimations() {
         previousScale = shell("settings get global animator_duration_scale").takeUnless { it.isEmpty() || it == "null" }
-        shell("settings put global animator_duration_scale 0")
+        ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
+            shell("settings put global animator_duration_scale 0")
+            val heard = SystemClock.uptimeMillis() + 10_000
+            while (ValueAnimator.areAnimatorsEnabled() && SystemClock.uptimeMillis() < heard) SystemClock.sleep(50)
+            assertTrue("The app never saw animations turned off", !ValueAnimator.areAnimatorsEnabled())
+        }
     }
 
     @After fun restoreAnimations() {
@@ -64,14 +75,17 @@ class ReducedMotionTest {
      * The pills return 450 ms after rest on the controller's own clock, which is real time, so step paused frames
      * with real time between them until the pill tagged [tag] appears.
      */
-    private fun awaitPill(tag: String) {
-        val deadline = SystemClock.uptimeMillis() + 10_000
-        while (compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isEmpty() &&
-            SystemClock.uptimeMillis() < deadline) {
+    private fun awaitPill(tag: String, within: Long = 10_000): Boolean {
+        val deadline = SystemClock.uptimeMillis() + within
+        while (!shown(tag) && SystemClock.uptimeMillis() < deadline) {
             compose.mainClock.advanceTimeByFrame()
             SystemClock.sleep(16)
         }
+        return shown(tag)
     }
+
+    private fun shown(tag: String) =
+        compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
 
     /** Steps [frames] paused frames and returns the selected moment after each one. */
     private fun frames(frames: Int) = (1..frames).map { compose.mainClock.advanceTimeByFrame(); selected() }
@@ -80,11 +94,7 @@ class ReducedMotionTest {
         compose.mainClock.autoAdvance = false
         val link = Intent(Intent.ACTION_VIEW, internalStationLink(StationId("noaa/9449880"))).setPackage(context.packageName)
         ActivityScenario.launch<MainActivity>(link).use {
-            // A process reads the animator scale when it opens its first window, and hears of later changes from
-            // the window manager, so only check once the activity has one.
-            val heard = SystemClock.uptimeMillis() + 10_000
-            while (ValueAnimator.areAnimatorsEnabled() && SystemClock.uptimeMillis() < heard) SystemClock.sleep(50)
-            assertTrue("The app never saw animations turned off", !ValueAnimator.areAnimatorsEnabled())
+            assertTrue("The detail page opened with animations on", !ValueAnimator.areAnimatorsEnabled())
             // Predictions load off the frame clock, so give them real time between paused frames.
             val deadline = SystemClock.uptimeMillis() + 60_000
             while ((offset() ?: 0f) == 0f && SystemClock.uptimeMillis() < deadline) {
@@ -95,20 +105,26 @@ class ReducedMotionTest {
             val opened = selected()
             // An ordinary opening rides two hours over 650 ms, through every minute between.
             assertEquals("The opening travelled", listOf(opened), frames(60).distinct())
-            awaitPill("detailCommentary")
+            assertTrue("The commentary pill never appeared", awaitPill("detailCommentary"))
             assertEquals("Waiting for the pills moved the strip", opened, selected())
-            compose.onNodeWithTag("detailCommentary").performClick()
-            val after = frames(30)
+            // Home hides the Now pill, so the page opened within 200 seconds of now.
+            assertTrue("The page did not open on now", !shown("detailNow"))
+            // A stop within 200 seconds of now still counts as home and shows no Now pill, so step on to the next.
+            var after = listOf(opened)
+            for (tap in 1..3) {
+                compose.onNodeWithTag("detailCommentary").performClick()
+                after = frames(30)
+                assertEquals("Commentary travelled instead of landing", listOf(after.first()), after.distinct())
+                if (awaitPill("detailNow", 2_000)) break
+                assertTrue("The commentary pill never returned", awaitPill("detailCommentary"))
+            }
             assertNotEquals("Commentary did not move the strip", opened, after.first())
-            assertEquals("Commentary travelled instead of landing", listOf(after.first()), after.distinct())
-            awaitPill("detailNow")
+            assertTrue("The Now pill never appeared away from now", shown("detailNow"))
             compose.onNodeWithTag("detailNow").performClick()
             val home = frames(30)
             assertNotEquals("Now did not move the strip", after.first(), home.first())
             assertEquals("Now travelled instead of landing", listOf(home.first()), home.distinct())
-            // Home hides the Now pill.
-            assertTrue("Now did not return home",
-                compose.onAllNodes(androidx.compose.ui.test.hasTestTag("detailNow")).fetchSemanticsNodes().isEmpty())
+            assertTrue("Now did not return home", !shown("detailNow"))
         }
     }
 }

@@ -205,6 +205,9 @@ class MountedSlackCapsTest {
                     offset += .25
                 }
                 assertTrue("Too few stroke samples ($checked) at now=${plot.nowOffset}", checked >= 12)
+                // The colour samples keep clear of the join, so check the join itself carries ink, whatever its mix.
+                val seam = side * 3.0
+                assertTrue("Green breaks from blue at ${plot.describe(plot.stroke(seam))}", !plot.gap(seam))
                 for (gap in listOf(19.0, 19.4)) {
                     val at = side * gap
                     assertTrue("Cap is not clear at ${plot.describe(plot.stroke(at))}", plot.gap(at))
