@@ -107,6 +107,13 @@
     <string name="chooser_you">"dig"</string>
     <string name="chooser_shown">"Vist"</string>
     <string name="detail_none">"Ingen målt"</string>
+    <string name="detail_flood_direction">"Flodstrømmens retning"</string>
+    <string name="detail_ebb_direction">"Ebbestrømmens retning"</string>
+    <string name="detail_noaa_current_footer">"NOAA\'s harmoniske strømprognose. Flodstrømmens retning %1$d°T. Hastigheder bruger %2$s."</string>
+    <string name="detail_sub_current_footer">"%1$s. Flodstrømmens retning %2$d°T."</string>
+    <string name="detail_sub_current_reference">"NOAA\'s sekundære station: strømstille perioder og maksima ved %1$s, korrigeret med offentliggjorte korrektioner"</string>
+    <string name="detail_sub_current_own">"NOAA\'s sekundære station: strømstille perioder og maksima, korrigeret med offentliggjorte korrektioner"</string>
+    <string name="detail_chs_current_footer">"Hentet fra CHS (IWLS), derefter tilpasset og beregnet på denne enhed. Disse prognoser er ikke offentliggjort af CHS. Flodstrømmens retning %1$d°T."</string>
     <string name="detail_network_missing">"Offline til og med %1$s"</string>
     <string name="detail_context">"Baggrund for stort tidevand: %1$s. Dette er ikke en prognose for denne passage."</string>
     <string name="detail_instead">"Prøv %1$s i stedet"</string>
@@ -184,7 +191,7 @@
     <string name="pdf_event">"Hændelse"</string>
     <string name="pdf_height">"Højde"</string>
     <string name="pdf_speed">"Hastighed"</string>
-    <string name="pdf_set">"Nedgang"</string>
+    <string name="pdf_set">"Retning"</string>
     <string name="pdf_day">"Dag"</string>
     <string name="pdf_high">"Høj"</string>
     <string name="pdf_low">"Lav"</string>

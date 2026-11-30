@@ -107,6 +107,13 @@
     <string name="chooser_you">"vous"</string>
     <string name="chooser_shown">"Affiché"</string>
     <string name="detail_none">"Aucun mesuré"</string>
+    <string name="detail_flood_direction">"Direction du flot"</string>
+    <string name="detail_ebb_direction">"Direction du jusant"</string>
+    <string name="detail_noaa_current_footer">"Prévision harmonique de courant NOAA. Direction du flot %1$d°T. Vitesses exprimées en %2$s."</string>
+    <string name="detail_sub_current_footer">"%1$s. Direction du flot %2$d°T."</string>
+    <string name="detail_sub_current_reference">"Station subordonnée NOAA : étales et maximums de %1$s, corrigés selon les décalages publiés"</string>
+    <string name="detail_sub_current_own">"Station subordonnée NOAA : étales et maximums, corrigés selon les décalages publiés"</string>
+    <string name="detail_chs_current_footer">"Données téléchargées de CHS (IWLS), puis ajustées et calculées sur cet appareil. Ces prévisions ne sont pas publiées par CHS. Direction du flot %1$d°T."</string>
     <string name="detail_network_missing">"Disponible hors ligne jusqu’au %1$s"</string>
     <string name="detail_context">"Contexte des grandes marées : %1$s. Il ne s’agit pas d’une prévision pour ce passage."</string>
     <string name="detail_instead">"Consulter plutôt %1$s"</string>

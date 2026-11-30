@@ -76,9 +76,6 @@
     <string name="detail_publisher">"Harmoniska konstanter från %1$s."</string>
     <string name="detail_chs_fit">"Nedladdat från CHS (IWLS), sedan anpassat och beräknat på den här enheten. Dessa prognoser är inte publicerade av CHS."</string>
     <string name="detail_chs_preview">"Officiella CHS-tidvattenprognoser nedladdade till den här enheten. Höjderna är över referensnivån LLWLT."</string>
-    <string name="detail_noaa_current">"Harmonisk strömprognos från NOAA."</string>
-    <string name="detail_sub_current">"Strömkantringar och maxima vid referensstationen korrigeras med publicerade NOAA-korrigeringar."</string>
-    <string name="detail_flood">"Flodström sätter mot %1$d°T."</string>
     <string name="detail_derived_source">"Slackwater uppskattar strömkantring vid %1$s från hög- och lågvatten vid %2$s. CHS publicerar inga strömprognoser för det här sundet."</string>
     <string name="detail_map">"Visa på karta"</string>
     <string name="detail_invalid_link">"Den här stationslänken kunde inte öppnas."</string>

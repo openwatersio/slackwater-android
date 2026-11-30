@@ -16,6 +16,8 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -247,9 +249,13 @@ internal fun TimelineCanvas(
         // Continuous chunks share a decoded model. A bounded source publishes a whole replacement block.
         val scale = key(station.id, if (fixedWindow) series else chartModel) {
             var held by remember { mutableStateOf(scene.fit(selected, fitWidth, fixedWindow)) }
-            LaunchedEffect(selected, fitWidth) {
+            var heldPair by remember { mutableStateOf(scene.thresholdLines) }
+            // A changed threshold moves the pair, so it adopts the new fit outright: where the pair sits against the
+            // plot edge is the reading. A new chunk alone does not refit.
+            LaunchedEffect(selected, fitWidth, scene.thresholdLines) {
                 val next = scene.fit(selected, fitWidth, fixedWindow)
-                if (held.shouldAdopt(next, if (scene.tide) 1.06 else 1.05)) held = next
+                if (heldPair != scene.thresholdLines || held.shouldAdopt(next, if (scene.tide) 1.06 else 1.05)) held = next
+                heldPair = scene.thresholdLines
             }
             val tween = tween<Float>(if (reduceMotion) 0 else 300, easing = Easing { it * it * (3 - 2 * it) })
             val centre by animateFloatAsState(held.centre, tween, label = "Plot centre")
@@ -272,12 +278,24 @@ internal fun TimelineCanvas(
         // Clipped to the box widened by the paint extensions, so the strip runs on under a side safe area while its
         // layout, and so its centre line and touch area, stay on the page's content.
         val unit = density.density
+        val leftPx = ceil(-paintLeft * unit).toInt()
+        val rightPx = ceil((paintRight - width) * unit).toInt()
         Canvas(Modifier.fillMaxSize().drawWithContent { clipRect(left = paintLeft * unit,
             right = size.width + (paintRight - width) * unit) { this@drawWithContent.drawContent() } }
-            .then(modifier).then(inputModifier(description))) {
+            .then(modifier).then(inputModifier(description))
+            // The plot draws in a buffer of its own, widened by the paint extensions so it holds them too. Its halos
+            // erase to whatever lies behind it, and a saveLayer would serve, but Android 8.0's renderer drops thin
+            // ink drawn over a saveLayer's transparent pixels, such as an upper threshold line above the curve.
+            .layout { measurable, constraints ->
+                val wide = measurable.measure(Constraints.fixed(constraints.maxWidth + leftPx + rightPx,
+                    constraints.maxHeight))
+                layout(constraints.maxWidth, constraints.maxHeight) { wide.place(-leftPx, 0) }
+            }
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
                 native.save()
+                native.translate(leftPx.toFloat(), 0f)
                 native.scale(density.density, density.density)
                 val drawing = ChartDrawing(native, width, selected, now, paintLeft, paintRight)
                 native.translate(0f, extra)
@@ -296,7 +314,8 @@ internal fun TimelineCanvas(
                     showSky,
                     controlsVisible && stop != null,
                     parked,
-                    relativeDays
+                    relativeDays,
+                    offscreen = true,
                 )
                 native.restore()
             }

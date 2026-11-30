@@ -107,6 +107,13 @@
     <string name="chooser_you">"tu"</string>
     <string name="chooser_shown">"Mostrata"</string>
     <string name="detail_none">"Nessuna misurata"</string>
+    <string name="detail_flood_direction">"Direzione del flusso"</string>
+    <string name="detail_ebb_direction">"Direzione del riflusso"</string>
+    <string name="detail_noaa_current_footer">"Previsione armonica di corrente NOAA. Direzione del flusso %1$d°T. Le velocità usano %2$s."</string>
+    <string name="detail_sub_current_footer">"%1$s. Direzione del flusso %2$d°T."</string>
+    <string name="detail_sub_current_reference">"Stazione subordinata NOAA: stanche e massimi di %1$s, corretti con gli scarti pubblicati"</string>
+    <string name="detail_sub_current_own">"Stazione subordinata NOAA: stanche e massimi, corretti con gli scarti pubblicati"</string>
+    <string name="detail_chs_current_footer">"Dati scaricati da CHS (IWLS), poi adattati e calcolati su questo dispositivo. Non sono previsioni pubblicate da CHS. Direzione del flusso %1$d°T."</string>
     <string name="detail_network_missing">"Offline fino al %1$s"</string>
     <string name="detail_context">"Contesto delle grandi maree: %1$s. Non è una previsione per questo passaggio."</string>
     <string name="detail_instead">"Prova %1$s invece"</string>
@@ -184,7 +191,7 @@
     <string name="pdf_event">"Evento"</string>
     <string name="pdf_height">"Altezza"</string>
     <string name="pdf_speed">"Velocità"</string>
-    <string name="pdf_set">"Tramontare"</string>
+    <string name="pdf_set">"Direzione"</string>
     <string name="pdf_day">"Giorno"</string>
     <string name="pdf_high">"Alta"</string>
     <string name="pdf_low">"Bassa"</string>

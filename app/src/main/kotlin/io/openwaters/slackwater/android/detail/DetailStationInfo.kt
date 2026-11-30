@@ -7,6 +7,7 @@ import io.openwaters.slackwater.android.core.tour.TourStep
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
@@ -154,8 +155,14 @@ internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, rea
         null -> if (online && saved.isNotEmpty()) R.string.detail_official else null
         else -> R.string.detail_fitted
     }
+    // Derived and online gates list no directions (detail §10.3); every other current gives both after its time zone.
+    val series = (ready?.series as? PredictionSeries.Current)
+        .takeIf { ready?.capabilities != StationCapabilities.ONLINE_CURRENT && ready?.capabilities != StationCapabilities.DERIVED_TIMING }
+    fun bearing(degrees: Double?) = degrees?.let { "${Math.round(it).toInt()}°T" }
     listOf(R.string.detail_station to station.id.value, R.string.detail_position to formatCoordinate(station.coordinate),
-        R.string.detail_zone to station.timezone, R.string.detail_datum to meta?.datum, R.string.detail_reference to meta?.reference,
+        R.string.detail_zone to station.timezone, R.string.detail_flood_direction to bearing(series?.floodBearing),
+        R.string.detail_ebb_direction to bearing(series?.ebbBearing),
+        R.string.detail_datum to meta?.datum, R.string.detail_reference to meta?.reference,
         R.string.detail_source to meta?.credit, R.string.detail_license to station.license).forEach { (label, value) ->
         if (value != null) Text(stringResource(label) + " · " + value)
     }
@@ -209,24 +216,47 @@ internal fun DetailFeedback(station: StationIdentity, moment: Instant?, link: St
         })
 }
 
+/**
+ * A current's footer sentence, picked by source the way the iOS current detail picks it (detail §10.1). Each sentence ends with
+ * the flood direction, so with no bearing, or for a tide or gate, there is none.
+ */
+internal fun currentProvenance(resources: Resources, capabilities: StationCapabilities?, flood: Double?, speedUnit: SpeedUnit,
+                               stationName: String, referenceName: String?): String? {
+    val degrees = flood?.let { Math.round(it).toInt() } ?: return null
+    return when (capabilities) {
+        StationCapabilities.HARMONIC_CURRENT -> resources.getString(R.string.detail_noaa_current_footer, degrees,
+            resources.getString(when (speedUnit) {
+                SpeedUnit.KNOTS -> R.string.pdf_knots
+                SpeedUnit.KILOMETRES_PER_HOUR -> R.string.pdf_kmh
+                SpeedUnit.METRES_PER_SECOND -> R.string.pdf_ms
+            }))
+        // iOS leaves the reference out when it shares the station's name.
+        StationCapabilities.SUBORDINATE_CURRENT -> resources.getString(R.string.detail_sub_current_footer,
+            if (referenceName == null || referenceName == stationName) resources.getString(R.string.detail_sub_current_own)
+            else resources.getString(R.string.detail_sub_current_reference, referenceName), degrees)
+        StationCapabilities.FINAL_CURRENT, StationCapabilities.BOUNDED_CURRENT, StationCapabilities.PROVISIONAL_CURRENT ->
+            resources.getString(R.string.detail_chs_current_footer, degrees)
+        else -> null
+    }
+}
+
 @Composable
-internal fun DetailProvenance(station: StationIdentity, metadata: DetailMetadata?, ready: PredictionResult.Ready?, referenceName: String?) {
-    val basis = when (ready?.capabilities) {
+internal fun DetailProvenance(station: StationIdentity, metadata: DetailMetadata?, ready: PredictionResult.Ready?, referenceName: String?,
+                              speedUnit: SpeedUnit) {
+    val flood = (ready?.series as? PredictionSeries.Current)?.floodBearing ?: metadata?.flood
+    val basis = currentProvenance(LocalResources.current, ready?.capabilities, flood, speedUnit, station.name, referenceName) ?: when (ready?.capabilities) {
         StationCapabilities.HARMONIC_TIDE -> metadata?.publisher?.takeIf { !station.id.value.startsWith("noaa/") }?.let {
             stringResource(R.string.detail_publisher, it)
         } ?: if (station.id.value.startsWith("noaa/")) stringResource(R.string.detail_noaa_tide) else ready.source
         StationCapabilities.SUBORDINATE_TIDE -> stringResource(R.string.detail_noaa_sub, referenceName ?: metadata?.reference.orEmpty())
-        StationCapabilities.HARMONIC_CURRENT -> stringResource(R.string.detail_noaa_current)
-        StationCapabilities.SUBORDINATE_CURRENT -> stringResource(R.string.detail_sub_current)
+        StationCapabilities.HARMONIC_CURRENT, StationCapabilities.SUBORDINATE_CURRENT -> null
         StationCapabilities.TIDE_PREVIEW -> stringResource(R.string.detail_chs_preview)
         StationCapabilities.DERIVED_TIMING -> stringResource(R.string.detail_derived_source, station.name, referenceName ?: metadata?.reference.orEmpty())
         StationCapabilities.ONLINE_CURRENT -> stringResource(R.string.detail_official)
         null -> null
         else -> stringResource(R.string.detail_chs_fit)
     }
-    val flood = (ready?.series as? PredictionSeries.Current)?.floodBearing ?: metadata?.flood
-    val line = listOfNotNull(metadata?.datum?.let { stringResource(R.string.detail_datum_source, it) }, basis,
-        flood?.let { stringResource(R.string.detail_flood, Math.round(it).toInt()) }).joinToString(" ")
+    val line = listOfNotNull(metadata?.datum?.let { stringResource(R.string.detail_datum_source, it) }, basis).joinToString(" ")
     if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall)
     metadata?.credit?.takeIf { it.isNotBlank() && it != basis }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
