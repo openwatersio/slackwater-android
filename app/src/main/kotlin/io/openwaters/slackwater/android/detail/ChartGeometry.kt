@@ -272,7 +272,8 @@ internal class ChartDrawing(
         showSky: Boolean,
         controls: Boolean,
         parked: Boolean,
-        relativeDays: List<String>
+        relativeDays: List<String>,
+        offscreen: Boolean = false,
     ) {
         val extra = if (reach) 20f else 0f
         val floor = 413f + extra
@@ -294,7 +295,11 @@ internal class ChartDrawing(
             previous = p
             if (p.at > end) break
         }
-        val layer = c.saveLayer(paintLeft, 155f, paintRight, floor, null)
+        // The halos erase the fills and curve to whatever lies behind the plot, so they draw in a buffer of their own.
+        // An [offscreen] canvas is one already: Android 8.0's renderer drops thin ink drawn over a saveLayer's
+        // transparent pixels, such as an upper threshold line above the curve, and a node's own buffer keeps it.
+        val layer = if (offscreen) c.save().also { c.clipRect(paintLeft, 155f, paintRight, floor) }
+        else c.saveLayer(paintLeft, 155f, paintRight, floor, null)
         if (scene.derived && data.isNotEmpty()) {
             if (x(data.first().at) > paintLeft) line(
                 paintLeft,

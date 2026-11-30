@@ -232,7 +232,6 @@ jobs:
           profile: ${{ matrix.api == '26' && 'pixel_2' || '' }}
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             # API 26 delivers the emulator's own GPS position past a test provider, so put it at the position
             # LocationRepositoryTest's providers report (its `here`).

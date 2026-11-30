@@ -16,6 +16,8 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -273,12 +275,24 @@ internal fun TimelineCanvas(
         // Clipped to the box widened by the paint extensions, so the strip runs on under a side safe area while its
         // layout, and so its centre line and touch area, stay on the page's content.
         val unit = density.density
+        val leftPx = ceil(-paintLeft * unit).toInt()
+        val rightPx = ceil((paintRight - width) * unit).toInt()
         Canvas(Modifier.fillMaxSize().drawWithContent { clipRect(left = paintLeft * unit,
             right = size.width + (paintRight - width) * unit) { this@drawWithContent.drawContent() } }
-            .then(modifier).then(inputModifier(description))) {
+            .then(modifier).then(inputModifier(description))
+            // The plot draws in a buffer of its own, widened by the paint extensions so it holds them too. Its halos
+            // erase to whatever lies behind it, and a saveLayer would serve, but Android 8.0's renderer drops thin
+            // ink drawn over a saveLayer's transparent pixels, such as an upper threshold line above the curve.
+            .layout { measurable, constraints ->
+                val wide = measurable.measure(Constraints.fixed(constraints.maxWidth + leftPx + rightPx,
+                    constraints.maxHeight))
+                layout(constraints.maxWidth, constraints.maxHeight) { wide.place(-leftPx, 0) }
+            }
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
                 native.save()
+                native.translate(leftPx.toFloat(), 0f)
                 native.scale(density.density, density.density)
                 val drawing = ChartDrawing(native, width, selected, now, paintLeft, paintRight)
                 native.translate(0f, extra)
@@ -297,7 +311,8 @@ internal fun TimelineCanvas(
                     showSky,
                     controlsVisible && stop != null,
                     parked,
-                    relativeDays
+                    relativeDays,
+                    offscreen = true,
                 )
                 native.restore()
             }

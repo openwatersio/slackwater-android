@@ -14,6 +14,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -94,11 +96,13 @@ class ChartThresholdDiagnosticTest {
     /** The chart's plot steps alone: a layer from 155, water from 210 down, and the pair. */
     private fun synthetic(
         layer: Boolean, fill: Int, cap: Paint.Cap = Paint.Cap.ROUND, weight: Float = 1f, bounds: Int = 0,
-        rect: Boolean = false, aa: Boolean = true,
+        rect: Boolean = false, aa: Boolean = true, node: Boolean = false,
     ) =
         compose.setContent {
             density = LocalDensity.current.density
-            Canvas(Modifier.width(260.dp).height(413.dp).background(Color(navy)).testTag("plot")) {
+            Box(Modifier.width(260.dp).height(413.dp).background(Color(navy)).testTag("plot"))
+            Canvas(Modifier.width(260.dp).height(413.dp).then(if (node) Modifier.graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen } else Modifier)) {
                 drawIntoCanvas { canvas ->
                     val c = canvas.nativeCanvas
                     val pen = Paint(if (aa) Paint.ANTI_ALIAS_FLAG else 0).apply { strokeCap = cap }
@@ -168,6 +172,9 @@ class ChartThresholdDiagnosticTest {
             pixels[(pixels.width * 0.62).toInt(), r].red, pixels[(pixels.width * 0.62).toInt(), r].green,
             pixels[(pixels.width * 0.62).toInt(), r].blue))
     }
+
+    @Test fun nodeOffscreen() { synthetic(false, 0, node = true); report("nodeOffscreen") }
+    @Test fun nodeOffscreenRectFill() { synthetic(false, 1, node = true); report("nodeOffscreenRectFill") }
 
     @Test fun layerPixelAligned() { synthetic(true, 1, bounds = 1); report("layerPixelAligned") }
     @Test fun layerFromTop() { synthetic(true, 1, bounds = 2); report("layerFromTop") }
