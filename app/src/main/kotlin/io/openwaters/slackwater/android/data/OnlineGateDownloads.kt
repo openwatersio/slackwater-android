@@ -47,6 +47,9 @@ internal class OnlineGateDownloads(
     private val ends = MutableStateFlow<Map<StationId, Instant>>(emptyMap())
     val knownEnds = ends.asStateFlow()
 
+    /** A short end awaiting its retry. A second fetch that comes back as short, such as Retry now, settles it. */
+    private val pendingShorts = ConcurrentHashMap<StationId, Instant>()
+
     /** The stored block that serves [day]'s week: one covering its whole window, or one reaching the gate's known end. */
     private fun weekBlock(blocks: List<TimeSpan>, id: StationId, day: LocalDate, zone: java.time.ZoneId): TimeSpan? {
         val span = TimelineWindow.online(day, zone, ends.value[id])
@@ -62,15 +65,24 @@ internal class OnlineGateDownloads(
             ?.takeIf { end -> TimelineWindow.online(day, zone, end).end == end && blocks.none { it.end > end } }
 
     /**
+     * Whether saved samples past the gate's [known] end only follow a gap: the run holding [span]'s start still
+     * reaches the end, so the week it served is still served, and the gap proves nothing past it.
+     */
+    private fun gapPast(blocks: List<TimeSpan>, known: Instant, span: TimelineWindow) =
+        blocks.none { span.start in it && span.end in it } && blocks.any { span.start in it && it.end >= known }
+
+    /**
      * After a retry that failed or couldn't run, a known end the saved samples run past follows them: to their own
      * end while they are still short, or away once they aren't. The old end is certainly stale by then, and the saved
-     * end is the latest CHS has been seen to publish.
+     * end is the latest CHS has been seen to publish. Samples past a gap leave it in place.
      */
     private fun followSaved(blocks: List<TimeSpan>, id: StationId, span: TimelineWindow, day: LocalDate, zone: java.time.ZoneId) {
         val known = ends.value[id] ?: return
         if (blocks.none { it.end > known }) return
         val short = shortEnd(blocks, span, day, zone)
+        if (short == null && gapPast(blocks, known, span)) return
         ends.update { if (short != null) it + (id to short) else it - id }
+        pendingShorts.remove(id)
     }
 
     private fun status(id: StationId, day: LocalDate, state: OnlineDownloadState?) {
@@ -126,20 +138,25 @@ internal class OnlineGateDownloads(
             // Any saved sample past the known end means CHS has published more, and the end lifts. A block that is
             // still short keeps the old end until its retry settles the new one, so the week stays served meanwhile.
             val known = ends.value[id]
-            fun lift() { if (known != null && blocks.any { it.end > known }) ends.update { it - id } }
+            fun lift() {
+                if (known != null && blocks.any { it.end > known }) ends.update { it - id }
+                pendingShorts.remove(id)
+            }
             if (blocks.none { span.start in it && span.end in it }) {
                 // The fetch asks for a month ahead of the anchor. A block that holds the window's start but stops
                 // before its end came back short; once the retry is spent, its last sample is the known end.
                 val short = shortEnd(blocks, span, day, zone)
                 if (short == null) {
-                    lift()
+                    // A gap after the known end leaves the week it serves served.
+                    if (known == null || !gapPast(blocks, known, span)) lift()
                     throw IwlsException.Permanent("Downloaded predictions do not cover this week")
                 }
-                if (!last && known != short) {
+                if (!last && known != short && pendingShorts.put(id, short) != short) {
                     if (!quiet) status(id, day, OnlineDownloadState.WAITING_TO_RETRY)
                     return Attempt.RETRY
                 }
                 ends.update { it + (id to short) }
+                pendingShorts.remove(id)
             } else lift()
             failedWeeks.remove(id to day)
             status(id, day, null)
@@ -180,6 +197,7 @@ internal class OnlineGateDownloads(
             val completion = CompletableDeferred<Boolean?>()
             var active: CompletableDeferred<Boolean?>? = null
             var result: Boolean? = null
+            var waiting = false
             suspend fun firstAttempt(): Attempt? {
                 active = pending.putIfAbsent(key, completion)
                 if (active != null) return null
@@ -196,7 +214,10 @@ internal class OnlineGateDownloads(
                     continue
                 }
                 val final = if (first != Attempt.RETRY) first else {
-                    if (withTimeoutOrNull(retryDelayMillis) { wake.first { it != generation } } != null) {
+                    waiting = true
+                    val woken = withTimeoutOrNull(retryDelayMillis) { wake.first { it != generation } } != null
+                    waiting = false
+                    if (woken) {
                         result = false
                         return false
                     }
@@ -207,6 +228,8 @@ internal class OnlineGateDownloads(
                 return result
             } catch (cancelled: CancellationException) {
                 if (pending[key] === completion) status(id, day, null)
+                // Leaving during the retry's wait leaves the day's refresh to run again, so the retry isn't lost.
+                if (waiting) refreshedDay.remove(id, day)
                 throw cancelled
             } catch (failure: Exception) {
                 failedWeeks[id to day] = when (failure) {

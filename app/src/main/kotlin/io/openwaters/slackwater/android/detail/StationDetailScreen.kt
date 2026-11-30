@@ -353,6 +353,8 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
                     val generation = timeline.state.generation
                     scope.launch {
                         if (downloads.fetch(station.id, day, manual = true) && timeline.state.generation == generation && timeline.state.onlineDayRequested == day) {
+                            // The fetch may learn the known end; the strip asks for the window it gives.
+                            timeline.onlineEnd = downloads.knownEnds.value[station.id]
                             timeline.online(day, generation)
                         }
                     }

@@ -30,4 +30,23 @@ class GateDetailStateTest {
         assertEquals(today.plusDays(2), savedThrough(saved, today, zone, end))
         assertTrue(savedThrough(saved, today, zone)!! < today)
     }
+
+    // While a later end waits for its retry the saved block reaches past the end in force, which still serves.
+    @Test fun aBlockGrownPastTheKnownEndStillServesThroughIt() {
+        val zone = ZoneId.of("America/Vancouver")
+        val today = LocalDate.of(2026, 11, 6)
+        val window = TimelineWindow.fixed(today, zone)
+        val end = today.plusDays(2).atTime(13, 0).atZone(zone).toInstant()
+        val saved = listOf(TimeSpan(window.start, end.plusSeconds(86400)))
+        assertEquals(today.plusDays(2), savedThrough(saved, today, zone, end))
+    }
+
+    // An end at a local midnight has nothing of that day, so the day before is the last one served.
+    @Test fun anEndAtMidnightServesThroughTheDayBefore() {
+        val zone = ZoneId.of("America/Vancouver")
+        val today = LocalDate.of(2026, 11, 6)
+        val window = TimelineWindow.fixed(today, zone)
+        val end = today.plusDays(3).atStartOfDay(zone).toInstant()
+        assertEquals(today.plusDays(2), savedThrough(listOf(TimeSpan(window.start, end)), today, zone, end))
+    }
 }
