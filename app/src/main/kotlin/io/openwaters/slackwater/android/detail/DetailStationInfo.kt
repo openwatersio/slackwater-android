@@ -140,7 +140,8 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
 
 @Composable
 internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, ready: PredictionResult.Ready?,
-                            speedUnit: SpeedUnit, today: LocalDate, zone: ZoneId, revision: Long) {
+                            speedUnit: SpeedUnit, today: LocalDate, zone: ZoneId, revision: Long,
+                            onlineEnd: java.time.Instant? = null) {
     var expanded by rememberSaveable(station.id.value) { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.detail_details)) }
     if (!expanded) return
@@ -169,7 +170,7 @@ internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, rea
     if (online) {
         GateExplanation(meta?.gate, speedUnit)
         if (saved.isEmpty()) Text(stringResource(R.string.card_not_downloaded), Modifier.testTag("online-detail-download-status"))
-        else OnlineValidity(savedThrough(saved, today, zone), today)
+        else OnlineValidity(savedThrough(saved, today, zone, onlineEnd), today)
     }
     if (meta?.datum != null) Text(stringResource(R.string.detail_datum_note))
     if (station.kind == StationKind.DerivedGate) {

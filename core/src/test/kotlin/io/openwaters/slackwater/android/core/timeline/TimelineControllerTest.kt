@@ -340,4 +340,26 @@ class TimelineControllerTest {
         assertEquals(now, c.state.selected)
         assertEquals(now, earlier.selected(c.state.offset, c.state.viewport))
     }
+
+    // Scrubber §4.2 and §12.6 at slackwater-ios 8ae73ec: a known end cuts the online window, the selection stops at
+    // it as at any edge, and an edge re-anchor asks for the same cut window rather than a full one past the end.
+    @Test fun onlineKnownEndCutsTheWindowAndTheSelectionStopsAtIt() {
+        val end = today.atStartOfDay(zone).toInstant().plus(Duration.ofHours(70))
+        val window = TimelineWindow.online(today, zone, end)
+        assertEquals(end, window.end)
+        val c = TimelineController(now, zone, window, 360.0, TimelineMode.ONLINE, now, true, clockMillis = { 0L },
+            onlineEnd = end)
+        assertFalse(c.state.atPredictionEnd(end))
+        c.dispatch(TimelineAction.Request(end.plus(Duration.ofDays(2))))
+        assertEquals(window.clamp(end, 360.0), c.state.selected)
+        assertTrue(c.state.atPredictionEnd(end))
+        assertFalse(c.state.atPredictionEnd(null))
+        assertFalse(c.state.atPredictionEnd(end.minusSeconds(3600)))
+        val day = c.state.selected.atZone(zone).toLocalDate()
+        assertEquals(day, c.dispatch(TimelineAction.Tick, 600).onlineDayRequested)
+        assertEquals(TimelineWindow.online(day, zone, end), c.anchorWindow(day))
+        c.dispatch(TimelineAction.OnlineBlock(day, c.anchorWindow(day)), 601)
+        assertEquals(day, c.state.anchor)
+        assertEquals(end, c.state.coverage.end)
+    }
 }

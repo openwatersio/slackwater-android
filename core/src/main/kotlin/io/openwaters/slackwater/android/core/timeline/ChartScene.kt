@@ -41,8 +41,25 @@ class ChartScene(
     val series: PredictionSeries,
     days: List<TimelineDay>,
     threshold: Double,
-    showSky: Boolean
+    showSky: Boolean,
+    /** Where this source's prediction is known to end, or null for one that extends (scrubber §12.6). */
+    val end: Instant? = null,
 ) {
+    /**
+     * The fog's canvas-colour opacity at [time] (scrubber §12.6 at slackwater-ios 8ae73ec): clear until six hours
+     * before the end, then thickening linearly to full, 85%, at the end itself and past it.
+     */
+    fun fog(time: Instant): Double {
+        val end = end ?: return 0.0
+        val before = Duration.between(time, end).toMillis() / FOG_SPAN.toMillis().toDouble()
+        return FOG_FULL * (1 - before).coerceIn(0.0, 1.0)
+    }
+
+    companion object {
+        val FOG_SPAN: Duration = Duration.ofHours(6)
+        const val FOG_FULL = 0.85
+    }
+
     val derived = series is PredictionSeries.Derived
     val tide = series is PredictionSeries.Tide
 

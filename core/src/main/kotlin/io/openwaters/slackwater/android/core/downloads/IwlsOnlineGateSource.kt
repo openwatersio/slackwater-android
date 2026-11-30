@@ -31,7 +31,7 @@ class IwlsOnlineGateSource internal constructor(cacheDirectory: File, transport:
         val zone = station.currentGateZone()
         val day = anchor.atZone(zone).toLocalDate()
         val start = TimelineWindow.fixed(day, zone).start
-        val end = day.atStartOfDay(zone).toInstant().plus(Duration.ofDays(30))
+        val end = day.atStartOfDay(zone).toInstant().plus(TimelineWindow.onlineFetch)
         val iwls = stations.resolve(station, ChsCurrentFit.SPEED_SERIES, Instant.now())
         val metadata = client.metadata(iwls.id)
         val flood = metadata.floodDirection

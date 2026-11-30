@@ -227,6 +227,7 @@
     <string name="reminder_no_slack">"Saatavilla olevissa ennusteissa ei ole virratonta hetkeä"</string>
     <string name="alert_waiting_station">"Odotetaan aseman tietoja"</string>
     <string name="alert_not_offered">"Slackwater ei voi vielä hälyttää siitä täällä"</string>
+    <string name="prediction_end">"Slackwater ei pysty ennustamaan tämän pisteen jälkeen"</string>
     <string name="alert_reminder_passed">"Muistutusaika on ohi"</string>
     <string name="schedule_table_action">"Tulostettavat taulukot"</string>
     <string name="schedule_unavailable">"Näille päiville ei ole ennusteita saatavilla."</string>

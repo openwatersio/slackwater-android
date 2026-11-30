@@ -227,6 +227,7 @@
     <string name="reminder_no_slack">"Geen stroomkentering in de beschikbare voorspellingen"</string>
     <string name="alert_waiting_station">"Wachten op stationsgegevens"</string>
     <string name="alert_not_offered">"Slackwater kan daar hier nog niet voor waarschuwen"</string>
+    <string name="prediction_end">"Slackwater kan niet verder voorspellen dan dit punt"</string>
     <string name="alert_reminder_passed">"De herinneringstijd is voorbij"</string>
     <string name="schedule_table_action">"Afdrukbare tabellen"</string>
     <string name="schedule_unavailable">"Geen voorspellingen beschikbaar voor deze dagen."</string>

@@ -227,6 +227,7 @@
     <string name="reminder_no_slack">"사용 가능한 예측에 정조가 없습니다"</string>
     <string name="alert_waiting_station">"관측소 데이터를 기다리는 중"</string>
     <string name="alert_not_offered">"Slackwater는 아직 여기서 그 알림을 보낼 수 없습니다"</string>
+    <string name="prediction_end">"Slackwater는 이 지점 이후를 예측할 수 없습니다"</string>
     <string name="alert_reminder_passed">"알림 시각이 지났습니다"</string>
     <string name="schedule_table_action">"인쇄용 표"</string>
     <string name="schedule_unavailable">"이 날짜의 예측은 제공되지 않습니다."</string>

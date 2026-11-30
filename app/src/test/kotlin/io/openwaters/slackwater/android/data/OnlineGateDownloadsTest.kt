@@ -186,6 +186,349 @@ class OnlineGateDownloadsTest {
         assertEquals(2, attempts)
     }
 
+    // Scrubber §4.2 and §17 scenario 25 at slackwater-ios 8ae73ec: a full-span fetch that comes back short is an end
+    // only once its retry is spent, and until then a week it doesn't serve keeps its honesty state.
+    @Test fun aShortFetchBecomesTheKnownEndOnlyOnceItsRetryIsSpent() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(3 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+            network, saver, { now }, retryDelayMillis = 500)
+        val request = async { downloads.fetch(gate.id, day) }
+        downloads.weekStates.first { it[gate.id to day] == OnlineDownloadState.WAITING_TO_RETRY }
+        assertTrue(downloads.knownEnds.value.isEmpty())
+        assertTrue(withTimeout(5_000) { request.await() })
+        assertEquals(short.end, downloads.knownEnds.value[gate.id])
+        assertNull(downloads.weekStates.value[gate.id to day])
+        assertEquals(2, attempts)
+    }
+
+    @Test fun aFailedOrOfflineFetchProvesNoEnd() = runBlocking {
+        blocks = listOf(full.copy(end = now.plusSeconds(3 * 86400L)))
+        val downloads = service { throw IwlsException.Transient("unavailable") }
+        assertFalse(downloads.fetch(gate.id, day))
+        network.value = false
+        assertFalse(downloads.fetch(gate.id, day, manual = true))
+        assertTrue(downloads.knownEnds.value.isEmpty())
+    }
+
+    // A gap in a response splits the saved blocks; the run before it is an edge with data beyond, not an end.
+    @Test fun aGapInTheResponseIsNoEnd() = runBlocking {
+        val gap = now.plusSeconds(3 * 86400L)
+        val downloads = service { blocks = listOf(full.copy(end = gap), full.copy(start = gap.plusSeconds(1800))) }
+        assertFalse(downloads.fetch(gate.id, day))
+        assertEquals(OnlineDownloadState.FAILED, downloads.weekStates.value[gate.id to day])
+        assertTrue(downloads.knownEnds.value.isEmpty())
+    }
+
+    @Test fun aQuietRefreshAlsoSpendsItsRetryBeforeMovingTheEnd() = runBlocking {
+        val first = full.copy(end = now.plusSeconds(3 * 86400L))
+        val later = full.copy(end = now.plusSeconds(4 * 86400L))
+        var published = first
+        var attempts = 0
+        val downloads = service { attempts++; blocks = listOf(published) }
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(2, attempts)
+        published = later
+        downloads.refreshIfStale(gate.id, day)
+        assertEquals(4, attempts)
+        assertEquals(later.end, downloads.knownEnds.value[gate.id])
+        assertTrue(downloads.weekStates.value.isEmpty())
+    }
+
+    // While the retry waits, the old end keeps serving the week it already served. When the retry fails, the end
+    // follows the saved samples rather than trailing them.
+    @Test fun theOldEndServesTheWeekWhileALaterShortEndWaitsForItsRetry() = runBlocking {
+        val first = full.copy(end = now.plusSeconds(3 * 86400L))
+        var published = first
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+            if (++attempts == 4) throw IwlsException.Transient("unavailable")
+            blocks = listOf(published)
+        }, network, saver, { now }, retryDelayMillis = 500)
+        assertTrue(downloads.fetch(gate.id, day))
+        published = full.copy(end = now.plusSeconds(4 * 86400L))
+        val refresh = async { downloads.refreshIfStale(gate.id, day) }
+        withTimeout(5_000) { while (attempts < 3) delay(10) }
+        // Past the first attempt's own bookkeeping, well inside the retry's wait.
+        delay(150)
+        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        assertTrue(downloads.fetch(gate.id, day))
+        assertTrue(downloads.weekStates.value.isEmpty())
+        refresh.await()
+        assertEquals(4, attempts)
+        assertEquals(published.end, downloads.knownEnds.value[gate.id])
+        assertTrue(downloads.fetch(gate.id, day))
+        assertTrue(downloads.weekStates.value.isEmpty())
+    }
+
+    // Retry now during the wait is the retry: a second fetch as short as the first settles the end without another wait.
+    @Test fun aManualFetchAsShortAsTheFirstSettlesTheEnd() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(3 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+            network, saver, { now }, retryDelayMillis = 60_000)
+        val first = async { downloads.fetch(gate.id, day) }
+        downloads.weekStates.first { it[gate.id to day] == OnlineDownloadState.WAITING_TO_RETRY }
+        assertTrue(withTimeout(5_000) { downloads.fetch(gate.id, day, manual = true) })
+        assertEquals(short.end, downloads.knownEnds.value[gate.id])
+        assertNull(downloads.weekStates.value[gate.id to day])
+        assertEquals(2, attempts)
+        assertFalse(first.await())
+    }
+
+    // Leaving the page during a quiet refresh's retry wait leaves the day's refresh to run again.
+    @Test fun aRefreshLeftDuringItsRetryWaitRunsAgain() = runBlocking {
+        val first = full.copy(end = now.plusSeconds(3 * 86400L))
+        var published = first
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(published) },
+            network, saver, { now }, retryDelayMillis = 60_000)
+        val opened = async { downloads.fetch(gate.id, day) }
+        withTimeout(5_000) { while (attempts < 1) delay(10) }
+        downloads.fetch(gate.id, day, manual = true)
+        opened.await()
+        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        published = full.copy(end = now.plusSeconds(4 * 86400L))
+        val refresh = async { downloads.refreshIfStale(gate.id, day) }
+        withTimeout(5_000) { while (attempts < 3) delay(10) }
+        delay(100)
+        refresh.cancelAndJoin()
+        withTimeout(5_000) { downloads.refreshIfStale(gate.id, day) }
+        assertEquals(4, attempts)
+        assertEquals(published.end, downloads.knownEnds.value[gate.id])
+    }
+
+    // A gap after the known end proves nothing past it, and the week the end serves stays served.
+    @Test fun aGapAfterTheKnownEndKeepsTheEnd() = runBlocking {
+        val first = full.copy(end = now.plusSeconds(3 * 86400L))
+        var attempts = 0
+        val downloads = service {
+            attempts++
+            blocks = if (attempts <= 2) listOf(first)
+                else listOf(first.copy(end = first.end.plusSeconds(86400)), full.copy(start = first.end.plusSeconds(86400 + 1800), end = now.plusSeconds(6 * 86400L)))
+        }
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        downloads.refreshIfStale(gate.id, day)
+        assertEquals(3, attempts)
+        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        assertTrue(downloads.fetch(gate.id, day))
+        assertTrue(downloads.weekStates.value.isEmpty())
+    }
+
+    // A retry that can't run because the network went away leaves the end following the saved samples too.
+    @Test fun aRetryThatCannotRunMovesTheEndToTheSavedSamples() = runBlocking {
+        val first = full.copy(end = now.plusSeconds(3 * 86400L))
+        var published = first
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+            attempts++
+            blocks = listOf(published)
+        }, network, saver, { now }, retryDelayMillis = 300)
+        assertTrue(downloads.fetch(gate.id, day))
+        published = full.copy(end = now.plusSeconds(4 * 86400L))
+        val refresh = async { downloads.refreshIfStale(gate.id, day) }
+        withTimeout(5_000) { while (attempts < 3) delay(10) }
+        network.value = false
+        refresh.await()
+        assertEquals(3, attempts)
+        assertEquals(published.end, downloads.knownEnds.value[gate.id])
+    }
+
+    // A day the saved block doesn't reach waits for its retry; when the retry finds that day served by the old end and
+    // then fails, it leaves no retry notice behind.
+    @Test fun aRetryThatFindsItsWeekServedClearsItsNotice() = runBlocking {
+        val earlier = day.minusDays(3)
+        val first = full.copy(end = now.plusSeconds(3 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, anchor, _ ->
+            attempts++
+            when {
+                attempts <= 2 -> blocks = listOf(first)
+                attempts == 3 -> blocks = listOf(full.copy(start = anchor.minusSeconds(2 * 86400L), end = now.plusSeconds(4 * 86400L)))
+                else -> throw IwlsException.Transient("unavailable")
+            }
+        }, network, saver, { now }, retryDelayMillis = 1)
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        assertTrue(downloads.fetch(gate.id, earlier))
+        assertEquals(4, attempts)
+        assertTrue(downloads.weekStates.value.isEmpty())
+    }
+
+    // Scrubber §4.2 at slackwater-ios 8ae73ec measures short against the fetch's 30-day span, not the strip's window:
+    // a block that serves the week but stops a fortnight early is an end too, once its retry is spent. The week is
+    // served at once, and the retry runs behind it.
+    @Test fun aFetchShortOfItsSpanButServingTheWeekBecomesTheEndAfterItsRetry() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(15 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+            network, saver, { now }, retryDelayMillis = 300)
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(1, attempts)
+        assertTrue(downloads.knownEnds.value.isEmpty())
+        assertTrue(downloads.weekStates.value.isEmpty())
+        assertEquals(short.end, withTimeout(5_000) { downloads.knownEnds.first { gate.id in it }[gate.id] })
+        assertEquals(2, attempts)
+        assertTrue(downloads.weekStates.value.isEmpty())
+        // Offline, the later week the end reaches into is served by the saved block, cut at the end.
+        network.value = false
+        assertTrue(downloads.fetch(gate.id, day.plusDays(10)))
+    }
+
+    // A retry that comes back with the full span proves no end, and one that fails leaves none.
+    @Test fun aServedShortFetchWhoseRetryReachesFurtherOrFailsLeavesNoEnd() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(15 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+            attempts++
+            blocks = listOf(if (attempts == 1) short else full)
+        }, network, saver, { now }, retryDelayMillis = 1)
+        assertTrue(downloads.fetch(gate.id, day))
+        withTimeout(5_000) { while (attempts < 2) delay(10) }
+        delay(50)
+        assertTrue(downloads.knownEnds.value.isEmpty())
+        val failing = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+            if (++attempts == 3) blocks = listOf(short) else throw IwlsException.Transient("unavailable")
+        }, network, saver, { now }, retryDelayMillis = 1)
+        blocks = emptyList()
+        assertTrue(failing.fetch(gate.id, day))
+        withTimeout(5_000) { while (attempts < 4) delay(10) }
+        delay(50)
+        assertTrue(failing.knownEnds.value.isEmpty())
+        assertTrue(failing.weekStates.value.isEmpty())
+    }
+
+    // A gap past an end the served block still reaches proves nothing, whichever week's fetch brought it, so a later
+    // page the end serves stays served.
+    @Test fun aGapAfterAnEndPastTheFirstWeekKeepsTheEnd() {
+        for (overshoot in listOf(0L, 43200L)) runBlocking {
+            blocks = emptyList()
+            network.value = true
+            val first = full.copy(end = now.plusSeconds(15 * 86400L))
+            var attempts = 0
+            val downloads = service {
+                attempts++
+                blocks = if (attempts <= 2) listOf(first)
+                    else listOf(first.copy(end = first.end.plusSeconds(overshoot)), full.copy(start = first.end.plusSeconds(86400), end = now.plusSeconds(17 * 86400L)))
+            }
+            assertTrue(downloads.fetch(gate.id, day))
+            assertEquals(first.end, withTimeout(5_000) { downloads.knownEnds.first { gate.id in it }[gate.id] })
+            assertTrue(downloads.fetch(gate.id, day, manual = true))
+            assertEquals(3, attempts)
+            assertEquals("overshoot $overshoot", first.end, downloads.knownEnds.value[gate.id])
+            network.value = false
+            assertTrue(downloads.fetch(gate.id, day.plusDays(10)))
+        }
+    }
+
+    // A daily refresh that served its week but came back short waits out its own retry, which settles the end; a
+    // store that can't be read during that retry leaves the served week without a failure notice.
+    @Test fun aServedRefreshSpendsItsOwnRetry() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(15 * 86400L))
+        blocks = listOf(full.copy(end = now.plusSeconds(10 * 86400L)))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+            network, saver, { now }, retryDelayMillis = 100)
+        withTimeout(5_000) { downloads.refreshIfStale(gate.id, day) }
+        assertEquals(2, attempts)
+        assertEquals(short.end, downloads.knownEnds.value[gate.id])
+        var reads = 0
+        val failing = OnlineGateDownloads({ gate }, { if (++reads > 2) throw java.io.IOException("unreadable") else blocks },
+            { _, _, _ -> blocks = listOf(short.copy(end = short.end.plusSeconds(86400))) }, network, saver, { now }, retryDelayMillis = 1)
+        assertTrue(withTimeout(5_000) { failing.refreshIfStale(gate.id, day.plusDays(1)) } == true)
+        assertTrue(failing.weekStates.value.isEmpty())
+    }
+
+    // A week whose window starts inside the run that reaches the end, but lies past it, proves nothing about the end:
+    // a fetch for it that grows the run without reaching that week keeps the end serving today's.
+    @Test fun aFetchForAWeekPastTheRunKeepsTheEnd() = runBlocking {
+        val first = full.copy(end = now.plusSeconds(3 * 86400L + 6 * 3600L))
+        var attempts = 0
+        val downloads = service {
+            attempts++
+            blocks = listOf(if (attempts <= 2) first else first.copy(end = now.plusSeconds(4 * 86400L + 12 * 3600L)))
+        }
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        assertFalse(downloads.fetch(gate.id, day.plusDays(5), manual = true))
+        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        network.value = false
+        assertTrue(downloads.fetch(gate.id, day))
+    }
+
+    // Update during a served refresh's retry wait fetches for itself, and that second fetch as short as the first
+    // settles the end.
+    @Test fun aManualFetchDuringAServedRefreshWaitFetchesAndSettlesTheEnd() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(15 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+            network, saver, { now }, retryDelayMillis = 60_000)
+        val refresh = launch { downloads.refreshIfStale(gate.id, day) }
+        withTimeout(5_000) { while (attempts < 1) delay(10) }
+        delay(50)
+        assertTrue(withTimeout(5_000) { downloads.fetch(gate.id, day, manual = true) })
+        assertEquals(2, attempts)
+        assertEquals(short.end, downloads.knownEnds.value[gate.id])
+        refresh.cancelAndJoin()
+    }
+
+    // A fetch for an earlier week that ends inside the saved data leaves the pending end's retry to run.
+    @Test fun anEarlierWeeksFetchLeavesThePendingRetry() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(15 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, anchor, _ ->
+            attempts++
+            blocks = listOf(TimeSpan(minOf(anchor.minusSeconds(2 * 86400L), blocks.firstOrNull()?.start ?: anchor), short.end))
+        }, network, saver, { now }, retryDelayMillis = 300)
+        assertTrue(downloads.fetch(gate.id, day))
+        assertTrue(downloads.fetch(gate.id, day.minusDays(20), manual = true))
+        assertEquals(short.end, withTimeout(5_000) { downloads.knownEnds.first { gate.id in it }[gate.id] })
+        assertEquals(3, attempts)
+    }
+
+    // A response that stops more than a sample or two before the month it asked for came back short.
+    @Test fun aResponseHalfADayShortOfItsSpanIsShort() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(30 * 86400L - 43200))
+        val downloads = service { blocks = listOf(short) }
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(short.end, withTimeout(5_000) { downloads.knownEnds.first { gate.id in it }[gate.id] })
+        val nearlyFull = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> blocks = listOf(full.copy(end = full.end.minusSeconds(900))) },
+            network, saver, { now }, retryDelayMillis = 1)
+        assertTrue(nearlyFull.fetch(gate.id, day, manual = true))
+        delay(100)
+        assertTrue(nearlyFull.knownEnds.value.isEmpty())
+    }
+
+    // A prefetch that served its week but came back short spends its retry in its own job, and a page that joins it
+    // meanwhile has its week at once.
+    @Test fun aServedPrefetchRetriesInItsOwnJobWithoutHoldingUpAPage() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(15 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+            network, saver, { now }, retryDelayMillis = 60_000)
+        val prefetch = launch { downloads.prefetch(listOf(gate.id)) }
+        withTimeout(5_000) { while (attempts < 1) delay(10) }
+        delay(50)
+        assertTrue(withTimeout(1_000) { downloads.fetch(gate.id, day) })
+        assertTrue(prefetch.isActive)
+        prefetch.cancelAndJoin()
+        assertEquals(1, attempts)
+        delay(100)
+        assertEquals(1, attempts)
+    }
+
+    @Test fun aLaterPublicationLiftsTheKnownEnd() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(3 * 86400L))
+        var published = short
+        val downloads = service { blocks = listOf(published) }
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(short.end, downloads.knownEnds.value[gate.id])
+        published = full
+        assertTrue(downloads.fetch(gate.id, day, manual = true))
+        assertTrue(downloads.knownEnds.value.isEmpty())
+    }
+
     @Test fun incompleteResponseNeverClaimsCoverage() = runBlocking {
         var attempts = 0
         val downloads = service { attempts++; blocks = listOf(full.copy(start = now)) }

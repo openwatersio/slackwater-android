@@ -6,7 +6,7 @@ For a constituent-backed or derived station, construct `TimelineChunks` with the
 
 Call `refresh()` when the selected chunk changes and when the strip becomes quiet. At rest the store trims distant weeks on either side. It can append on the right during motion. Calculate the magnetic targets from the displayed series and settings when a window is built and install them with `TimelineAction.Targets`. During native momentum or a host scroll animation, tag frames with the generation that started that motion.
 
-For an online current, `onlineTimelineBlock` selects a single downloaded block covering the 228-hour window. Supply that window when the requested week is available. For a tide preview, use `completeTimelinePreview` to expand a sliced repository result to the full saved series, then initialize the preview controller with `previewTimelineWindow`. The detail UI owns download notices and retry controls.
+For an online current, `onlineTimelineBlock` selects a single downloaded block covering the 228-hour window, or the shorter window `TimelineWindow.online` gives when the gate has a known end inside it. Supply that window when the requested week is available. For a tide preview, use `completeTimelinePreview` to expand a sliced repository result to the full saved series, then initialize the preview controller with `previewTimelineWindow`. The detail UI owns download notices and retry controls.
 
 ## Interruption trace
 

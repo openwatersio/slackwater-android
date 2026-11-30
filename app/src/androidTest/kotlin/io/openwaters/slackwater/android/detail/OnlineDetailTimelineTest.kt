@@ -91,6 +91,29 @@ class OnlineDetailTimelineTest {
         assertEquals(timeline.state.selected, rebuilt.state.selected)
     }
 
+    // A known end learned while a day's page waits to publish changes the window that day asks for. The request asks
+    // again for the cut window instead of leaving a page the controller now refuses (scrubber §4.2 at 8ae73ec).
+    @Test fun anEndLearnedWhileAPageWaitsAsksForTheCutWindow() {
+        saved = true
+        val timeline = timeline()
+        compose.setContent { OnlineTimelineRequests(timeline, available = false, fetch = null) }
+        compose.runOnIdle {
+            timeline.dispatch(TimelineAction.BeginDrag)
+            timeline.dispatch(TimelineAction.PickDay(next))
+        }
+        compose.waitForIdle()
+        val end = next.atStartOfDay(zone).toInstant().plusSeconds(30 * 3600L)
+        compose.runOnIdle { timeline.onlineEnd = end }
+        compose.waitForIdle()
+        compose.runOnIdle { timeline.dispatch(TimelineAction.EndDrag(momentum = false)) }
+        compose.waitUntil(10_000) { timeline.state.coverage == TimelineWindow.online(next, zone, end) }
+        compose.runOnIdle {
+            assertEquals(next, timeline.state.anchor)
+            assertEquals(end, timeline.predictionEnd)
+            assertNull(timeline.state.onlineDayRequested)
+        }
+    }
+
     @Test fun offlineDateShowsMissingWeekAndNowRestoresCoveredStrip() = runBlocking {
         val timeline = timeline()
         timeline.dispatch(TimelineAction.PickDay(next))

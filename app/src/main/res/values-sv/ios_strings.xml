@@ -227,6 +227,7 @@
     <string name="reminder_no_slack">"Ingen strömstilla i tillgängliga prognoser"</string>
     <string name="alert_waiting_station">"Väntar på stationsdata"</string>
     <string name="alert_not_offered">"Slackwater kan inte avisera om det här än"</string>
+    <string name="prediction_end">"Slackwater kan inte förutsäga bortom den här punkten"</string>
     <string name="alert_reminder_passed">"Påminnelsetiden har passerat"</string>
     <string name="schedule_table_action">"Tabeller för utskrift"</string>
     <string name="schedule_unavailable">"Inga prognoser är tillgängliga för dessa dagar."</string>

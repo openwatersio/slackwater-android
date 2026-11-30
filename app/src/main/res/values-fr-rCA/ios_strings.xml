@@ -227,6 +227,7 @@
     <string name="reminder_no_slack">"Aucune étale dans les prévisions disponibles"</string>
     <string name="alert_waiting_station">"En attente des données de la station"</string>
     <string name="alert_not_offered">"Slackwater ne peut pas encore alerter là-dessus ici"</string>
+    <string name="prediction_end">"Slackwater ne peut pas prédire au-delà de ce point"</string>
     <string name="alert_reminder_passed">"L\'heure du rappel est passée"</string>
     <string name="schedule_table_action">"Tableaux à imprimer"</string>
     <string name="schedule_unavailable">"Aucune prévision disponible pour ces jours."</string>

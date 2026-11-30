@@ -24,6 +24,19 @@ class TimelineWindowTest {
         }
     }
 
+    @Test fun onlineWindowStopsAtAKnownEndInsideItOnly() {
+        val zone = ZoneId.of("America/Vancouver")
+        val anchor = LocalDate.parse("2026-11-07")
+        val midnight = anchor.atStartOfDay(zone).toInstant()
+        val fixed = TimelineWindow.fixed(anchor, zone)
+        assertEquals(fixed, TimelineWindow.online(anchor, zone, null))
+        val end = midnight.plus(Duration.ofHours(30))
+        assertEquals(TimelineWindow(fixed.start, end), TimelineWindow.online(anchor, zone, end))
+        // An end before the anchor's own day, or past the window, leaves the fixed window to the honesty state.
+        assertEquals(fixed, TimelineWindow.online(anchor, zone, midnight))
+        assertEquals(fixed, TimelineWindow.online(anchor, zone, fixed.end.plusSeconds(1)))
+    }
+
     @Test fun offsetCompensationKeepsTheInstantUnderTheReader() {
         val start = Instant.parse("2026-01-01T00:00:00Z")
         val original = TimelineWindow(start, start.plus(Duration.ofDays(7)))
