@@ -1,8 +1,10 @@
 package io.openwaters.slackwater.android.core.planning
 
+import io.openwaters.slackwater.android.core.prediction.TimeSpan
 import io.openwaters.slackwater.android.core.station.StationId
 import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 sealed interface ReminderEntitlement {
@@ -22,6 +24,13 @@ const val REMINDER_BUDGET = 64
 val NOTIFICATION_HORIZON: Duration = Duration.ofDays(14)
 val CALENDAR_HORIZON: Duration = Duration.ofDays(90)
 
+/** The span a planning pass at [now] resolves a rule over: every event whose reminder fires within the horizon. */
+fun planningSpan(leadSeconds: Long, now: Instant): TimeSpan {
+    val searchSeconds = NOTIFICATION_HORIZON.seconds + leadSeconds.coerceAtMost(CALENDAR_HORIZON.seconds)
+    val start = if (leadSeconds == 0L) now.truncatedTo(ChronoUnit.MINUTES) else now
+    return TimeSpan(start, now.plusSeconds(minOf(searchSeconds, CALENDAR_HORIZON.seconds)))
+}
+
 data class DeliveryPlan(
     val horizon: Instant,
     val calendar: List<AlertOccurrence>,
@@ -30,6 +39,13 @@ data class DeliveryPlan(
     /** The rules the last pass held or found no slack for, which the Alerts screen explains (alerts §6). */
     val states: Map<UUID, RuleState> = emptyMap(),
 ) {
+    /**
+     * When the pass that built this plan ran, which set its horizon. Delivery resolves a rule over the [planningSpan] from
+     * this instant, because speed samples take their nodal corrections from the query's start, so another span can move
+     * a window's opening by a minute (#230).
+     */
+    val plannedAt: Instant get() = horizon.minus(NOTIFICATION_HORIZON)
+
     val scheduledThrough: Map<UUID, Instant>
         get() = notifications.groupBy { it.ruleId }.mapValues { (_, entries) -> entries.maxOf { it.fire } }
 

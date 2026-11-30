@@ -1,6 +1,6 @@
 # Android translation validation
 
-The shared string source is `openwatersio/slackwater-ios` merge commit `406c0fb2a03374635ff566c1e338054428d59b8b` (PR #979), the `productDocs` commit in `upstream.lock.json`. Resources and recipe evidence have their own immutable commits there; the exporter reads the tree with `git show` rather than the checkout's moving HEAD.
+The shared string source is `openwatersio/slackwater-ios` merge commit `8ae73ece04c4b3f3c8ccaa75a6fbf7728b3df6ac` (PR #973), the `productDocs` commit in `upstream.lock.json`. Resources and recipe evidence have their own immutable commits there; the exporter reads the tree with `git show` rather than the checkout's moving HEAD.
 
 `scripts/strings-map.json` maps the shared resources, and `scripts/strings-provenance.json` records how many it maps and how many Android-only resources each locale adds. Explicit Canadian French migration overrides in the map retain the wording already used by the app and its PDF tests. The Android-only translation sources include plural and array resources. English wording and existing Canadian French copy are retained; other Android-only translations are new. The generated locale configuration exposes all 16 locales in Android's app language settings.
 

@@ -31,7 +31,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Scrubber §17 scenario 23 at slackwater-ios e8e3c13: the threshold pair on the mounted detail strip. */
+/** Scrubber §17 scenario 23 at slackwater-ios 8ae73ec: the threshold pair on the mounted detail strip. */
 class ChartThresholdLinesTest {
     @get:Rule val compose = createComposeRule()
     private val selected = Instant.parse("2026-11-06T18:00:00Z")

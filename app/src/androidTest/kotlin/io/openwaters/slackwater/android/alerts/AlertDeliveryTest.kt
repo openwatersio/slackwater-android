@@ -50,9 +50,10 @@ class AlertDeliveryTest {
             }
         }
         val verifier = AlertDeliveryVerifier(repository, catalog)
+        val plan = deliveryPlan(listOf(rule), listOf(expected), emptyList(), start, paid)
         suspend fun check(candidate: AlertRule? = rule, threshold: Double = 0.5, now: Instant = expected.fire,
                           access: ReminderEntitlement = paid) =
-            verifier.stationFor(expected, candidate, threshold, now, access)
+            verifier.stationFor(expected, candidate, threshold, now, access, plan)
         assertEquals(station, check())
         assertNull(check(null))
         assertNull(check(rule.copy(enabled = false)))
@@ -196,5 +197,28 @@ class AlertDeliveryTest {
             job.cancelAndJoin()
             file.delete()
         }
+    }
+
+    // #230: speed samples take their nodal corrections from the query's start, so a two-hour query can put this
+    // opening a minute earlier than the fourteen-day plan does.
+    @Test fun aWindowOpeningIsDeliveredAtTheMinuteItsPlanNamed() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val catalog = BundledStationCatalog(app.assets)
+        val sumter = (catalog.resolve(StationId("current:noaa/ACT6651")) as StationResolution.Live).identity
+        val rule = AlertRule(stationId = sumter.id, trigger = AlertTrigger.SlackWindowOpens, leadSeconds = 0)
+        val planned = Instant.parse("2026-06-01T00:00:00Z")
+        val span = planningSpan(rule.leadSeconds, planned)
+        val predictions = AndroidPredictionRepository(app)
+        val zone = ZoneId.of(sumter.timezone!!)
+        val opening = Instant.parse("2026-06-06T11:10:00Z")
+        val occurrences = OccurrenceResolver.resolve(rule, predictions, span, zone, sumter.latitude, sumter.longitude, 0.3, planned)
+        val plan = deliveryPlan(listOf(rule), occurrences, emptyList(), planned, paid)
+        val expected = plan.notifications.single { it.event == opening }
+        // The drop: the same window over two hours around it opens at 11:09.
+        val around = TimeSpan(opening.minusSeconds(3600), opening.plusSeconds(3600))
+        val nearby = OccurrenceResolver.resolve(rule, predictions, around, zone, sumter.latitude, sumter.longitude, 0.3, opening)
+        assertEquals(listOf(opening.minusSeconds(60)), nearby.map { it.event })
+        val verifier = AlertDeliveryVerifier(predictions, catalog)
+        assertEquals(sumter, verifier.stationFor(expected, rule, 0.3, opening, paid, plan))
     }
 }

@@ -40,7 +40,7 @@ Record the commit, build variant, device or emulator, Android API, screen size/p
 | TalkBack on tide, measured/vector current, derived and online detail | Adjust the timeline forward and back five minutes, then invoke next/previous event. Compare speech, lead, and table selection, including the last reachable event. Verify unknown speed and direction are spoken honestly. |
 | Phone, keyboard and RTL | In English and an RTL locale, tab through search, chart controls and dated events. Operate controls from a hardware keyboard and confirm dates advance chronologically across midnight and DST. The station search return path has emulator coverage above. Check focus restoration for other controls and repeat the traversal with a physical keyboard. |
 | Phone at maximum font and display size, tablet at expanded width | Check translated long names, dates and values in portrait, landscape and split screen. Read each control and event without overlap or truncation of its meaning. Inspect effective touch bounds for at least 48 × 48 dp. |
-| Foldable, folded and unfolded | Follow scrubber scenario 38 in both directions, including while the schedule loads. Record selected instant, week, and first visible content. |
+| Foldable, folded and unfolded | Follow scrubber scenario 38 at `6457d71` (Fold) in both directions, including while the schedule loads. Record selected instant, week, and first visible content. |
 | System animations disabled | Open detail, change day, select an event, return to Now and settle near a target. Confirm instant landing and stable focus. |
 | Greyscale and normal colour | Read high/low, ebb/flood, slack, magnitude and unknown speed using labels or glyphs. Measure foreground/background contrast on each sky or status background, including provisional values, against 4.5:1 for normal text and 3:1 for large text and essential graphics. |
 
@@ -127,7 +127,7 @@ On API 37 the real permission controller showed its location dialog while the un
 
 ## Timeline scrubber
 
-[Reference scenarios, §17](https://github.com/openwatersio/slackwater-ios/blob/6457d71b46af0e1c3310e1f8688dffc0db102d33/docs/scrubber.md#17-conformance-scenarios).
+[Reference scenarios, §17](https://github.com/openwatersio/slackwater-ios/blob/6457d71b46af0e1c3310e1f8688dffc0db102d33/docs/scrubber.md#17-conformance-scenarios). This page numbers the scenarios as at that reviewed commit, `6457d71`. At the pinned `8ae73ec`, slackwater-ios#973 inserts scenarios 23 to 25, and every later scenario's number is three higher.
 
 | Scenario | Related Android test | Pending device check |
 |---|---|---|

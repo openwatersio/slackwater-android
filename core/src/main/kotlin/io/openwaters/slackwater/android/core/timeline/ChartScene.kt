@@ -65,7 +65,7 @@ class ChartScene(
 
     /**
      * The speed the detail strip draws its ± threshold pair at, in place of the zero line, or null for the dashed zero
-     * line: a measured current with the slack-window speed on (scrubber §12.3 at slackwater-ios e8e3c13).
+     * line: a measured current with the slack-window speed on (scrubber §12.3 at slackwater-ios 8ae73ec).
      * NOTE: The contract keeps the zero line at a rotary station, but current-charts §10 leaves the rotary ratio open,
      * so no station is classed rotary yet and every measured current draws the pair.
      */

@@ -8,7 +8,6 @@ import io.openwaters.slackwater.android.alerts.activeAt
 import io.openwaters.slackwater.android.alerts.postSlackReview
 import io.openwaters.slackwater.android.alerts.withdrawSlackReviews
 import io.openwaters.slackwater.android.core.planning.*
-import io.openwaters.slackwater.android.core.prediction.TimeSpan
 import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationResolution
 import java.io.IOException
@@ -155,9 +154,8 @@ class AlertReconciliation private constructor(context: Context) {
             }
             if (access == ReminderEntitlement.Free) continue
             val zone = station.timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
-            val searchSeconds = NOTIFICATION_HORIZON.seconds + rule.leadSeconds.coerceAtMost(CALENDAR_HORIZON.seconds)
-            val start = if (rule.leadSeconds == 0L) now.truncatedTo(java.time.temporal.ChronoUnit.MINUTES) else now
-            val span = TimeSpan(start, now.plusSeconds(minOf(searchSeconds, CALENDAR_HORIZON.seconds)))
+            // The plan's horizon records this now, so delivery can resolve the rule over the same span.
+            val span = planningSpan(rule.leadSeconds, now)
             try {
                 resolutions[rule.id] = OccurrenceResolver.resolveRule(rule, predictions, span, zone,
                     station.latitude, station.longitude, threshold, now)

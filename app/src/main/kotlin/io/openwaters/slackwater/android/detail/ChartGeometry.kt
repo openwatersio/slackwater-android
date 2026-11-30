@@ -30,6 +30,24 @@ internal fun ChartScene.fit(selected: Instant, width: Float, fixed: Boolean): Ch
 }
 
 private val paper = Color.WHITE
+
+/** One column of opaque white fading to clear, each texel holding the fade at its own centre. */
+private val fadeColumn by lazy {
+    val texels = 256
+    Bitmap.createBitmap(IntArray(texels) { Color.argb(((1 - (it + 0.5f) / texels) * 255).roundToInt(), 255, 255, 255) }, 1, texels,
+        Bitmap.Config.ARGB_8888)
+}
+
+/**
+ * A mask that is opaque down to [top] and fades to clear at [bottom]. It is a bitmap rather than a gradient because
+ * the hardware renderer before Android 9 cannot compose two shaders of the same type and paints the paint's own colour
+ * instead, which is white here. A gradient composed with a bitmap is supported there.
+ * https://developer.android.com/develop/ui/views/graphics/hardware-accel#drawing-support
+ */
+internal fun washFade(top: Float, bottom: Float): Shader =
+    BitmapShader(fadeColumn, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+        setLocalMatrix(Matrix().apply { setScale(1f, (bottom - top) / 256f); postTranslate(0f, top) })
+    }
 private val blue = 0xff38bdf8.toInt()
 private val go = 0xff88b868.toInt()
 private val yellow = 0xfff5c96b.toInt()
@@ -375,17 +393,10 @@ internal class ChartDrawing(
                     floatArrayOf(0f, edge, 1f - edge, 1f),
                     Shader.TileMode.CLAMP
                 )
-                val vertical = LinearGradient(
-                    0f,
-                    170f + (floor - 170f) * 0.35f,
-                    0f,
-                    floor,
-                    paper,
-                    Color.TRANSPARENT,
-                    Shader.TileMode.CLAMP
-                )
-                pen.shader = ComposeShader(horizontal, vertical, PorterDuff.Mode.DST_IN)
-                c.drawRect(left, 170f, right, floor, pen); pen.shader = null
+                pen.shader = ComposeShader(horizontal, washFade(170f + (floor - 170f) * 0.35f, floor), PorterDuff.Mode.DST_IN)
+                val filtered = pen.isFilterBitmap
+                pen.isFilterBitmap = true
+                c.drawRect(left, 170f, right, floor, pen); pen.shader = null; pen.isFilterBitmap = filtered
             }
             c.restore()
         }

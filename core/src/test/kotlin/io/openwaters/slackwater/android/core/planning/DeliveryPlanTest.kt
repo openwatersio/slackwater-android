@@ -17,6 +17,13 @@ class DeliveryPlanTest {
         return AlertOccurrence(ruleId = source.id, event = event, fire = event.minusSeconds(source.leadSeconds))
     }
 
+    // Delivery resolves a rule over the span its pass did, from the instant the plan's horizon records (#230).
+    @Test fun aPlanAndItsRefillsKnowWhenTheirPassRan() {
+        val plan = deliveryPlan(listOf(rule), listOf(occurrence(10)), emptyList(), now, purchased)
+        assertEquals(now, plan.plannedAt)
+        assertEquals(now, plan.refill(setOf(occurrence(10).key), now.plusSeconds(3600), purchased).plannedAt)
+    }
+
     @Test fun budgetAndBackgroundRefillReportOnlyActualCoverage() {
         val events = (1L..67L).map { occurrence(it) }
         val plan = deliveryPlan(listOf(rule), events.reversed(), emptyList(), now, purchased)

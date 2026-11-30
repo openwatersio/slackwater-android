@@ -10,7 +10,6 @@ import android.util.Log
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.planning.*
 import io.openwaters.slackwater.android.core.prediction.PredictionRepository
-import io.openwaters.slackwater.android.core.prediction.TimeSpan
 import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.data.*
 import kotlinx.coroutines.sync.withLock
@@ -40,15 +39,19 @@ internal class AlertDeliveryVerifier(
     private val predictions: PredictionRepository,
     private val catalog: StationCatalog,
 ) {
+    /**
+     * Resolves [rule] over the span the pass that built [plan] resolved it over. Any other span can name a window's opening
+     * a minute apart, since speed samples take their nodal corrections from the query's start (#230).
+     */
     suspend fun stationFor(
         expected: AlertOccurrence, rule: AlertRule?, thresholdKnots: Double, now: Instant, entitlement: ReminderEntitlement,
+        plan: DeliveryPlan,
     ): StationIdentity? {
         if (expected.fire > now || !expected.isDeliverableAt(now) || !entitlement.allows(now)) return null
         if (rule == null || rule.id != expected.ruleId || !rule.enabled || rule.heightNeedsReview || rule.slackNeedsReview) return null
         val station = (catalog.resolve(rule.stationId) as? StationResolution.Live)?.identity ?: return null
         val zone = station.timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
-        // Sample either side of the target so local extrema and crossings can be observed.
-        val span = TimeSpan(expected.event.minusSeconds(3600), expected.event.plusSeconds(3600))
+        val span = planningSpan(rule.leadSeconds, plan.plannedAt)
         val current = OccurrenceResolver.resolve(rule, predictions, span, zone, station.latitude, station.longitude, thresholdKnots, now)
         return station.takeIf {
             current.any { it.key == expected.key && it.fire == (expected.originalFire ?: expected.fire) && it.noWindow == expected.noWindow }
@@ -67,13 +70,14 @@ class AlertReceiver : BroadcastReceiver() {
         try {
             alertInputLock.withLock {
                 val plans = DeliveryPlanStore.get(app)
-                val expected = plans.plan.first()?.notifications?.find { it.key == key } ?: return@withLock
+                val plan = plans.plan.first() ?: return@withLock
+                val expected = plan.notifications.find { it.key == key } ?: return@withLock
                 val rule = AlertRuleStore.get(app).rules.first().find { it.id == expected.ruleId }
                 val entitlement = ReminderAccessStore.get(app).current()
                 val reading = rule?.let { ReadingPreferencesStore.get(app).preferences.first().getOrThrow() }
                 val threshold = rule?.let { reading?.effectiveThresholdKn(it.stationId) } ?: 0.0
                 val verifier = AlertDeliveryVerifier(AndroidPredictionRepository(app), BundledStationCatalog(app.assets))
-                val station = verifier.stationFor(expected, rule, threshold, clock.instant(), entitlement)
+                val station = verifier.stationFor(expected, rule, threshold, clock.instant(), entitlement, plan)
                 val valid = station != null && rule != null && scheduler.access().notificationsAllowed
                 if (plans.consume(expected, clock.instant(), entitlement, valid) && rule != null && reading != null && station != null) {
                     val postingAt = clock.instant()
