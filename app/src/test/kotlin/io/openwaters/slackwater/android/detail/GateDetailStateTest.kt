@@ -41,6 +41,15 @@ class GateDetailStateTest {
         assertEquals(today.plusDays(2), savedThrough(saved, today, zone, end))
     }
 
+    // An end past today's strip still says how far the pages run: each one up to the end opens, cut at it.
+    @Test fun aKnownEndPastTodaysStripServesThroughItsOwnDay() {
+        val zone = ZoneId.of("America/Vancouver")
+        val today = LocalDate.of(2026, 11, 6)
+        val window = TimelineWindow.fixed(today, zone)
+        val end = today.plusDays(15).atTime(13, 0).atZone(zone).toInstant()
+        assertEquals(today.plusDays(15), savedThrough(listOf(TimeSpan(window.start, end)), today, zone, end))
+    }
+
     // An end at a local midnight has nothing of that day, so the day before is the last one served.
     @Test fun anEndAtMidnightServesThroughTheDayBefore() {
         val zone = ZoneId.of("America/Vancouver")

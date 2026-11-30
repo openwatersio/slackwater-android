@@ -41,14 +41,16 @@ internal fun onlineCoverage(id: StationId, revision: Long): List<TimeSpan> {
 }
 
 /**
- * The last local day the saved predictions serve. Where the gate's known [end] cuts today's window (scrubber §4.2 at
- * slackwater-ios 8ae73ec), that is the last day the end reaches into: nothing past it exists to run out. A block that
- * has grown past the end while a later end waits for its retry still serves through the end in force.
+ * The last local day the saved predictions serve. Where the gate has a known [end] after today's midnight (scrubber
+ * §4.2 at slackwater-ios 8ae73ec) and the block holding today's window reaches it, that is the last day the end
+ * reaches into, whether it cuts today's window or a later one: each page up to it opens, cut at the end, and nothing
+ * past it exists to run out. A block that has grown past the end while a later end waits for its retry still serves
+ * through the end in force.
  */
 internal fun savedThrough(spans: List<TimeSpan>, today: LocalDate, zone: ZoneId, end: Instant? = null): LocalDate? {
-    if (end != null) {
-        val window = TimelineWindow.online(today, zone, end)
-        if (window.end == end && spans.any { window.start in it && end in it }) return end.minusNanos(1).atZone(zone).toLocalDate()
+    if (end != null && end > today.atStartOfDay(zone).toInstant()) {
+        val start = TimelineWindow.fixed(today, zone).start
+        if (spans.any { start in it && end in it }) return end.minusNanos(1).atZone(zone).toLocalDate()
     }
     return coveredThrough(spans, TimelineWindow.fixed(today, zone), zone)
         ?: spans.lastOrNull { it.start <= today.atStartOfDay(zone).toInstant() }

@@ -27,7 +27,7 @@ internal class OnlineGateDownloads(
     val restricted: StateFlow<Boolean>,
     private val clock: () -> Instant = Instant::now,
     private val retryDelayMillis: Long = 60_000,
-    /** Runs the retry of a fetch that served its week but came back short of its span, after the caller has its week. */
+    /** Runs the retry of a page's fetch that served its week but came back short of its span, after the page has it. */
     private val retries: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val pending = ConcurrentHashMap<Pair<StationId, LocalDate>, CompletableDeferred<Boolean?>>()
@@ -68,10 +68,11 @@ internal class OnlineGateDownloads(
 
     /**
      * Whether saved samples past the gate's [known] end only follow a gap: the run holding [span]'s start still
-     * reaches the end, so the week it served is still served, and the gap proves nothing past it.
+     * reaches the end, so the weeks it served are still served, and a gap, or a week it can't reach, proves nothing
+     * past it. A run that covers [span] whole needs a later block after it to count, since without one it simply grew.
      */
     private fun gapPast(blocks: List<TimeSpan>, known: Instant, span: TimelineWindow) =
-        blocks.none { span.start in it && span.end in it } && blocks.any { span.start in it && it.end >= known }
+        blocks.any { run -> span.start in run && run.end >= known && (span.end !in run || blocks.any { it.end > run.end }) }
 
     /**
      * After a retry that failed or couldn't run, a known end the saved samples run past follows them: to their own
@@ -104,12 +105,18 @@ internal class OnlineGateDownloads(
     /** [SERVED_RETRY]: the week is served, but the fetch came back short of its span and its retry is still owed. */
     private enum class Attempt { COVERED, UNAVAILABLE, RETRY, SERVED_RETRY }
 
-    /** Where a fetch anchored at [anchor] reaches when CHS has published its whole span, with the refresh's slack. */
-    private fun fullSpan(anchor: Instant) = anchor.plus(TimelineWindow.onlineFetch).minus(Duration.ofHours(12))
+    /** How far a block covering today must reach before the daily refresh leaves it alone. */
+    private fun refreshedEnough(anchor: Instant) = anchor.plus(TimelineWindow.onlineFetch).minus(Duration.ofHours(12))
 
     /**
-     * The retry a served week's short fetch still owes, after the usual delay and without holding up the caller. A
-     * later fetch that settles or replaces the pending end first makes it unnecessary.
+     * Where a fetch anchored at [anchor] reaches when CHS has published its whole span. The slack is a few 15-minute
+     * samples, for a response that stops one sample before the requested end; anything shorter came back short.
+     */
+    private fun fullSpan(anchor: Instant) = anchor.plus(TimelineWindow.onlineFetch).minus(Duration.ofHours(1))
+
+    /**
+     * The retry a page's served-but-short fetch still owes, after the usual delay and without holding up the page,
+     * which already has its week. A later fetch that settles or replaces the pending end first makes it unnecessary.
      */
     private fun retryServed(station: StationIdentity, day: LocalDate) {
         val id = station.id
@@ -143,7 +150,7 @@ internal class OnlineGateDownloads(
         // marked its day refreshed.
         val retrying = last && online.value && !restricted.value
         if (covered != null && !manual && !retrying && (!refresh || restricted.value || !online.value || refreshedDay[id] == day ||
-                covered.end >= fullSpan(anchor))) {
+                covered.end >= refreshedEnough(anchor))) {
             if (last) followSaved(saved, id, span, day, zone)
             status(id, day, null)
             return Attempt.COVERED
@@ -166,9 +173,11 @@ internal class OnlineGateDownloads(
             // Any saved sample past the known end means CHS has published more, and the end lifts. A block that is
             // still short keeps the old end until its retry settles the new one, so the week stays served meanwhile.
             val known = ends.value[id]
+            // A pending short end goes only once samples run past it: a fetch for an earlier week that ends inside the
+            // saved data says nothing about where the publication stops.
             fun lift() {
                 if (known != null && blocks.any { it.end > known }) ends.update { it - id }
-                pendingShorts.remove(id)
+                pendingShorts[id]?.let { short -> if (blocks.any { it.end > short }) pendingShorts.remove(id, short) }
             }
             if (blocks.none { span.start in it && span.end in it }) {
                 // The fetch asks for a month ahead of the anchor. A block that holds the window's start but stops
@@ -190,7 +199,10 @@ internal class OnlineGateDownloads(
                 // month it asked for, with nothing saved past it, is an end once its retry is spent too.
                 val served = blocks.first { span.start in it && span.end in it }.end
                 when {
-                    served >= fullSpan(anchor) || blocks.any { it.end > served } || known == served -> lift()
+                    served >= fullSpan(anchor) -> lift()
+                    // Samples past a gap prove nothing, so an end the served block still reaches stays.
+                    blocks.any { it.end > served } -> if (known == null || served < known) lift()
+                    known == served -> lift()
                     last || pendingShorts.put(id, served) == served -> {
                         ends.update { it + (id to served) }
                         pendingShorts.remove(id)
@@ -258,9 +270,37 @@ internal class OnlineGateDownloads(
                     if (joined != null && (!manual || joined)) return joined
                     continue
                 }
+                suspend fun retry() = hold.withLock { attempt(station, day, manual, refresh, last = true) }
                 if (first == Attempt.SERVED_RETRY) {
-                    retryServed(station, day)
+                    // The week is served now. Anyone asking for it meanwhile has it at once, and a manual fetch makes
+                    // its own attempt rather than joining this one.
                     result = true
+                    completion.complete(true)
+                    pending.remove(key, completion)
+                    // A page waits on its fetch, so its retry runs behind it. Prefetches and refreshes, which nothing
+                    // waits on, keep theirs in their own lane and job.
+                    if (!background && !refresh) {
+                        retryServed(station, day)
+                        return true
+                    }
+                    val short = pendingShorts[id]
+                    waiting = true
+                    delay(retryDelayMillis)
+                    waiting = false
+                    // Another fetch may have settled or replaced the pending end meanwhile; otherwise the retry is owed.
+                    if (short != null && pendingShorts[id] == short) {
+                        // Checked again inside the lock: a manual fetch can settle the end while this waits its turn.
+                        suspend fun owed() = hold.withLock {
+                            if (pendingShorts[id] == short) attempt(station, day, manual, refresh, last = true)
+                        }
+                        try {
+                            if (background) prefetchLane.withLock { owed() } else owed()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // A served week's retry is quiet: like the daily refresh, a failure records nothing.
+                        }
+                    }
                     return true
                 }
                 val final = if (first != Attempt.RETRY) first else {
@@ -271,7 +311,6 @@ internal class OnlineGateDownloads(
                         result = false
                         return false
                     }
-                    suspend fun retry() = hold.withLock { attempt(station, day, manual, refresh, last = true) }
                     if (background) prefetchLane.withLock { retry() } else retry()
                 }
                 result = final == Attempt.COVERED
