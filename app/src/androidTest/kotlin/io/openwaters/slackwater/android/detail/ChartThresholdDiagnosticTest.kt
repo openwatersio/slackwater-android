@@ -92,15 +92,28 @@ class ChartThresholdDiagnosticTest {
     private val navy = 0xff05122a.toInt()
 
     /** The chart's plot steps alone: a layer from 155, water from 210 down, and the pair. */
-    private fun synthetic(layer: Boolean, fill: Int, cap: Paint.Cap = Paint.Cap.ROUND, weight: Float = 1f) =
+    private fun synthetic(
+        layer: Boolean, fill: Int, cap: Paint.Cap = Paint.Cap.ROUND, weight: Float = 1f, bounds: Int = 0,
+        rect: Boolean = false, aa: Boolean = true,
+    ) =
         compose.setContent {
             density = LocalDensity.current.density
             Canvas(Modifier.width(260.dp).height(413.dp).background(Color(navy)).testTag("plot")) {
                 drawIntoCanvas { canvas ->
                     val c = canvas.nativeCanvas
-                    val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = cap }
+                    val pen = Paint(if (aa) Paint.ANTI_ALIAS_FLAG else 0).apply { strokeCap = cap }
                     c.save(); c.scale(density, density)
-                    val saved = if (layer) c.saveLayer(0f, 155f, 260f, 413f, null) else c.save()
+                    val top = when (bounds) {
+                        1 -> kotlin.math.floor(155f * density) / density
+                        2 -> 0f
+                        else -> 155f
+                    }
+                    val saved = when {
+                        !layer -> c.save()
+                        bounds == 3 -> c.saveLayer(null, null)
+                        bounds == 4 -> c.save().also { c.clipRect(0f, 155f, 260f, 413f); c.saveLayer(null, null) }
+                        else -> c.saveLayer(0f, top, 260f, 413f, null)
+                    }
                     val water = Path().apply { moveTo(-10f, 210f); lineTo(270f, 210f); lineTo(270f, 413f); lineTo(-10f, 413f); close() }
                     pen.color = navy
                     when (fill) {
@@ -109,7 +122,11 @@ class ChartThresholdDiagnosticTest {
                         3 -> c.drawRect(0f, 155f, 260f, 413f, pen)
                     }
                     pen.color = android.graphics.Color.argb(191, 0x38, 0xbd, 0xf8); pen.strokeWidth = weight
-                    for (y in listOf(upper, lower)) c.drawLine(-1f, y.toFloat(), 261f, y.toFloat(), pen)
+                    for (y in listOf(upper, lower)) {
+                        val f = y.toFloat()
+                        if (rect) c.drawRect(-1f, f - weight / 2, 261f, f + weight / 2, pen)
+                        else c.drawLine(-1f, f, 261f, f, pen)
+                    }
                     c.restoreToCount(saved); c.restore()
                 }
             }
@@ -122,4 +139,10 @@ class ChartThresholdDiagnosticTest {
     @Test fun noLayerRectFill() { synthetic(false, 1); report("noLayerRectFill") }
     @Test fun layerButtCap() { synthetic(true, 1, Paint.Cap.BUTT); report("layerButtCap") }
     @Test fun layerWiderLine() { synthetic(true, 1, weight = 1.5f); report("layerWiderLine") }
+    @Test fun layerPixelAligned() { synthetic(true, 1, bounds = 1); report("layerPixelAligned") }
+    @Test fun layerFromTop() { synthetic(true, 1, bounds = 2); report("layerFromTop") }
+    @Test fun layerUnbounded() { synthetic(true, 1, bounds = 3); report("layerUnbounded") }
+    @Test fun layerUnboundedInClip() { synthetic(true, 1, bounds = 4); report("layerUnboundedInClip") }
+    @Test fun layerRectStroke() { synthetic(true, 1, rect = true); report("layerRectStroke") }
+    @Test fun layerAliasedLine() { synthetic(true, 1, aa = false); report("layerAliasedLine") }
 }
