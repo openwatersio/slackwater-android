@@ -22,6 +22,8 @@ import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
 import java.time.Instant
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,39 +45,95 @@ class ChartThresholdLinesTest {
 
     private fun capture(): PixelMap = compose.onNodeWithTag("thresholdPlot").captureToImage().toPixelMap()
 
-    // The plot's columns from 20 to 80 dp, clear of the riding and now dots at the centre. The strip is 413 dp tall
-    // without a reach row, and any text-scale growth sits above the plot.
-    private fun PixelMap.row(y: Double): List<Color> {
-        val py = (height - (413 - y) * density).roundToInt().coerceIn(0, height - 1)
-        return (20..80).map { this[(it * density).roundToInt(), py] }
-    }
+    /**
+     * The pixel row, fractional, of plot y [y]. The strip is [STRIP_DP] tall without a reach row and any text-scale
+     * growth sits above the plot, so the plot keeps its place from the strip's bottom edge.
+     */
+    private fun PixelMap.py(y: Double) = height - (STRIP_DP - y) * density
 
-    private fun List<Color>.blue() = map { it.blue }.average()
-
-    // Pixel rows from 2 dp either side of [y], wide enough for a 1 dp stroke at any density.
-    private fun band(y: Double) = (-4..4).map { y + it / 2.0 }
+    private fun PixelMap.rowAt(y: Double) = floor(py(y)).toInt().coerceIn(0, height - 1)
 
     /**
-     * A 75% graph-blue line within the band at plot y [y]: on bare canvas a row that is blue throughout, and over the
-     * flood fill a row clearly bluer than the fill 4 dp either side of it.
+     * Every pixel column from 8% to 31% of the strip's width: the left side of the plot, clear of the riding and now
+     * dots at the centre.
      */
-    private fun PixelMap.lineAt(y: Double) = band(y).any { at ->
-        val row = row(at)
-        row.all { it.blue > .6f && it.red < .3f } &&
-            (row.blue() - row(y - 4).blue() > .15 && row.blue() - row(y + 4).blue() > .15)
+    private val PixelMap.columns get() = (width * 0.08).roundToInt()..(width * 0.31).roundToInt()
+
+    /**
+     * The pixel rows a 1 dp stroke centred within half a pixel of plot y [y] touches. At density 1 a stroke on a
+     * whole dp straddles two rows and inks neither fully, so a stroke is read from the ink it leaves across all of
+     * them rather than from any one row.
+     */
+    private fun PixelMap.footprint(y: Double): IntRange {
+        val centre = py(y)
+        return floor(centre - density / 2 - 0.5).toInt().coerceAtLeast(0)..
+            (ceil(centre + density / 2 + 0.5).toInt() - 1).coerceAtMost(height - 1)
     }
 
+    /** What lies under a stroke at plot y [y] in column [x]: the mean of the rows 4 dp either side of it. */
+    private fun PixelMap.under(x: Int, y: Double, channel: (Color) -> Float) =
+        (channel(this[x, rowAt(y - 4)]) + channel(this[x, rowAt(y + 4)])) / 2
+
+    /**
+     * How many pixel rows' worth of the pair's 75% graph blue column [x] holds around plot y [y], over whatever lies
+     * beneath. A whole 1 dp stroke is [density] rows.
+     */
+    private fun PixelMap.blueInk(x: Int, y: Double): Double {
+        val base = under(x, y) { it.blue }
+        return footprint(y).sumOf { (this[x, it].blue - base).toDouble() } / (0.75 * (GRAPH_BLUE - base))
+    }
+
+    /** A whole blue stroke centred on plot y [y], in every column, with no warm ink (the curve) in its rows. */
+    private fun PixelMap.strokeAt(y: Double) = columns.all { x ->
+        blueInk(x, y) >= 0.75 * density && footprint(y).all { this[x, it].red < .3f }
+    }
+
+    /** Plot ys from 2 dp either side of [y], a pixel row apart, so a stroke a little off its mark is still found. */
+    private fun band(y: Double): List<Double> {
+        val rows = ceil(2 * density).toInt()
+        return (-rows..rows).map { y + it / density }
+    }
+
+    private fun PixelMap.lineAt(y: Double) = band(y).any { strokeAt(it) }
+
     /** Whether any row of the bare lower half, from just below zero to the plot floor, holds a blue line. */
-    private fun PixelMap.lowerLine() = (250..317).any { y -> row(y.toDouble()).all { it.blue > .6f && it.red < .3f } }
+    private fun PixelMap.lowerLine() = (0..(67 * density).toInt()).any { strokeAt(250.0 + it / density) }
 
-    /** The dashed zero line: foam at 35%, so some of its dashes are much lighter than the canvas. */
-    private fun PixelMap.zeroLine() = band(245.0).any { y -> row(y).any { it.red > .25f && it.blue < .6f } }
+    /**
+     * The dashed zero line: foam at 35% in 1 dp dashes. Some column of it holds most of a whole dash's light ink, and
+     * that ink is grey rather than the pair's blue.
+     */
+    private fun PixelMap.zeroLine() = band(ZERO_Y).any { y ->
+        (columns.first..columns.last).any { x ->
+            val red = footprint(y).sumOf { (this[x, it].red - under(x, y) { c -> c.red }).toDouble() }
+            val blue = footprint(y).sumOf { (this[x, it].blue - under(x, y) { c -> c.blue }).toDouble() }
+            red >= 0.6 * 0.35 * (1 - under(x, y) { it.red }) * density && blue <= 1.5 * red
+        }
+    }
 
-    /** The plot y of the 1 kn curve: the reddest row of the upper half, since the curve is the only warm ink there. */
-    private fun PixelMap.curveY() = (173..240).maxBy { y -> row(y.toDouble()).map { it.red }.average() }
+    /** The plot y of the 1 kn curve: the reddest pixel row of the upper half, since the curve is its only warm ink. */
+    private fun PixelMap.curveY(): Double {
+        val row = (rowAt(173.0)..rowAt(240.0)).maxBy { r -> columns.map { this[it, r].red }.average() }
+        return STRIP_DP - (height - row - 0.5) / density
+    }
 
-    /** The plot y of [speed] at a fitted half-span of [half], as `ChartScale.y` places it. */
-    private fun y(speed: Double, half: Double) = 245 - 72 * speed / half
+    /**
+     * Where the strongest blue stroke clear of the curve's warm ink lies and how much of one it holds, for a failure
+     * message.
+     */
+    private fun PixelMap.strongest(): String {
+        val (y, ink) = (0..(144 * density).toInt()).map { 173.0 + it / density }
+            .filter { y -> columns.all { x -> footprint(y).all { this[x, it].red < .3f } } }
+            .map { y -> y to columns.minOf { blueInk(it, y) } }.maxByOrNull { it.second } ?: (Double.NaN to 0.0)
+        return "strongest blue stroke at plot y %.1f with %.2f of %.2f rows in its weakest column, %dx%d px"
+            .format(y, ink, density, width, height)
+    }
+
+    /** The plot y of [speed] at a fitted half-span of [half], as the strip places it. */
+    private fun y(speed: Double, half: Double) = ChartScale(0f, half.toFloat()).y(speed).toDouble()
+
+    private fun PixelMap.assertLine(speed: Double, half: Double) =
+        assertTrue("Expected a line at $speed kn, at plot y ${y(speed, half)}; ${strongest()}", lineAt(y(speed, half)))
 
     @Test fun thePairFollowsTheThresholdBothWaysAndTheZeroLineReturnsWhenItIsOff() {
         val station = StationIdentity(StationId("test"), "Test", "", Double.NaN, Double.NaN, StationKind.Current)
@@ -88,26 +146,26 @@ class ChartThresholdLinesTest {
             }
         }
         var pixels = capture()
-        for (speed in listOf(0.5, -0.5)) assertTrue("Expected a line at $speed kn", pixels.lineAt(y(speed, 1.05)))
+        for (speed in listOf(0.5, -0.5)) pixels.assertLine(speed, 1.05)
         assertFalse("Expected no zero line with the pair", pixels.zeroLine())
 
         // While the scale glides out to a raised threshold, the lower line rides the plot floor rather than vanishing.
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { threshold = 2.0 }
         compose.mainClock.advanceTimeBy(64)
-        assertTrue("Expected the lower line during the glide", capture().lowerLine())
+        capture().let { assertTrue("Expected the lower line during the glide; ${it.strongest()}", it.lowerLine()) }
         compose.mainClock.autoAdvance = true
 
         // Above the day's peak the fit widens to hold the pair, which lands inside the plot.
         pixels = capture()
-        for (speed in listOf(2.0, -2.0)) assertTrue("Expected a line at $speed kn", pixels.lineAt(y(speed, 2.1)))
+        for (speed in listOf(2.0, -2.0)) pixels.assertLine(speed, 2.1)
         assertFalse("Expected the old line gone", pixels.lineAt(y(-0.5, 2.1)))
         assertFalse("Expected no zero line with the pair", pixels.zeroLine())
 
         // Lowering the threshold refits even though the held scale would still hold the new fit.
         compose.runOnIdle { threshold = 1.5 }
         pixels = capture()
-        for (speed in listOf(1.5, -1.5)) assertTrue("Expected a line at $speed kn", pixels.lineAt(y(speed, 1.575)))
+        for (speed in listOf(1.5, -1.5)) pixels.assertLine(speed, 1.575)
         assertFalse("Expected the old line gone", pixels.lineAt(y(-2.0, 1.575)))
 
         // Off returns the dashed zero line and the curve's own fit, which the held rule alone would keep wider.
@@ -115,7 +173,18 @@ class ChartThresholdLinesTest {
         pixels = capture()
         assertTrue("Expected the dashed zero line with the threshold off", pixels.zeroLine())
         assertFalse("Expected no pair with the threshold off", pixels.lowerLine())
-        assertEquals("Expected the curve at the 1.05 kn fit", y(1.0, 1.05), pixels.curveY().toDouble(), 3.0)
+        assertEquals("Expected the curve at the 1.05 kn fit", y(1.0, 1.05), pixels.curveY(), 3.0)
         assertTrue(abs(pixels.curveY() - y(1.0, 1.575)) > 6)
+    }
+
+    private companion object {
+        /** `TimelineCanvas`'s strip height without a reach row or text-scale growth. */
+        const val STRIP_DP = 413.0
+
+        /** Where `ChartScale` puts zero with the pair centred on it. */
+        val ZERO_Y = ChartScale(0f, 1f).y(0.0).toDouble()
+
+        /** The blue channel of the graph blue the pair is drawn in. */
+        const val GRAPH_BLUE = 0xf8 / 255.0
     }
 }
