@@ -121,25 +121,30 @@ class MountedSlackCapsTest {
         }
 
         /**
-         * [depth], or deeper in steps of a dp until the point is 2 dp clear of the dashed zero line, so a dash never
-         * lightens the sky or fill a sample is compared with.
+         * The rows the strip draws its reference lines on: the threshold pair when the comfort current is on, or the
+         * dashed zero line when it is Off.
          */
-        private fun offZero(offset: Double, depth: Double): Double {
+        private val lines = (scene.thresholdLines?.let { listOf(it, -it) } ?: listOf(0.0)).map { scale.y(it) + extra }
+
+        /**
+         * [depth], or deeper in steps of a dp until the point is 2 dp clear of every reference line, so a line never
+         * tints the sky or fill a sample is compared with.
+         */
+        private fun offLines(offset: Double, depth: Double): Double {
             val (_, y) = curve(offset)
             val (dx, _) = direction(offset)
-            val zero = scale.y(0.0) + extra
             var at = depth
-            while (abs(y + dx * at - zero) < 2) at += Math.signum(depth)
+            while (lines.any { abs(y + dx * at - it) < 2 }) at += Math.signum(depth)
             return at
         }
 
         /**
          * The stroke half a dp into the fill beneath it, and the sky and fill beside it: 1 dp clear, or a reference
-         * [at] dp clear and off the zero line.
+         * [at] dp clear and off the reference lines.
          */
         fun stroke(offset: Double) = sample(offset, .5)
-        fun sky(offset: Double, at: Double = 1.0) = sample(offset, if (at > 1) offZero(offset, -at) else -at).color
-        fun fill(offset: Double, at: Double = 1.0) = sample(offset, if (at > 1) offZero(offset, at) else at).color
+        fun sky(offset: Double, at: Double = 1.0) = sample(offset, if (at > 1) offLines(offset, -at) else -at).color
+        fun fill(offset: Double, at: Double = 1.0) = sample(offset, if (at > 1) offLines(offset, at) else at).color
 
         /**
          * Whether [offset] is at least [margin] dp from [edge], and at least two and a half pixels from it along the
