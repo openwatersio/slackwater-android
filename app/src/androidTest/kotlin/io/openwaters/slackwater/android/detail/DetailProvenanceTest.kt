@@ -2,6 +2,7 @@ package io.openwaters.slackwater.android.detail
 
 import android.content.res.Configuration
 import android.content.res.Resources
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,6 +20,9 @@ import org.junit.Test
 class DetailProvenanceTest {
     @get:Rule val compose = createComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val scheduleDay = SemanticsMatcher("is a schedule day") {
+        it.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("schedule-day-") == true
+    }
 
     private fun resources(tag: String): Resources = context.createConfigurationContext(
         Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }).resources
@@ -58,6 +62,9 @@ class DetailProvenanceTest {
             "corrected by published offsets. Flood direction 240°T.")
         compose.waitUntil(60_000) { compose.onAllNodes(footer).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Flood sets", substring = true).assertDoesNotExist()
+        // The footer shows before the schedule's week has loaded off the main thread. When the week lands it pushes
+        // everything below it down the page, which can leave a row just scrolled to off screen, so wait for it first.
+        compose.waitUntil(60_000) { compose.onAllNodes(scheduleDay, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Station details").performScrollTo().performClick()
         compose.onNodeWithText("Flood direction · 240°T").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Ebb direction · 75°T").performScrollTo().assertIsDisplayed()
