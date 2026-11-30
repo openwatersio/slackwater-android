@@ -23,16 +23,22 @@ import io.openwaters.slackwater.android.core.prediction.PredictionSeries
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
+import io.openwaters.slackwater.android.core.timeline.ChartScene
+import java.time.Duration
 import java.time.Instant
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 /**
  * Scrubber scenario 36 on the mounted chart, over its live daytime sky, flood fill and speed ramp. Offsets are in dp
- * from the slack instant at 200 seconds per dp; the strip is centred two hours before slack, 36 dp to its left.
+ * from the slack instant at 200 seconds per dp; the strip is centred two hours before slack, 36 dp to its left. Each
+ * sample is placed from the strip as laid out and judged by where its pixel's centre really falls, so the checks hold
+ * at any display size and density, down to one pixel per dp.
  */
 class MountedSlackCapsTest {
     @get:Rule val compose = createComposeRule()
@@ -44,42 +50,100 @@ class MountedSlackCapsTest {
         listOf(CurrentEvent(slack, 0.0, CurrentEventKind.SLACK)), null, null,
     )
     private var density = 1f
+    private var fontScale = 1f
 
-    private fun capture(threshold: Double, nowOffsets: List<Double>, check: (Plot, Double) -> Unit) {
+    private fun capture(threshold: Double, nowOffsets: List<Double>, check: (Plot) -> Unit) {
         var now by mutableStateOf(selected)
         compose.setContent {
             density = LocalDensity.current.density
+            fontScale = LocalDensity.current.fontScale
             Box(Modifier.width(240.dp)) {
                 TimelineCanvas(station, series, emptyList(), selected, now, Modifier.testTag("plot"),
                     thresholdKnots = threshold, controlsVisible = false)
             }
         }
+        val scene = ChartScene(series, emptyList(), threshold, true)
         for (nowOffset in nowOffsets) {
             now = slack.plusSeconds((nowOffset * 200).toLong())
             compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("detailSkyReady")).fetchSemanticsNodes().isNotEmpty() }
-            check(Plot(compose.onNodeWithTag("plot").captureToImage().toPixelMap(), nowOffset), nowOffset)
+            check(Plot(compose.onNodeWithTag("plot").captureToImage().toPixelMap(), scene, nowOffset))
         }
     }
 
-    private inner class Plot(val pixels: PixelMap, val nowOffset: Double) {
-        private fun x(offset: Double) = (pixels.width / 2f + (36 + offset) * density).toInt()
-        // The fit puts the 8 kn sample two hours out 72 dp above zero, with 5% headroom.
-        private fun y(offset: Double, below: Double) =
-            pixels.height - (168 * density).roundToInt() - ((offset * 72 / (36 * 1.05) - below) * density).roundToInt()
+    /** A pixel read near the curve, with where its centre falls: [offset] along the curve and [depth] square to it. */
+    private class Sample(val color: Color, val offset: Double, val depth: Double)
 
-        /** The stroke's own pixel, half a dp into the fill beneath it, and the sky and fill 6 dp clear of it. */
-        fun stroke(offset: Double) = pixels[x(offset), y(offset, 0.5)]
-        fun sky(offset: Double, at: Double = 1.0) = pixels[x(offset), y(offset, -at)]
-        fun fill(offset: Double, at: Double = 1.0) = pixels[x(offset), y(offset, at)]
+    /**
+     * Reads the captured strip in the geometry it was laid out in: its width, the vertical fit the strip holds for the
+     * scene, and the display's density. Depths are measured square to the curve, positive into the fill, so a sample
+     * keeps its place along the curve however steep the curve is.
+     */
+    private inner class Plot(val pixels: PixelMap, val scene: ChartScene, val nowOffset: Double) {
+        private val width = pixels.width / density
+        private val scale = scene.fit(selected, width, false)
+        // TimelineCanvas lowers the plot by this much at larger font sizes.
+        private val extra = (160f * (fontScale - 1)).coerceAtLeast(0f)
+        private val lead = Duration.between(selected, slack).seconds / 200.0
+        private val pixel = 1.0 / density
+
+        /** The curve at [offset] dp from slack, in dp from the strip's top left. */
+        private fun curve(offset: Double): Pair<Double, Double> {
+            val value = scene.at(slack.plusMillis((offset * 200_000).roundToLong()))!!
+            return width / 2 + lead + offset to scale.y(value).toDouble() + extra
+        }
+
+        /** The curve's unit direction at [offset], left to right. Its normal (-y, x) points down, into the fill. */
+        private fun direction(offset: Double): Pair<Double, Double> {
+            val (ax, ay) = curve(offset - .25)
+            val (bx, by) = curve(offset + .25)
+            val length = hypot(bx - ax, by - ay)
+            return (bx - ax) / length to (by - ay) / length
+        }
+
+        /**
+         * The pixel nearest [depth] dp square to the curve at [offset]. Of the pixels within a pixel of that point
+         * along the curve, the one whose centre is closest to that depth, so at a coarse density the sample stays on
+         * its side of the fill's anti-aliased edge.
+         */
+        private fun sample(offset: Double, depth: Double): Sample {
+            val (x, y) = curve(offset)
+            val (dx, dy) = direction(offset)
+            val (nx, ny) = -dy to dx
+            val targetX = ((x + nx * depth) * density).toInt()
+            val targetY = ((y + ny * depth) * density).toInt()
+            val candidates = (-2..2).flatMap { i -> (-2..2).map { j -> targetX + i to targetY + j } }.map { (px, py) ->
+                val rx = (px + .5) * pixel - x
+                val ry = (py + .5) * pixel - y
+                Triple(px to py, rx * dx + ry * dy, rx * nx + ry * ny)
+            }
+            val (at, along, square) = candidates.filter { abs(it.second) <= pixel }.minBy { abs(it.third - depth) }
+            return Sample(pixels[at.first, at.second], offset + along * dx, square)
+        }
+
+        /** The stroke half a dp into the fill beneath it, and the sky and fill beside it, 1 dp or [at] dp clear. */
+        fun stroke(offset: Double) = sample(offset, .5)
+        fun sky(offset: Double, at: Double = 1.0) = sample(offset, -at).color
+        fun fill(offset: Double, at: Double = 1.0) = sample(offset, at).color
+
+        /**
+         * Whether [offset] is at least [margin] dp from [edge], and at least a pixel from it along the curve, so the
+         * pixel there takes nothing from an anti-aliased stroke end or join at any density.
+         */
+        fun clear(offset: Double, edge: Double, margin: Double): Boolean {
+            val (dx, _) = direction(offset)
+            return abs(offset - edge) >= maxOf(margin, 1.5 * pixel * dx)
+        }
 
         fun future(offset: Double) = offset > nowOffset
-        fun describe(offset: Double, color: Color) = "now=$nowOffset x=$offset ${color.hex()}"
+        fun describe(sample: Sample) =
+            "now=$nowOffset x=${"%.2f".format(sample.offset)} depth=${"%.2f".format(sample.depth)} ${sample.color.hex()} " +
+                "at ${pixels.width}x${pixels.height} px, density $density"
 
         /** A stroke at full strength in the future, or its 35% past fade, which tints the fill toward its ink. */
-        fun ink(offset: Double, expected: Ink): Boolean {
-            val color = stroke(offset)
-            if (future(offset)) return expected.matches(color)
-            val ground = fill(offset, 6.0)
+        fun ink(sample: Sample, expected: Ink): Boolean {
+            val color = sample.color
+            if (future(sample.offset)) return expected.matches(color)
+            val ground = fill(sample.offset, 6.0)
             return !expected.matches(color) && when (expected) {
                 Ink.GREEN -> color.green - ground.green > .1f && color.green > color.blue
                 Ink.BLUE -> color.blue - ground.blue > .1f && color.blue > color.green
@@ -102,40 +166,53 @@ class MountedSlackCapsTest {
 
     @Test fun windowCapsBreakOnlyAgainstTheSpeedRampAndGreenJoinsBlueInFutureAndPast() {
         // Future, a window that crosses now, and past.
-        capture(4.0, listOf(-72.0, 10.5, 72.0)) { plot, _ ->
+        capture(4.0, listOf(-72.0, 10.5, 72.0)) { plot ->
             for (side in listOf(-1, 1)) {
                 // The window spans ±18 dp, the green stroke ±3 dp, and it joins the blue without a break.
                 var offset = .25
+                var checked = 0
                 while (offset <= 17.5) {
-                    val at = side * offset
-                    val ink = if (offset < 3) Ink.GREEN else Ink.BLUE
+                    val stroke = plot.stroke(side * offset)
+                    val at = abs(stroke.offset)
+                    val ink = if (at < 3) Ink.GREEN else Ink.BLUE
                     // The now dot's 6 dp halo breaks this steep curve within about 4 dp of now.
-                    if (offset !in 2.75..3.25 && abs(at - plot.nowOffset) > 4.5) assertTrue("Expected $ink at ${plot.describe(at, plot.stroke(at))}", plot.ink(at, ink))
+                    val clear = plot.clear(at, 0.0, .25) && plot.clear(at, 3.0, .25) && plot.clear(at, 18.0, .5)
+                    if (clear && abs(stroke.offset - plot.nowOffset) > 4.5) {
+                        assertTrue("Expected $ink at ${plot.describe(stroke)}", plot.ink(stroke, ink))
+                        checked++
+                    }
                     offset += .25
                 }
+                assertTrue("Too few stroke samples ($checked) at now=${plot.nowOffset}", checked >= 20)
                 for (gap in listOf(19.0, 19.4)) {
                     val at = side * gap
-                    assertTrue("Cap is not clear at ${plot.describe(at, plot.stroke(at))}", plot.gap(at))
+                    assertTrue("Cap is not clear at ${plot.describe(plot.stroke(at))}", plot.gap(at))
                 }
-                val ramp = side * 22.0
-                assertTrue("Missing speed ramp at ${plot.describe(ramp, plot.stroke(ramp))}", plot.ink(ramp, Ink.YELLOW))
+                val ramp = plot.stroke(side * 22.0)
+                assertTrue("Missing speed ramp at ${plot.describe(ramp)}", plot.ink(ramp, Ink.YELLOW))
             }
         }
     }
 
     @Test fun withComfortCurrentOffTheGreenStrokeBreaksFromTheCurveOnBothSides() {
-        capture(0.0, listOf(-72.0, 72.0)) { plot, _ ->
+        capture(0.0, listOf(-72.0, 72.0)) { plot ->
             for (side in listOf(-1, 1)) {
-                for (offset in listOf(.5, 1.5, 2.5)) {
-                    val at = side * offset
-                    assertTrue("Expected green at ${plot.describe(at, plot.stroke(at))}", plot.ink(at, Ink.GREEN))
+                var checked = 0
+                for (offset in listOf(.5, 1.0, 1.5, 2.0, 2.5)) {
+                    val stroke = plot.stroke(side * offset)
+                    val at = abs(stroke.offset)
+                    if (plot.clear(at, 0.0, .25) && plot.clear(at, 3.0, .25)) {
+                        assertTrue("Expected green at ${plot.describe(stroke)}", plot.ink(stroke, Ink.GREEN))
+                        checked++
+                    }
                 }
+                assertTrue("Too few green samples ($checked) at now=${plot.nowOffset}", checked >= 3)
                 for (gap in listOf(4.0, 4.4)) {
                     val at = side * gap
-                    assertTrue("Cap is not clear at ${plot.describe(at, plot.stroke(at))}", plot.gap(at))
+                    assertTrue("Cap is not clear at ${plot.describe(plot.stroke(at))}", plot.gap(at))
                 }
-                val curve = side * 7.0
-                assertTrue("Missing curve at ${plot.describe(curve, plot.stroke(curve))}", plot.ink(curve, Ink.YELLOW))
+                val curve = plot.stroke(side * 7.0)
+                assertTrue("Missing curve at ${plot.describe(curve)}", plot.ink(curve, Ink.YELLOW))
             }
         }
     }
