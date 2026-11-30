@@ -80,9 +80,6 @@
     <string name="detail_publisher">"Harmoniset vakiot lähteestä %1$s."</string>
     <string name="detail_chs_fit">"Ladattu CHS-palvelusta (IWLS), sitten sovitettu ja laskettu tällä laitteella. Nämä eivät ole CHS:n julkaisemia ennusteita."</string>
     <string name="detail_chs_preview">"Viralliset CHS-vuorovesiennusteet ladattu tälle laitteelle. Korkeudet ovat LLWLT-vertailutason yläpuolella."</string>
-    <string name="detail_noaa_current">"NOAA:n harmoninen virtausennuste."</string>
-    <string name="detail_sub_current">"Vertailuaseman virrankääntöjä ja maksimeja korjataan julkaistuilla NOAA-korjauksilla."</string>
-    <string name="detail_flood">"Nousuvirran suunta on %1$d°T."</string>
     <string name="detail_derived_source">"Slackwater arvioi virrankäännön paikassa %1$s paikan %2$s ylä- ja alaveden perusteella. CHS ei julkaise virtausennusteita tälle salmelle."</string>
     <string name="detail_map">"Näytä kartalla"</string>
     <string name="detail_invalid_link">"Tätä asemalinkkiä ei voitu avata."</string>

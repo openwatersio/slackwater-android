@@ -250,13 +250,15 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     if (!missing && (station.kind != StationKind.CanadianCurrent || metadata != null) && (!gate || detail != null)) {
                         StationCalendarButton(station.id)
                         Text(stringResource(R.string.detail_notice), style = MaterialTheme.typography.bodySmall)
-                        DetailProvenance(station, metadata, detail?.ready,
-                            metadata?.reference?.let { data?.stations?.get(StationId(it))?.name })
+                        // A NOAA current's reference is another current, whose catalog id carries the "current:" prefix.
+                        DetailProvenance(station, metadata, detail?.ready, metadata?.reference?.let {
+                            data?.stations?.get(StationId(if (station.kind == StationKind.Current) "current:$it" else it))?.name
+                        }, prefs.speedUnit)
                         DetailFeedback(station, timeline?.state?.selected ?: clock, link)
                     }
                     StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, zone, revision)
                 }
-                if (!live) DetailProvenance(station, metadata, null, null)
+                if (!live) DetailProvenance(station, metadata, null, null, prefs.speedUnit)
                 DetailRelated(station, metadata, model, onOpen, nearby = true, now = clock)
             }
         }

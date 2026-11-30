@@ -80,9 +80,6 @@
     <string name="detail_publisher">"Harmoniske konstanter fra %1$s."</string>
     <string name="detail_chs_fit">"Hentet fra CHS (IWLS), derefter tilpasset og beregnet på denne enhed. Disse forudsigelser er ikke udgivet af CHS."</string>
     <string name="detail_chs_preview">"Officielle CHS-tidevandsforudsigelser hentet til denne enhed. Højder er over LLWLT-søkortnul."</string>
-    <string name="detail_noaa_current">"Harmonisk strømforudsigelse fra NOAA."</string>
-    <string name="detail_sub_current">"Strømskifter og maksima ved referencestationen korrigeres med offentliggjorte NOAA-korrektioner."</string>
-    <string name="detail_flood">"Flodstrøm sætter mod %1$d°T."</string>
     <string name="detail_derived_source">"Slackwater anslår strømskifte ved %1$s ud fra høj- og lavvande ved %2$s. CHS udgiver ikke strømforudsigelser for dette stræde."</string>
     <string name="detail_map">"Vis på kort"</string>
     <string name="detail_invalid_link">"Dette stationslink kunne ikke åbnes."</string>

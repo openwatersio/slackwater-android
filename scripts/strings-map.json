@@ -585,6 +585,34 @@
       }
     },
     {
+      "name": "detail_flood_direction",
+      "key": "Flood direction"
+    },
+    {
+      "name": "detail_ebb_direction",
+      "key": "Ebb direction"
+    },
+    {
+      "name": "detail_noaa_current_footer",
+      "key": "NOAA harmonic current prediction. Flood direction %lld°T. Speeds use %@."
+    },
+    {
+      "name": "detail_sub_current_footer",
+      "key": "%@. Flood direction %lld°T."
+    },
+    {
+      "name": "detail_sub_current_reference",
+      "key": "NOAA subordinate station: %@'s slacks and maxima, corrected by published offsets"
+    },
+    {
+      "name": "detail_sub_current_own",
+      "key": "NOAA subordinate station: slacks and maxima, corrected by published offsets"
+    },
+    {
+      "name": "detail_chs_current_footer",
+      "key": "Downloaded from CHS (IWLS), then fitted and computed on this device. These are not CHS-published predictions. Flood direction %lld°T."
+    },
+    {
       "name": "detail_network_missing",
       "key": "Offline through %@",
       "english": "Offline through %1$s",

@@ -82,9 +82,6 @@
     <string name="detail_publisher">"Costanti armoniche di %1$s."</string>
     <string name="detail_chs_fit">"Scaricate da CHS (IWLS), poi adattate e calcolate su questo dispositivo. Non sono previsioni pubblicate da CHS."</string>
     <string name="detail_chs_preview">"Previsioni ufficiali delle maree CHS scaricate su questo dispositivo. Le altezze sono sopra lo zero idrografico LLWLT."</string>
-    <string name="detail_noaa_current">"Previsione armonica delle correnti NOAA."</string>
-    <string name="detail_sub_current">"Le stanche e i massimi della stazione di riferimento vengono corretti con le correzioni pubblicate da NOAA."</string>
-    <string name="detail_flood">"La corrente di flusso porta a %1$d°T."</string>
     <string name="detail_derived_source">"Slackwater stima la stanca a %1$s dall\'alta e dalla bassa marea a %2$s. CHS non pubblica previsioni delle correnti per questo passaggio."</string>
     <string name="detail_map">"Mostra sulla mappa"</string>
     <string name="detail_invalid_link">"Impossibile aprire questo link alla stazione."</string>

@@ -1,0 +1,65 @@
+package io.openwaters.slackwater.android.detail
+
+import android.content.res.Configuration
+import android.content.res.Resources
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import io.openwaters.slackwater.android.core.prediction.StationCapabilities
+import io.openwaters.slackwater.android.core.station.StationId
+import io.openwaters.slackwater.android.data.SpeedUnit
+import io.openwaters.slackwater.android.stations.StationListModel
+import java.time.Instant
+import java.util.Locale
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+/** Detail §10.1 and §10.3 at slackwater-ios 406c0fb: a current's footer and Station details say "Flood direction", never "Flood sets". */
+class DetailProvenanceTest {
+    @get:Rule val compose = createComposeRule()
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun resources(tag: String): Resources = context.createConfigurationContext(
+        Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }).resources
+
+    @Test fun eachCurrentSourceHasItsOwnFooterSentence() {
+        val en = resources("en-US")
+        assertEquals("NOAA harmonic current prediction. Flood direction 41°T. Speeds use knots.",
+            currentProvenance(en, StationCapabilities.HARMONIC_CURRENT, 40.6, SpeedUnit.KNOTS, "Rich Passage", null))
+        assertEquals("NOAA harmonic current prediction. Flood direction 41°T. Speeds use km/h.",
+            currentProvenance(en, StationCapabilities.HARMONIC_CURRENT, 40.6, SpeedUnit.KILOMETRES_PER_HOUR, "Rich Passage", null))
+        assertEquals("NOAA subordinate station: The Narrows's slacks and maxima, corrected by published offsets. Flood direction 240°T.",
+            currentProvenance(en, StationCapabilities.SUBORDINATE_CURRENT, 240.0, SpeedUnit.KNOTS, "0.2 nm South of", "The Narrows"))
+        assertEquals("NOAA subordinate station: slacks and maxima, corrected by published offsets. Flood direction 240°T.",
+            currentProvenance(en, StationCapabilities.SUBORDINATE_CURRENT, 240.0, SpeedUnit.KNOTS, "The Narrows", "The Narrows"))
+        for (fit in listOf(StationCapabilities.FINAL_CURRENT, StationCapabilities.BOUNDED_CURRENT, StationCapabilities.PROVISIONAL_CURRENT)) {
+            assertEquals("Downloaded from CHS (IWLS), then fitted and computed on this device. These are not CHS-published predictions. Flood direction 97°T.",
+                currentProvenance(en, fit, 97.0, SpeedUnit.KNOTS, "Arran Rapids", null))
+        }
+        // Online and derived gates have their own footers, with no direction.
+        assertNull(currentProvenance(en, StationCapabilities.ONLINE_CURRENT, 97.0, SpeedUnit.KNOTS, "Arran Rapids", null))
+        assertNull(currentProvenance(en, StationCapabilities.DERIVED_TIMING, 97.0, SpeedUnit.KNOTS, "Gillard Passage", null))
+        assertNull(currentProvenance(en, StationCapabilities.HARMONIC_CURRENT, null, SpeedUnit.KNOTS, "Rich Passage", null))
+    }
+
+    @Test fun footerTakesTheCatalogTranslationWithTheUnitTranslated() {
+        assertEquals("Harmonische NOAA-Strömungsvorhersage. Flutstromrichtung 41°T. Geschwindigkeiten in Knoten.",
+            currentProvenance(resources("de"), StationCapabilities.HARMONIC_CURRENT, 40.6, SpeedUnit.KNOTS, "Rich Passage", null))
+        assertEquals("NOAA従属観測所：潮止まりと最強流を公開補正値で調整しています。上げ潮流の流向は240°Tです。",
+            currentProvenance(resources("ja"), StationCapabilities.SUBORDINATE_CURRENT, 240.0, SpeedUnit.KNOTS, "A", null))
+    }
+
+    @Test fun subordinateCurrentPageNamesItsReferenceAndBothDirections() {
+        compose.setContent {
+            StationDetailScreen(StationListModel.get(context), StationId("current:noaa/ACT5176"), Instant.parse("2026-11-06T18:00:00Z"), null, {}, {})
+        }
+        val footer = hasText("NOAA subordinate station: Chesapeake Bay Entrance, 2.0 nm N of Cape Henry Lt.'s slacks and maxima, " +
+            "corrected by published offsets. Flood direction 240°T.")
+        compose.waitUntil(60_000) { compose.onAllNodes(footer).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Flood sets", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Station details").performScrollTo().performClick()
+        compose.onNodeWithText("Flood direction · 240°T").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Ebb direction · 75°T").performScrollTo().assertIsDisplayed()
+    }
+}
