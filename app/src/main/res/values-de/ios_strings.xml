@@ -21,6 +21,10 @@
     <string name="alert_high">"Hochwasser"</string>
     <string name="alert_higher_high">"Höheres Hochwasser"</string>
     <string name="alert_lower_low">"Niedrigeres Niedrigwasser"</string>
+    <string name="alert_rising_past">"Steigt über %1$s %2$s"</string>
+    <string name="alert_falling_past">"Fällt unter %1$s %2$s"</string>
+    <string name="alert_every_rising_past">"Jedes Mal, wenn der Pegel über %1$s %2$s steigt"</string>
+    <string name="alert_every_falling_past">"Jedes Mal, wenn der Pegel unter %1$s %2$s fällt"</string>
     <string name="alert_once">"Wird nicht wiederholt"</string>
     <string name="alert_repeat">"Wiederholen"</string>
     <string name="alert_remind">"Mich erinnern"</string>

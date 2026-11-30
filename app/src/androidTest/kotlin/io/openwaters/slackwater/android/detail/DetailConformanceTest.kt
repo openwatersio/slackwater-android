@@ -13,6 +13,7 @@ import io.openwaters.slackwater.android.core.station.StationKind
 import io.openwaters.slackwater.android.core.station.StationResolution
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.data.*
+import io.openwaters.slackwater.android.openMenu
 import io.openwaters.slackwater.android.stations.StationListModel
 import java.io.File
 import java.time.Instant
@@ -196,11 +197,12 @@ class DetailConformanceTest {
             // With no chart on screen the report carries the time it is sent, not a time the timeline kept.
             fun reportCarriesTimeSent() {
                 mail.clear()
-                compose.onNodeWithText("Concerns or Feedback").performScrollTo().performClick()
+                val item = compose.openMenu(hasText(context.getString(io.openwaters.slackwater.android.R.string.detail_feedback)),
+                    hasText(context.getString(io.openwaters.slackwater.android.R.string.detail_wrong_prediction)))
                 val clock24 = android.text.format.DateFormat.is24HourFormat(context)
                 val zone = java.time.ZoneId.of("America/Vancouver")
                 val before = reportMoment(context.resources, Instant.now(), zone, clock24)
-                compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.detail_wrong_prediction)).performClick()
+                item.performClick()
                 compose.waitForIdle()
                 val sent = setOf(before, reportMoment(context.resources, Instant.now(), zone, clock24))
                 val (subject, body) = reportFields(mail.single())
@@ -245,6 +247,9 @@ class DetailConformanceTest {
                 compose.waitUntil(30_000) { compose.onAllNodesWithText("Next week").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText("Next week").performScrollTo().performClick()
                 compose.waitUntil(60_000) { compose.onAllNodesWithText("No saved predictions cover this week.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                // The "instead" card loads again off the main thread and lands above the report button, as on the
+                // first visit, so the page waits for it before reporting.
+                compose.waitUntil(60_000) { compose.onAllNodesWithText("instead", substring = true).fetchSemanticsNodes().isNotEmpty() }
                 reportCarriesTimeSent()
             } else compose.onNodeWithTag("schedule-week").assertDoesNotExist()
             if (connect) {

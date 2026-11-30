@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"Étales prévues"</string>
     <string name="alert_plot_range">"Du %1$s au %2$s"</string>
     <string name="alert_plot_reset_event">"Revenir à l’événement"</string>
-    <string name="alert_rise">"franchissement de %1$s m à la montée"</string>
-    <string name="alert_fall">"franchissement de %1$s m à la descente"</string>
     <string name="alert_edit">"Modifier l’alerte"</string>
     <string name="alert_on_time">"À l’heure prévue"</string>
     <string name="alert_15min">"15 minutes avant"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1 jour avant"</string>
     <string name="alert_seconds">"%1$d secondes avant"</string>
     <string name="alert_overdue">"L’heure du rappel est passée. Il sera envoyé dès l’enregistrement."</string>
-    <string name="alert_review_height">"Saisir de nouveau la hauteur (mètres)"</string>
-    <string name="alert_height">"Hauteur (mètres)"</string>
     <string name="alert_screen_empty">"Aucune alerte. Créez-en une depuis la page d’une station."</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"%1$d alerte indiquée"</item>
@@ -253,8 +249,6 @@
     <string name="reminder_channel">"Rappels de stations"</string>
     <string name="notification_window_opens">"La fenêtre d’étale s’ouvre"</string>
     <string name="notification_eclipse_begins">"L’éclipse commence"</string>
-    <string name="notification_rise">"Franchissement de %1$s m à la montée"</string>
-    <string name="notification_fall">"Franchissement de %1$s m à la descente"</string>
     <string name="curve_spoken">"Courbe de 25 heures : %1$s"</string>
     <string name="curve_spoken_item">"%1$s à %2$s"</string>
     <string name="map_open">"Carte"</string>
@@ -303,8 +297,6 @@
     <string name="tide_download_saved">"Aperçu des marées enregistré pour utilisation hors ligne"</string>
     <string name="tide_download_edit_failed">"Impossible d’enregistrer cette modification des téléchargements. Réessayez."</string>
     <string name="widget_snapshot_time">"Mis à jour à %1$s"</string>
-    <string name="settings_station_comfort">"Seuil de courant à cette station"</string>
-    <string name="settings_use_global">"Utiliser le seuil de courant général"</string>
     <string name="settings_decrease">"Diminuer le seuil de courant"</string>
     <string name="settings_increase">"Augmenter le seuil de courant"</string>
     <string name="about_chs_predictions">"Certains aperçus des marées et certaines stations de courant au Canada affichent des prévisions officielles téléchargées du Service hydrographique du Canada."</string>

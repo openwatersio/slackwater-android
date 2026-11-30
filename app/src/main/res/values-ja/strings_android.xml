@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"予測される転流"</string>
     <string name="alert_plot_range">"%1$sから%2$s"</string>
     <string name="alert_plot_reset_event">"イベントに戻る"</string>
-    <string name="alert_rise">"%1$s mを超えて上昇"</string>
-    <string name="alert_fall">"%1$s mを下回って下降"</string>
     <string name="alert_edit">"通知を編集"</string>
     <string name="alert_on_time">"その時刻"</string>
     <string name="alert_15min">"15分前"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1日前"</string>
     <string name="alert_seconds">"%1$d秒前"</string>
     <string name="alert_overdue">"通知時刻を過ぎています。保存すると今すぐ通知を送信します。"</string>
-    <string name="alert_review_height">"潮位を再設定（メートル）"</string>
-    <string name="alert_height">"潮位（メートル）"</string>
     <string name="alert_screen_empty">"通知はまだありません。観測地点から通知を設定してください。"</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"%1$d件の通知を表示"</item>
@@ -251,8 +247,6 @@
     <string name="reminder_channel">"観測点のリマインダー"</string>
     <string name="notification_window_opens">"潮止まり時間帯が始まります"</string>
     <string name="notification_eclipse_begins">"月食が始まります"</string>
-    <string name="notification_rise">"%1$s mを超えて上昇"</string>
-    <string name="notification_fall">"%1$s mを下回って下降"</string>
     <string name="curve_spoken">"25時間の曲線：%1$s"</string>
     <string name="curve_spoken_item">"%2$sの%1$s"</string>
     <string name="map_open">"地図"</string>
@@ -301,8 +295,6 @@
     <string name="tide_download_saved">"潮汐プレビューをオフライン用に保存しました"</string>
     <string name="tide_download_edit_failed">"ダウンロードの変更を保存できませんでした。もう一度お試しください。"</string>
     <string name="widget_snapshot_time">"%1$s 時点"</string>
-    <string name="settings_station_comfort">"この観測点の流速上限"</string>
-    <string name="settings_use_global">"共通の流速上限を使う"</string>
     <string name="settings_decrease">"流速上限を下げる"</string>
     <string name="settings_increase">"流速上限を上げる"</string>
     <string name="about_chs_predictions">"カナダの一部の潮汐プレビューや潮流観測点では、カナダ水路局からダウンロードした公式予測を表示します。"</string>

@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"Estoa prevista"</string>
     <string name="alert_plot_range">"De %1$s a %2$s"</string>
     <string name="alert_plot_reset_event">"Volver al evento"</string>
-    <string name="alert_rise">"subiendo por encima de %1$s m"</string>
-    <string name="alert_fall">"bajando por debajo de %1$s m"</string>
     <string name="alert_edit">"Editar aviso"</string>
     <string name="alert_on_time">"A la hora del evento"</string>
     <string name="alert_15min">"15 minutos antes"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1 día antes"</string>
     <string name="alert_seconds">"%1$d segundos antes"</string>
     <string name="alert_overdue">"La hora del recordatorio ya ha pasado. Al guardar, se solicitará su envío inmediato."</string>
-    <string name="alert_review_height">"Vuelve a establecer la altura (metros)"</string>
-    <string name="alert_height">"Altura (metros)"</string>
     <string name="alert_screen_empty">"Aún no hay avisos. Crea uno desde una estación."</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"%1$d aviso marcado"</item>
@@ -253,8 +249,6 @@
     <string name="reminder_channel">"Recordatorios de estaciones"</string>
     <string name="notification_window_opens">"Se abre la ventana de estoa"</string>
     <string name="notification_eclipse_begins">"Comienza el eclipse"</string>
-    <string name="notification_rise">"Subiendo por encima de %1$s m"</string>
-    <string name="notification_fall">"Bajando por debajo de %1$s m"</string>
     <string name="curve_spoken">"Curva de 25 horas: %1$s"</string>
     <string name="curve_spoken_item">"%1$s a las %2$s"</string>
     <string name="map_open">"Mapa"</string>
@@ -303,8 +297,6 @@
     <string name="tide_download_saved">"Avance de mareas guardado para usar sin conexión"</string>
     <string name="tide_download_edit_failed">"No se ha podido guardar el cambio en tus descargas. Vuelve a intentarlo."</string>
     <string name="widget_snapshot_time">"Actualizado: %1$s"</string>
-    <string name="settings_station_comfort">"Límite de corriente en esta estación"</string>
-    <string name="settings_use_global">"Usar el límite de corriente general"</string>
     <string name="settings_decrease">"Reducir el límite de corriente"</string>
     <string name="settings_increase">"Aumentar el límite de corriente"</string>
     <string name="about_chs_predictions">"Algunas vistas previas de mareas y estaciones de corrientes de Canadá muestran predicciones oficiales descargadas del Servicio Hidrográfico Canadiense."</string>

@@ -21,6 +21,10 @@
     <string name="alert_high">"Högvatten"</string>
     <string name="alert_higher_high">"Högsta högvatten"</string>
     <string name="alert_lower_low">"Lägsta lågvatten"</string>
+    <string name="alert_rising_past">"Stiger över %1$s %2$s"</string>
+    <string name="alert_falling_past">"Sjunker under %1$s %2$s"</string>
+    <string name="alert_every_rising_past">"Varje gång det stiger över %1$s %2$s"</string>
+    <string name="alert_every_falling_past">"Varje gång det sjunker under %1$s %2$s"</string>
     <string name="alert_once">"Upprepas inte"</string>
     <string name="alert_repeat">"Upprepa"</string>
     <string name="alert_remind">"Påminn mig"</string>

@@ -21,6 +21,10 @@
     <string name="alert_high">"Pleamar"</string>
     <string name="alert_higher_high">"Pleamar más alta"</string>
     <string name="alert_lower_low">"Bajamar más baja"</string>
+    <string name="alert_rising_past">"Sube por encima de %1$s %2$s"</string>
+    <string name="alert_falling_past">"Baja por debajo de %1$s %2$s"</string>
+    <string name="alert_every_rising_past">"Cada vez que sube por encima de %1$s %2$s"</string>
+    <string name="alert_every_falling_past">"Cada vez que baja por debajo de %1$s %2$s"</string>
     <string name="alert_once">"No se repite"</string>
     <string name="alert_repeat">"Repetir"</string>
     <string name="alert_remind">"Recordarme"</string>

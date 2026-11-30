@@ -49,11 +49,9 @@ class CurrentWindowsTest {
         assertEquals(99.0,reading.readingAt(t(0))!!.directionDegrees!!,0.0)
         assertEquals(225.0,series(listOf(-1.0,1.0)).readingAt(t(0))!!.directionDegrees!!,0.0)
     }
-    @Test fun stationThresholdUsesGlobalAndDeltaWithinRange() {
-        val id = StationId("current:noaa/A:B")
-        assertEquals(0.5,ReadingSettings().effectiveThresholdKn(id),0.0)
-        assertEquals(0.2,ReadingSettings(0.5,mapOf(id to -0.3)).effectiveThresholdKn(id),0.0)
-        assertEquals(10.0,ReadingSettings(9.0,mapOf(id to 3.0)).effectiveThresholdKn(id),0.0)
-        assertEquals(0.0,ReadingSettings(0.0,mapOf(id to 3.0)).effectiveThresholdKn(id),0.0)
+    @Test fun everyStationReadsTheGlobalComfortCurrent() {
+        assertEquals(0.5,ReadingSettings().effectiveThresholdKn(StationId("current:noaa/A:B")),0.0)
+        assertEquals(1.3,ReadingSettings(1.3).effectiveThresholdKn(StationId("chs-mill-bay")),0.0)
+        assertEquals(0.0,ReadingSettings(0.0).effectiveThresholdKn(StationId("current:noaa/PUG1527")),0.0)
     }
 }

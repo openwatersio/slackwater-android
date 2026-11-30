@@ -136,6 +136,26 @@
       }
     },
     {
+      "name": "alert_rising_past",
+      "key": "Rising past %@ %@",
+      "english": "Rising past %1$s %2$s"
+    },
+    {
+      "name": "alert_falling_past",
+      "key": "Falling past %@ %@",
+      "english": "Falling past %1$s %2$s"
+    },
+    {
+      "name": "alert_every_rising_past",
+      "key": "Every time it rises past %@ %@",
+      "english": "Every time it rises past %1$s %2$s"
+    },
+    {
+      "name": "alert_every_falling_past",
+      "key": "Every time it falls past %@ %@",
+      "english": "Every time it falls past %1$s %2$s"
+    },
+    {
       "name": "alert_once",
       "key": "Does not repeat",
       "english": "Does not repeat"
