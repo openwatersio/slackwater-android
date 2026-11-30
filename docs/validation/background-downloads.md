@@ -12,7 +12,7 @@ Cancel in the notification removed the job and the notification, both with the a
 
 With airplane mode on, selecting Within 25 km and pressing Home still scheduled the job, held by its unmet connectivity constraint. Turning airplane mode off started it as a user-initiated job, and it reached 1 of 20 within 90 seconds.
 
-Not yet covered: a physical handset, the Task Manager's Stop, a quota limit, Data Saver on a metered network, an always-on VPN, and a station that keeps failing for the full 30 minutes. Android 13 and earlier never schedule the job.
+Not yet covered: a physical handset, the Task Manager's Stop, a quota limit, Data Saver on a metered network, an always-on VPN, and a station that keeps failing for the full 30 minutes. Android 13 and earlier never schedule the job. The [handset runbook](canadian-device-runbook.md#2-background-continuation-on-android-14-and-later) gives the steps and pass rules for each.
 
 ## Behaviors kept as they are
 
