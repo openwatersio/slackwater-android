@@ -340,10 +340,7 @@ internal class ChartDrawing(
                 )
                 pen.shader = null; c.restore()
             }
-            // The fills paint the closed path itself rather than a rectangle clipped to it. Android 8.0's renderer
-            // keeps a path clip in force inside the plot layer after its restore, which hid the upper threshold line
-            // above the curve. Each shader is transparent past the rectangle it used to fill, so the pixels match.
-            pen.color = navy; c.drawPath(path, pen)
+            c.save(); c.clipPath(path); pen.color = navy; c.drawRect(paintLeft, 155f, paintRight, floor, pen)
             val bottom = if (scene.tide) 320f else scale.y(0.0)
             pen.color = paper; pen.shader = LinearGradient(
                 0f,
@@ -354,7 +351,7 @@ internal class ChartDrawing(
                 Color.TRANSPARENT,
                 Shader.TileMode.CLAMP
             )
-            if (!scene.tide) c.drawPath(path, pen); pen.shader = null
+            if (!scene.tide) c.drawRect(paintLeft, 170f, paintRight, bottom, pen); pen.shader = null
             for ((a, b) in scene.sun.zipWithNext()) if (a.stop != b.stop && x(b.at) >= paintLeft - 14 && x(a.at) <= paintRight + 14) {
                 val color =
                     if (a.stop == ChartStop.Sunrise) opacity(0xffa8cae0.toInt(), 0.22) else opacity(
@@ -383,8 +380,9 @@ internal class ChartDrawing(
                     Shader.TileMode.CLAMP
                 )
                 pen.shader = ComposeShader(horizontal, vertical, PorterDuff.Mode.DST_IN)
-                c.drawPath(path, pen); pen.shader = null
+                c.drawRect(left, 170f, right, floor, pen); pen.shader = null
             }
+            c.restore()
         }
         val pair = scene.thresholdLines
         if (pair != null) {
