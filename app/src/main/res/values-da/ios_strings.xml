@@ -21,6 +21,10 @@
     <string name="alert_high">"Højvande"</string>
     <string name="alert_higher_high">"Højeste højvande"</string>
     <string name="alert_lower_low">"Laveste lavvande"</string>
+    <string name="alert_rising_past">"Stiger over %1$s %2$s"</string>
+    <string name="alert_falling_past">"Falder under %1$s %2$s"</string>
+    <string name="alert_every_rising_past">"Hver gang det stiger over %1$s %2$s"</string>
+    <string name="alert_every_falling_past">"Hver gang det falder under %1$s %2$s"</string>
     <string name="alert_once">"Gentages ikke"</string>
     <string name="alert_repeat">"Gentag"</string>
     <string name="alert_remind">"Påmind mig"</string>

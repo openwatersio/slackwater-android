@@ -46,6 +46,7 @@ internal fun alertStatus(rule: AlertRule, plan: DeliveryPlan?, premium: Boolean,
 
 @Composable
 internal fun DetailAlertControls(
+    heightUnits: HeightUnits,
     content: @Composable (List<AlertRule>, (AlertEditorDraft) -> Unit, () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
@@ -84,11 +85,11 @@ internal fun DetailAlertControls(
             }
         }
         Dialog(onDismissRequest = { showRules = false }) {
-            Surface { AlertsScreen(rows, onEdit = { editor = it }, onDismiss = { showRules = false }) }
+            Surface { AlertsScreen(rows, heightUnits, onEdit = { editor = it }, onDismiss = { showRules = false }) }
         }
     }
     editor?.let { draft ->
-        AlertEditor(draft, premium, onSave = { rule ->
+        AlertEditor(draft, premium, heightUnits, onSave = { rule ->
             scope.launch {
                 val saved = try {
                     reconcile.save(rule, confirmHeight = draft.rule.heightNeedsReview)

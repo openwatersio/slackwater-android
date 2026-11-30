@@ -2,8 +2,6 @@ package io.openwaters.slackwater.android.data
 
 import io.openwaters.slackwater.android.core.settings.ReadingSettings
 import io.openwaters.slackwater.android.core.station.StationId
-import io.openwaters.slackwater.android.core.station.StationCatalog
-import androidx.datastore.core.DataMigration
 import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
@@ -30,7 +28,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.debounce
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -51,13 +48,13 @@ data class ReadingPreferences(
     val setFormat: SetFormat = SetFormat.COMPASS,
     /** The comfort current: the speed that bounds a slack window. Zero turns the window off. */
     val slackWindowKnots: Double = DEFAULT_SLACK_WINDOW_KNOTS,
-    val stationDeltasKn: Map<StationId, Double> = emptyMap(),
     val showSky: Boolean = true,
 ) {
     fun heightUnits(locale: Locale = Locale.getDefault()): HeightUnits =
         savedHeightUnits ?: if (locale.country == "US") HeightUnits.IMPERIAL else HeightUnits.METRIC
 
-    fun effectiveThresholdKn(id: StationId) = ReadingSettings(slackWindowKnots, stationDeltasKn).effectiveThresholdKn(id)
+    /** The comfort current a station's windows, alerts and readouts use: the global value, as [ReadingSettings] says. */
+    fun effectiveThresholdKn(id: StationId) = ReadingSettings(slackWindowKnots).effectiveThresholdKn(id)
 
     val slackWindowOff: Boolean get() = slackWindowKnots <= 0
 
@@ -79,7 +76,6 @@ private val skyKey = booleanPreferencesKey("showSky")
 private val heightUnitsKey = stringPreferencesKey("heightUnits")
 private val speedUnitKey = stringPreferencesKey("speedUnit")
 private val setFormatKey = stringPreferencesKey("setFormat")
-private const val DELTA_PREFIX = "slackWindowDelta/"
 private val slackWindowKey = doublePreferencesKey("slackWindowKnots")
 
 // A value this build cannot read (a newer build's unit, a wrong type) reads as the default
@@ -91,10 +87,6 @@ private fun <E> Preferences.choice(key: Preferences.Key<String>, values: List<E>
 
 private fun Preferences.readPreferences() = ReadingPreferences(
     showSky = value<Boolean>(skyKey) ?: true,
-    stationDeltasKn = asMap().mapNotNull { (key, value) ->
-        if (key.name.startsWith(DELTA_PREFIX) && value is Double && value.isFinite() && value in -10.0..10.0)
-            StationId(key.name.removePrefix(DELTA_PREFIX)) to value else null
-    }.toMap(),
     savedHeightUnits = choice(heightUnitsKey, HeightUnits.entries) { it.stored },
     speedUnit = choice(speedUnitKey, SpeedUnit.entries) { it.stored } ?: SpeedUnit.KNOTS,
     setFormat = choice(setFormatKey, SetFormat.entries) { it.stored } ?: SetFormat.COMPASS,
@@ -109,16 +101,13 @@ private const val COMFORT_SETTLE_MS = 400L
 @OptIn(FlowPreview::class)
 internal fun Flow<Result<ReadingPreferences>>.settledThresholds(): Flow<ReadingSettings> = flow {
     var first = true
-    emitAll(map {
-        val prefs = it.getOrThrow()
-        ReadingSettings(prefs.slackWindowKnots, prefs.stationDeltasKn)
-    }.distinctUntilChanged().debounce {
+    emitAll(map { ReadingSettings(it.getOrThrow().slackWindowKnots) }.distinctUntilChanged().debounce {
         if (first) { first = false; 0L } else COMFORT_SETTLE_MS
     })
 }
 
 /** How readings are shown: units, set format and the comfort current. Device-local, in the no-backup directory. */
-class ReadingPreferencesStore private constructor(private val data: DataStore<Preferences>, private val catalog: StationCatalog?, private val onReadingChanged: (Long) -> Unit) {
+class ReadingPreferencesStore private constructor(private val data: DataStore<Preferences>, private val onReadingChanged: (Long) -> Unit) {
     /**
      * A failed read, such as a file the app cannot open, emits a failure and ends the flow; collect again to retry.
      * Readings can show `getOrDefault(ReadingPreferences())` meanwhile.
@@ -134,33 +123,17 @@ class ReadingPreferencesStore private constructor(private val data: DataStore<Pr
     private suspend fun editReading(change: (MutablePreferences) -> Unit): Preferences =
         data.edit { change(it) }.also { onReadingChanged(0L) }
 
-    /** Null restores inheritance from the global setting. Keys retain the complete station ID. */
-    suspend fun setStationThresholdDeltaKn(id: StationId, delta: Double?) {
-        require(delta == null || (delta.isFinite() && delta in -10.0..10.0))
-        val canonical = catalog?.resolve(id)?.id ?: id
-        val key = doublePreferencesKey(DELTA_PREFIX + canonical.value)
-        alertInputLock.withLock {
-            editReading { if (delta == null) it.remove(key) else it[key] = delta }
-        }
-    }
-
     /** Read inside the edit so repeated taps apply to the most recently committed value. */
-    suspend fun stepComfortCurrent(increase: Boolean, station: StationId? = null) {
-        val canonical = station?.let { catalog?.resolve(it)?.id ?: it }
+    suspend fun stepComfortCurrent(increase: Boolean) {
         alertInputLock.withLock {
             var changed = false
             data.edit { raw ->
-                val prefs = raw.readPreferences()
-                if (canonical != null && prefs.slackWindowOff) return@edit
-                val previous = canonical?.let(prefs::effectiveThresholdKn) ?: prefs.slackWindowKnots
+                val previous = raw.readPreferences().slackWindowKnots
                 val stepped = (previous + if (increase) 0.1 else -0.1).coerceIn(0.0, 10.0)
                 val next = ReadingPreferences.normalizedSlackWindowKnots(stepped)
                 if (next == previous) return@edit
                 changed = true
-                if (canonical == null) raw[slackWindowKey] = next else {
-                    val key = doublePreferencesKey(DELTA_PREFIX + canonical.value)
-                    if (next == prefs.slackWindowKnots) raw.remove(key) else raw[key] = ((next - prefs.slackWindowKnots) * 10).roundToInt() / 10.0
-                }
+                raw[slackWindowKey] = next
             }
             if (changed) onReadingChanged(COMFORT_SETTLE_MS)
         }
@@ -199,35 +172,17 @@ class ReadingPreferencesStore private constructor(private val data: DataStore<Pr
             return shared ?: open(
                 File(app.noBackupFilesDir, "reading_preferences.preferences_pb"),
                 CoroutineScope(SupervisorJob() + Dispatchers.IO),
-                BundledStationCatalog(app.assets), { WidgetRefreshWorker.refresh(app, it) },
+                { WidgetRefreshWorker.refresh(app, it) },
             ).also { shared = it }
         }
 
-        internal fun open(file: File, scope: CoroutineScope, catalog: StationCatalog? = null, onReadingChanged: (Long) -> Unit = {}) = ReadingPreferencesStore(
+        internal fun open(file: File, scope: CoroutineScope, onReadingChanged: (Long) -> Unit = {}) = ReadingPreferencesStore(
             PreferenceDataStoreFactory.create(
                 // Unreadable settings are cheap to choose again; replacing them keeps the settings writable.
                 corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-                migrations = if (catalog == null) emptyList() else listOf(object : DataMigration<Preferences> {
-                    override suspend fun shouldMigrate(currentData: Preferences) =
-                        currentData.asMap().keys.any { it.name.startsWith(DELTA_PREFIX) }
-
-                    override suspend fun migrate(currentData: Preferences): Preferences {
-                        val next = currentData.toMutablePreferences()
-                        for ((id, delta) in currentData.readPreferences().stationDeltasKn.entries.sortedBy { it.key.value }) {
-                            val canonical = catalog.resolve(id).id
-                            if (canonical == id) continue
-                            val key = doublePreferencesKey(DELTA_PREFIX + canonical.value)
-                            // A choice already saved at the successor wins a collision.
-                            if (!next.contains(key)) next[key] = delta
-                            next.remove(doublePreferencesKey(DELTA_PREFIX + id.value))
-                        }
-                        return next
-                    }
-                    override suspend fun cleanUp() = Unit
-                }),
                 scope = scope,
                 produceFile = { file },
-            ), catalog, onReadingChanged,
+            ), onReadingChanged,
         )
     }
 }

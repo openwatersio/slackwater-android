@@ -21,6 +21,10 @@
     <string name="alert_high">"満潮"</string>
     <string name="alert_higher_high">"高高潮"</string>
     <string name="alert_lower_low">"低低潮"</string>
+    <string name="alert_rising_past">"%1$s %2$sを上回るとき"</string>
+    <string name="alert_falling_past">"%1$s %2$sを下回るとき"</string>
+    <string name="alert_every_rising_past">"%1$s %2$sを上回るたび"</string>
+    <string name="alert_every_falling_past">"%1$s %2$sを下回るたび"</string>
     <string name="alert_once">"繰り返さない"</string>
     <string name="alert_repeat">"繰り返し"</string>
     <string name="alert_remind">"通知する"</string>

@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"Forutsagte strømskifter"</string>
     <string name="alert_plot_range">"%1$s til %2$s"</string>
     <string name="alert_plot_reset_event">"Tilbake til hendelsen"</string>
-    <string name="alert_rise">"stigende forbi %1$s m"</string>
-    <string name="alert_fall">"synkende forbi %1$s m"</string>
     <string name="alert_edit">"Rediger varsel"</string>
     <string name="alert_on_time">"På tidspunktet"</string>
     <string name="alert_15min">"15 minutter før"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1 dag før"</string>
     <string name="alert_seconds">"%1$d sekunder før"</string>
     <string name="alert_overdue">"Tidspunktet for påminnelsen har passert. Lagring sender den nå."</string>
-    <string name="alert_review_height">"Angi høyden på nytt (meter)"</string>
-    <string name="alert_height">"Høyde (meter)"</string>
     <string name="alert_screen_empty">"Ingen varsler ennå. Opprett et varsel fra en stasjon."</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"%1$d merket varsel"</item>
@@ -248,8 +244,6 @@
     <string name="reminder_channel">"Stasjonspåminnelser"</string>
     <string name="notification_window_opens">"Perioden med svak strøm begynner"</string>
     <string name="notification_eclipse_begins">"Formørkelsen begynner"</string>
-    <string name="notification_rise">"Stigende forbi %1$s m"</string>
-    <string name="notification_fall">"Synkende forbi %1$s m"</string>
     <string name="curve_spoken">"25-timers kurve: %1$s"</string>
     <string name="curve_spoken_item">"%1$s kl. %2$s"</string>
     <string name="map_open">"Kart"</string>
@@ -298,8 +292,6 @@
     <string name="tide_download_saved">"Tidevannsoversikten er lagret for bruk uten nett"</string>
     <string name="tide_download_edit_failed">"Kunne ikke lagre endringen i nedlastingene. Prøv igjen."</string>
     <string name="widget_snapshot_time">"Oppdatert %1$s"</string>
-    <string name="settings_station_comfort">"Strømgrense ved denne stasjonen"</string>
-    <string name="settings_use_global">"Bruk felles strømgrense"</string>
     <string name="settings_decrease">"Senk strømgrensen"</string>
     <string name="settings_increase">"Øk strømgrensen"</string>
     <string name="about_chs_predictions">"Noen kanadiske tidevannsvisninger og strømstasjoner viser offisielle prognoser lastet ned fra Canadian Hydrographic Service."</string>

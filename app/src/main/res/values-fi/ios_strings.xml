@@ -21,6 +21,10 @@
     <string name="alert_high">"Ylävesi"</string>
     <string name="alert_higher_high">"Ylempi ylävesi"</string>
     <string name="alert_lower_low">"Alempi alavesi"</string>
+    <string name="alert_rising_past">"Nousee tason %1$s %2$s yläpuolelle"</string>
+    <string name="alert_falling_past">"Laskee tason %1$s %2$s alapuolelle"</string>
+    <string name="alert_every_rising_past">"Aina veden noustessa tason %1$s %2$s yläpuolelle"</string>
+    <string name="alert_every_falling_past">"Aina veden laskiessa tason %1$s %2$s alapuolelle"</string>
     <string name="alert_once">"Ei toistu"</string>
     <string name="alert_repeat">"Toisto"</string>
     <string name="alert_remind">"Muistuta minua"</string>

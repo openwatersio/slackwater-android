@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"Stanche previste"</string>
     <string name="alert_plot_range">"Da %1$s a %2$s"</string>
     <string name="alert_plot_reset_event">"Torna all\'evento"</string>
-    <string name="alert_rise">"in salita oltre %1$s m"</string>
-    <string name="alert_fall">"in discesa sotto %1$s m"</string>
     <string name="alert_edit">"Modifica avviso"</string>
     <string name="alert_on_time">"Al momento dell\'evento"</string>
     <string name="alert_15min">"15 minuti prima"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1 giorno prima"</string>
     <string name="alert_seconds">"%1$d secondi prima"</string>
     <string name="alert_overdue">"L\'ora del promemoria è già passata. Salvando, ne verrà richiesto l\'invio immediato."</string>
-    <string name="alert_review_height">"Imposta di nuovo l\'altezza (metri)"</string>
-    <string name="alert_height">"Altezza (metri)"</string>
     <string name="alert_screen_empty">"Nessun avviso. Impostane uno da una stazione."</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"%1$d avviso contrassegnato"</item>
@@ -250,8 +246,6 @@
     <string name="reminder_channel">"Promemoria delle stazioni"</string>
     <string name="notification_window_opens">"Si apre la finestra di stanca"</string>
     <string name="notification_eclipse_begins">"Inizia l’eclissi"</string>
-    <string name="notification_rise">"In salita oltre %1$s m"</string>
-    <string name="notification_fall">"In discesa sotto %1$s m"</string>
     <string name="curve_spoken">"Curva di 25 ore: %1$s"</string>
     <string name="curve_spoken_item">"%1$s alle %2$s"</string>
     <string name="map_open">"Mappa"</string>
@@ -300,8 +294,6 @@
     <string name="tide_download_saved">"Anteprima delle maree salvata per l’uso offline"</string>
     <string name="tide_download_edit_failed">"Impossibile salvare la modifica ai download. Riprova."</string>
     <string name="widget_snapshot_time">"Aggiornato: %1$s"</string>
-    <string name="settings_station_comfort">"Limite di corrente in questa stazione"</string>
-    <string name="settings_use_global">"Usa il limite di corrente generale"</string>
     <string name="settings_decrease">"Riduci il limite di corrente"</string>
     <string name="settings_increase">"Aumenta il limite di corrente"</string>
     <string name="about_chs_predictions">"Alcune anteprime delle maree e stazioni di corrente canadesi mostrano previsioni ufficiali scaricate dal Servizio idrografico canadese."</string>

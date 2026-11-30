@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"Vorhergesagte Kenterzeiten"</string>
     <string name="alert_plot_range">"%1$s bis %2$s"</string>
     <string name="alert_plot_reset_event">"Zurück zum Ereignis"</string>
-    <string name="alert_rise">"steigend über %1$s m"</string>
-    <string name="alert_fall">"fallend unter %1$s m"</string>
     <string name="alert_edit">"Alarm bearbeiten"</string>
     <string name="alert_on_time">"Zum Zeitpunkt"</string>
     <string name="alert_15min">"15 Minuten vorher"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1 Tag vorher"</string>
     <string name="alert_seconds">"%1$d Sekunden vorher"</string>
     <string name="alert_overdue">"Der Erinnerungszeitpunkt ist verstrichen. Beim Speichern wird sie jetzt gesendet."</string>
-    <string name="alert_review_height">"Höhe erneut festlegen (Meter)"</string>
-    <string name="alert_height">"Höhe (Meter)"</string>
     <string name="alert_screen_empty">"Noch keine Alarme. Richte bei einer Station einen Alarm ein."</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"%1$d markierter Alarm"</item>
@@ -248,8 +244,6 @@
     <string name="reminder_channel">"Stationserinnerungen"</string>
     <string name="notification_window_opens">"Stauwasserfenster öffnet sich"</string>
     <string name="notification_eclipse_begins">"Finsternis beginnt"</string>
-    <string name="notification_rise">"Steigend über %1$s m"</string>
-    <string name="notification_fall">"Fallend unter %1$s m"</string>
     <string name="curve_spoken">"25-Stunden-Kurve: %1$s"</string>
     <string name="curve_spoken_item">"%1$s um %2$s"</string>
     <string name="map_open">"Karte"</string>
@@ -298,8 +292,6 @@
     <string name="tide_download_saved">"Gezeitenvorschau für die Offline-Nutzung gespeichert"</string>
     <string name="tide_download_edit_failed">"Die Änderung an deinen Downloads konnte nicht gespeichert werden. Versuche es erneut."</string>
     <string name="widget_snapshot_time">"Stand: %1$s"</string>
-    <string name="settings_station_comfort">"Strömungsgrenze an dieser Station"</string>
-    <string name="settings_use_global">"Globale Strömungsgrenze verwenden"</string>
     <string name="settings_decrease">"Strömungsgrenze senken"</string>
     <string name="settings_increase">"Strömungsgrenze erhöhen"</string>
     <string name="about_chs_predictions">"Einige kanadische Gezeitenvorschauen und Strömungsstationen zeigen offizielle Vorhersagen des Canadian Hydrographic Service, die auf das Gerät geladen wurden."</string>

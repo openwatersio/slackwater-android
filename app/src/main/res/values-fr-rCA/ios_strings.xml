@@ -21,6 +21,10 @@
     <string name="alert_high">"pleine mer"</string>
     <string name="alert_higher_high">"pleine mer supérieure"</string>
     <string name="alert_lower_low">"basse mer inférieure"</string>
+    <string name="alert_rising_past">"Monte au-dessus de %1$s %2$s"</string>
+    <string name="alert_falling_past">"Descend sous %1$s %2$s"</string>
+    <string name="alert_every_rising_past">"Chaque fois qu’elle monte au-dessus de %1$s %2$s"</string>
+    <string name="alert_every_falling_past">"Chaque fois qu’elle descend sous %1$s %2$s"</string>
     <string name="alert_once">"Ne se répète pas"</string>
     <string name="alert_repeat">"Répéter"</string>
     <string name="alert_remind">"Me rappeler"</string>
