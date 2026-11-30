@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "productDocs": {
     "repository": "openwatersio/slackwater-ios",
-    "commit": "96567d88e93baad6cee27ef533a1e99aa1a2f2a0"
+    "commit": "406c0fb2a03374635ff566c1e338054428d59b8b"
   },
   "sources": {
     "slackwater": {
