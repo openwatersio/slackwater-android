@@ -9,7 +9,7 @@ import org.junit.Test
 
 class ChartGeometryTest {
     @Test
-    fun widthRevealsMoreWaterAndComfortDoesNotMoveTheZeroLineOrChangeCurrentMagnitude() {
+    fun widthRevealsMoreWaterAndComfortBelowThePeakDoesNotMoveTheZeroLineOrChangeCurrentMagnitude() {
         val now = Instant.parse("2026-11-01T09:00:00Z")
         val points = (-30..30).map { hour ->
             CurrentPoint(
@@ -26,8 +26,22 @@ class ChartGeometryTest {
         assertEquals(10.5, tablet.half.toDouble(), 0.0001)
         assertEquals(245f, tablet.y(0.0), 0f)
         assertEquals(245f - tablet.y(2.0), tablet.y(-2.0) - 245f, 0.0001f)
-        assertEquals(phone, ChartScene(series, emptyList(), 4.0, false).fit(now, 360f, false))
+        assertEquals(phone, ChartScene(series, emptyList(), 0.0, false).fit(now, 360f, false))
         assertEquals(tablet, scene.fit(now, 360f, true))
+    }
+
+    @Test
+    fun theFitHoldsAThresholdPairAboveTheDaysPeakAndDropsItWhenOff() {
+        val now = Instant.parse("2026-11-01T09:00:00Z")
+        val points = (-30..30).map { hour -> CurrentPoint(now.plusSeconds(hour * 3600L), if (hour % 2 == 0) 1.0 else -1.0) }
+        val series = PredictionSeries.Current(points, emptyList(), 0.0, 180.0)
+        assertEquals(ChartScale(0f, 4.2f), ChartScene(series, emptyList(), 4.0, false).fit(now, 360f, false))
+        assertEquals(ChartScale(0f, 4.2f), ChartScene(series, emptyList(), 4.0, false).fit(now, 360f, true))
+        assertEquals(ChartScale(0f, 1.05f), ChartScene(series, emptyList(), 0.5, false).fit(now, 360f, false))
+        assertEquals(ChartScale(0f, 1.05f), ChartScene(series, emptyList(), 0.0, false).fit(now, 360f, false))
+        // The pair lands inside the plot, clear of its edge.
+        val scale = ChartScene(series, emptyList(), 4.0, false).fit(now, 360f, false)
+        assertTrue(scale.y(4.0) > 173f && scale.y(-4.0) < 317f)
     }
 
     @Test
