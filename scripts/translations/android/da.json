@@ -299,8 +299,6 @@
   "tide_download_saved": "Tidevandsoversigten er gemt til offlinebrug",
   "tide_download_edit_failed": "Ændringen af dine downloads kunne ikke gemmes. Prøv igen.",
   "widget_snapshot_time": "Opdateret %1$s",
-  "settings_station_comfort": "Strømgrænse ved denne station",
-  "settings_use_global": "Brug den fælles strømgrænse",
   "settings_decrease": "Sænk strømgrænsen",
   "settings_increase": "Hæv strømgrænsen",
   "about_chs_predictions": "Nogle canadiske tidevandsvisninger og strømstationer viser officielle prognoser hentet fra Canadian Hydrographic Service.",

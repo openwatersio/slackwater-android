@@ -20,7 +20,6 @@ import io.openwaters.slackwater.android.BuildConfig
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.data.*
 import io.openwaters.slackwater.android.alerts.ReminderAccessStore
-import io.openwaters.slackwater.android.core.station.StationId
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import java.io.IOException
@@ -58,7 +57,7 @@ internal fun MapSettings(replay: (suspend () -> Unit)?, close: () -> Unit,
                 stringResource(if (choice == SetFormat.COMPASS) R.string.settings_compass else R.string.settings_degrees),
                 prefs.setFormat == choice
             ) { save { store.setSetFormat(choice) } }
-            ComfortCurrentControl(prefs, store = store)
+            ComfortCurrentControl(prefs, store)
             SlackWindowPreview(prefs.slackWindowKnots)
             Text(stringResource(R.string.settings_comfort_help), style = MaterialTheme.typography.bodySmall)
             val access = remember(context) { ReminderAccessStore.get(context) }
@@ -102,31 +101,22 @@ internal fun MapSettings(replay: (suspend () -> Unit)?, close: () -> Unit,
 }
 
 @Composable
-internal fun ComfortCurrentControl(prefs: ReadingPreferences, station: StationId? = null,
-                                  store: ReadingPreferencesStore = ReadingPreferencesStore.get(LocalContext.current)) {
+private fun ComfortCurrentControl(prefs: ReadingPreferences, store: ReadingPreferencesStore) {
     val locale = LocalConfiguration.current.locales[0]
     val save = rememberSettingsEdit()
-    val knots = station?.let(prefs::effectiveThresholdKn) ?: prefs.slackWindowKnots
-    val enabled = station == null || !prefs.slackWindowOff
-    Text(stringResource(if (station == null) R.string.settings_comfort_current else R.string.settings_station_comfort),
-        style = MaterialTheme.typography.titleSmall)
+    val knots = prefs.slackWindowKnots
+    Text(stringResource(R.string.settings_comfort_current), style = MaterialTheme.typography.titleSmall)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val display = if (knots == 0.0) stringResource(R.string.reminder_status_off)
             else String.format(locale, "%.1f %s", knots, stringResource(R.string.unit_knots))
         Text(display, Modifier.weight(1f))
         for (increase in listOf(false, true)) {
             val label = stringResource(if (increase) R.string.settings_increase else R.string.settings_decrease)
-            IconButton(onClick = { save { store.stepComfortCurrent(increase, station) } },
-                enabled = enabled && (if (increase) knots < 10.0 else knots > 0.0),
+            IconButton(onClick = { save { store.stepComfortCurrent(increase) } },
+                enabled = if (increase) knots < 10.0 else knots > 0.0,
                 modifier = Modifier.semantics { contentDescription = label }) { Text(if (increase) "+" else "−") }
         }
     }
-    if (station != null && prefs.slackWindowOff) {
-        Text(stringResource(R.string.query_off), style = MaterialTheme.typography.bodySmall)
-    }
-    if (station != null && station in prefs.stationDeltasKn) TextButton(onClick = {
-        save { store.setStationThresholdDeltaKn(station, null) }
-    }) { Text(stringResource(R.string.settings_use_global)) }
 }
 
 @Composable

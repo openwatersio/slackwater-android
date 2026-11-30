@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import io.openwaters.slackwater.android.core.settings.ReadingSettings
+import io.openwaters.slackwater.android.core.station.StationId
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -36,38 +37,25 @@ class ReadingPreferencesStoreTest {
         try { block(file) } finally { file.delete() }
     }
 
-    @Test fun stationDeltaSurvivesSuccessorAndCanBeClearedUsingFormerId() = withFile { file ->
-        val former = io.openwaters.slackwater.android.core.station.StationId("noaa/8218617")
-        val current = io.openwaters.slackwater.android.core.station.StationId("chs-mill-bay")
+    // #224: every station reads the global comfort current until slackwater-ios#974 settles a station's own.
+    @Test fun aSavedStationDeltaDoesNotChangeThatStationsComfortCurrent() = withFile { file ->
         withScope { scope ->
-            ReadingPreferencesStore.open(file, scope).setStationThresholdDeltaKn(former, 0.4)
+            PreferenceDataStoreFactory.create(scope = scope) { file }.edit {
+                it[doublePreferencesKey("slackWindowKnots")] = 0.7
+                it[doublePreferencesKey("slackWindowDelta/current:noaa/PUG1527")] = 0.4
+                it[doublePreferencesKey("slackWindowDelta/chs-mill-bay")] = -0.7
+            }
         }
-        withScope { scope ->
-            val store = ReadingPreferencesStore.open(file, scope, BundledStationCatalog(context.assets))
-            val prefs = store.preferences.first().getOrThrow()
-            assertEquals(0.9,prefs.effectiveThresholdKn(current),0.0)
-            assertFalse(former in prefs.stationDeltasKn)
-            store.setStationThresholdDeltaKn(former,null)
-            assertEquals(0.5,store.preferences.first().getOrThrow().effectiveThresholdKn(current),0.0)
-        }
-    }
-
-    @Test fun repeatedStationStepsTrackGlobalChangesAndSurviveGlobalOff() = withFile { file ->
         withScope { scope ->
             val store = ReadingPreferencesStore.open(file, scope)
-            val station = io.openwaters.slackwater.android.core.station.StationId("current:test")
-            coroutineScope { repeat(3) { launch { store.stepComfortCurrent(true, station) } } }
-            assertEquals(0.8, store.preferences.first().getOrThrow().effectiveThresholdKn(station), 0.0)
-            assertEquals(0.3, store.preferences.first().getOrThrow().stationDeltasKn.getValue(station), 0.0)
-            store.stepComfortCurrent(true)
-            assertEquals(0.9, store.preferences.first().getOrThrow().effectiveThresholdKn(station), 0.0)
-            store.setSlackWindowKnots(0.0)
-            store.stepComfortCurrent(false, station)
-            assertEquals(0.0, store.preferences.first().getOrThrow().effectiveThresholdKn(station), 0.0)
-            store.setSlackWindowKnots(1.0)
-            assertEquals(1.3, store.preferences.first().getOrThrow().effectiveThresholdKn(station), 0.0)
-            repeat(3) { store.stepComfortCurrent(false, station) }
-            assertFalse(station in store.preferences.first().getOrThrow().stationDeltasKn)
+            val saved = store.preferences.first().getOrThrow()
+            assertEquals(ReadingPreferences(slackWindowKnots = 0.7), saved)
+            assertEquals(0.7, saved.effectiveThresholdKn(StationId("current:noaa/PUG1527")), 0.0)
+            assertEquals(0.7, saved.effectiveThresholdKn(StationId("chs-mill-bay")), 0.0)
+            coroutineScope { repeat(3) { launch { store.stepComfortCurrent(true) } } }
+            val stepped = store.preferences.first().getOrThrow()
+            assertEquals(ReadingPreferences(slackWindowKnots = 1.0), stepped)
+            assertEquals(1.0, stepped.effectiveThresholdKn(StationId("current:noaa/PUG1527")), 0.0)
         }
     }
 

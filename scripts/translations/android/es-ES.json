@@ -301,8 +301,6 @@
   "tide_download_saved": "Avance de mareas guardado para usar sin conexión",
   "tide_download_edit_failed": "No se ha podido guardar el cambio en tus descargas. Vuelve a intentarlo.",
   "widget_snapshot_time": "Actualizado: %1$s",
-  "settings_station_comfort": "Límite de corriente en esta estación",
-  "settings_use_global": "Usar el límite de corriente general",
   "settings_decrease": "Reducir el límite de corriente",
   "settings_increase": "Aumentar el límite de corriente",
   "about_chs_predictions": "Algunas vistas previas de mareas y estaciones de corrientes de Canadá muestran predicciones oficiales descargadas del Servicio Hidrográfico Canadiense.",

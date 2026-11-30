@@ -2,7 +2,10 @@ package io.openwaters.slackwater.android
 
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextInput
 
@@ -34,21 +38,40 @@ fun ComposeTestRule.openStation(name: String, region: String) {
  */
 fun ComposeTestRule.openFromFooter(rowTag: String, opened: SemanticsMatcher, timeoutMillis: Long = 60_000) {
     val list = onNode(hasScrollAction())
+    // Cards resize while predictions load, which can drop the row from composition between the scroll and the tap, and
+    // the list adds its footer only once its state loads.
+    tapUntilOpen("Footer row $rowTag opens its screen", opened, timeoutMillis) {
+        list.performScrollToKey("footer")
+        onNodeWithTag(rowTag).performClick()
+    }
+}
+
+/**
+ * Taps the button matching [button] until its menu shows a node matching [item], and returns that menu item. Only an
+ * item inside a popup counts, so a matching label on the page never passes for the open menu. A page that is still
+ * filling in can move the button between the scroll and the tap, and the tap then lands beside it. [button] must sit
+ * in a scrolling container, since each attempt scrolls it into view first.
+ */
+fun ComposeTestRule.openMenu(button: SemanticsMatcher, item: SemanticsMatcher, timeoutMillis: Long = 60_000): SemanticsNodeInteraction {
+    val inMenu = item and hasAnyAncestor(isPopup())
+    tapUntilOpen("Menu opens with its item", inMenu, timeoutMillis) { onNode(button).performScrollTo().performClick() }
+    return onNode(inMenu)
+}
+
+/** Runs [tap] until a node matching [opened] appears, keeping the last missed tap's error for the timeout's report. */
+private fun ComposeTestRule.tapUntilOpen(description: String, opened: SemanticsMatcher, timeoutMillis: Long, tap: () -> Unit) {
     var missed: Throwable? = null
     fun isOpen() = onAllNodes(opened).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
     try {
-        waitUntil("Footer row $rowTag opens its screen", timeoutMillis) {
+        waitUntil(description, timeoutMillis) {
             if (isOpen()) return@waitUntil true
             missed = try {
-                list.performScrollToKey("footer")
-                onNodeWithTag(rowTag).performClick()
+                tap()
                 waitForIdle()
                 null
             } catch (e: AssertionError) {
-                // Cards resize while predictions load, which can drop the row from composition between the scroll and the tap.
                 e
             } catch (e: IllegalArgumentException) {
-                // The list adds its footer only once its state loads.
                 e
             }
             isOpen()

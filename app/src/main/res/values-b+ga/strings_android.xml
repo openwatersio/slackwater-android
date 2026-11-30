@@ -307,8 +307,6 @@
     <string name="tide_download_saved">"Sábháladh an réamhamharc taoide lena úsáid as líne"</string>
     <string name="tide_download_edit_failed">"Níorbh fhéidir an t-athrú ar d’íoslódálacha a shábháil. Bain triail eile as."</string>
     <string name="widget_snapshot_time">"Nuashonraithe %1$s"</string>
-    <string name="settings_station_comfort">"Teorainn srutha ag an stáisiún seo"</string>
-    <string name="settings_use_global">"Úsáid an teorainn ghinearálta srutha"</string>
     <string name="settings_decrease">"Laghdaigh an teorainn srutha"</string>
     <string name="settings_increase">"Méadaigh an teorainn srutha"</string>
     <string name="about_chs_predictions">"Taispeántar réamhaisnéisí oifigiúla a íoslódáladh ó Sheirbhís Hidreagrafach Cheanada i roinnt réamhamharcanna taoide agus ag roinnt stáisiún srutha i gCeanada."</string>

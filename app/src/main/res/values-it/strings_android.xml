@@ -303,8 +303,6 @@
     <string name="tide_download_saved">"Anteprima delle maree salvata per l’uso offline"</string>
     <string name="tide_download_edit_failed">"Impossibile salvare la modifica ai download. Riprova."</string>
     <string name="widget_snapshot_time">"Aggiornato: %1$s"</string>
-    <string name="settings_station_comfort">"Limite di corrente in questa stazione"</string>
-    <string name="settings_use_global">"Usa il limite di corrente generale"</string>
     <string name="settings_decrease">"Riduci il limite di corrente"</string>
     <string name="settings_increase">"Aumenta il limite di corrente"</string>
     <string name="about_chs_predictions">"Alcune anteprime delle maree e stazioni di corrente canadesi mostrano previsioni ufficiali scaricate dal Servizio idrografico canadese."</string>

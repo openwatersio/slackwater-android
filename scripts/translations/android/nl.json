@@ -299,8 +299,6 @@
   "tide_download_saved": "Getijdenoverzicht opgeslagen voor offlinegebruik",
   "tide_download_edit_failed": "De wijziging in je downloads kon niet worden opgeslagen. Probeer het opnieuw.",
   "widget_snapshot_time": "Bijgewerkt: %1$s",
-  "settings_station_comfort": "Stroomlimiet voor dit station",
-  "settings_use_global": "Algemene stroomlimiet gebruiken",
   "settings_decrease": "Stroomlimiet verlagen",
   "settings_increase": "Stroomlimiet verhogen",
   "about_chs_predictions": "Sommige Canadese getijdenvoorbeelden en stroomstations tonen officiële voorspellingen die zijn gedownload van de Canadese hydrografische dienst.",
