@@ -76,9 +76,6 @@
     <string name="detail_publisher">"調和定数の出典：%1$s。"</string>
     <string name="detail_chs_fit">"CHS（IWLS）からダウンロード後、このデバイスで当てはめと計算を行っています。CHSが公表した予測ではありません。"</string>
     <string name="detail_chs_preview">"このデバイスにダウンロードしたCHS公式潮汐予測。潮位はLLWLT海図基準面からの高さです。"</string>
-    <string name="detail_noaa_current">"NOAAの調和解析による潮流予測。"</string>
-    <string name="detail_sub_current">"基準地点の転流と最強流を、NOAA公表の補正値で補正しています。"</string>
-    <string name="detail_flood">"上げ潮流の流向は%1$d°T。"</string>
     <string name="detail_derived_source">"Slackwaterは%2$sの満潮・干潮から%1$sの転流を推定します。CHSはこの水道の潮流予測を公表していません。"</string>
     <string name="detail_map">"地図で表示"</string>
     <string name="detail_invalid_link">"この観測地点のリンクを開けませんでした。"</string>

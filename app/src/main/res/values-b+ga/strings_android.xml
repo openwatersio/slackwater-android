@@ -82,9 +82,6 @@
     <string name="detail_publisher">"Tairisigh armónacha ó %1$s."</string>
     <string name="detail_chs_fit">"Íoslódáilte ó CHS (IWLS), ansin feistithe agus ríomhtha ar an ngléas seo. Ní tuar foilsithe ag CHS é seo."</string>
     <string name="detail_chs_preview">"Tuar oifigiúil taoide CHS íoslódáilte ar an ngléas seo. Tá airde os cionn bhonnleibhéal cairte LLWLT."</string>
-    <string name="detail_noaa_current">"Tuar armónach srutha NOAA."</string>
-    <string name="detail_sub_current">"Ceartaítear uiscí marbha agus uasluasanna an stáisiúin tagartha le ceartúcháin fhoilsithe NOAA."</string>
-    <string name="detail_flood">"Téann sruth na tuile i dtreo %1$d°T."</string>
     <string name="detail_derived_source">"Measann Slackwater uisce marbh ag %1$s ó lán mara agus lag trá ag %2$s. Ní fhoilsíonn CHS tuar srutha don chaolas seo."</string>
     <string name="detail_map">"Féach ar an léarscáil"</string>
     <string name="detail_invalid_link">"Níorbh fhéidir an nasc stáisiúin seo a oscailt."</string>
