@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"Voorspelde kenteringen"</string>
     <string name="alert_plot_range">"%1$s tot %2$s"</string>
     <string name="alert_plot_reset_event">"Terug naar gebeurtenis"</string>
-    <string name="alert_rise">"stijgend boven %1$s m"</string>
-    <string name="alert_fall">"dalend onder %1$s m"</string>
     <string name="alert_edit">"Melding bewerken"</string>
     <string name="alert_on_time">"Op het tijdstip zelf"</string>
     <string name="alert_15min">"15 minuten eerder"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1 dag eerder"</string>
     <string name="alert_seconds">"%1$d seconden eerder"</string>
     <string name="alert_overdue">"Het tijdstip van de herinnering is voorbij. Bij opslaan wordt om onmiddellijke verzending gevraagd."</string>
-    <string name="alert_review_height">"Stel de hoogte opnieuw in (meters)"</string>
-    <string name="alert_height">"Hoogte (meters)"</string>
     <string name="alert_screen_empty">"Nog geen meldingen. Stel een melding in bij een station."</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"%1$d gemarkeerde melding"</item>
@@ -251,8 +247,6 @@
     <string name="reminder_channel">"Stationsherinneringen"</string>
     <string name="notification_window_opens">"Het kenteringsvenster begint"</string>
     <string name="notification_eclipse_begins">"De verduistering begint"</string>
-    <string name="notification_rise">"Stijgend boven %1$s m"</string>
-    <string name="notification_fall">"Dalend onder %1$s m"</string>
     <string name="curve_spoken">"25-uurscurve: %1$s"</string>
     <string name="curve_spoken_item">"%1$s om %2$s"</string>
     <string name="map_open">"Kaart"</string>

@@ -12,11 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.openwaters.slackwater.android.core.planning.AlertRule
 import io.openwaters.slackwater.android.core.station.StationIdentity
+import io.openwaters.slackwater.android.data.HeightUnits
 
 data class AlertRow(val rule: AlertRule, val station: StationIdentity, val status: String)
 
 @Composable
-fun AlertsScreen(rows: List<AlertRow>, onEdit: (AlertEditorDraft) -> Unit, onDismiss: () -> Unit) {
+fun AlertsScreen(rows: List<AlertRow>, heightUnits: HeightUnits, onEdit: (AlertEditorDraft) -> Unit, onDismiss: () -> Unit) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         TextButton(onClick = onDismiss) { Text(stringResource(R.string.alert_screen_back)) }
         Text(stringResource(R.string.alert_screen_title), style = MaterialTheme.typography.headlineLarge)
@@ -25,10 +26,10 @@ fun AlertsScreen(rows: List<AlertRow>, onEdit: (AlertEditorDraft) -> Unit, onDis
             items(rows, key = { it.rule.id.toString() }) { row ->
                 val rule = row.rule
                 ListItem(
-                    headlineContent = { Text("${row.station.name} · ${rule.trigger.label()}") },
+                    headlineContent = { Text("${row.station.name} · ${rule.trigger.label(heightUnits)}") },
                     supportingContent = {
                         Column {
-                            Text(rule.once?.let { row.station.timeLabel(it) } ?: stringResource(R.string.alert_every, rule.trigger.label()))
+                            Text(rule.once?.let { row.station.timeLabel(it) } ?: rule.trigger.everyLabel(heightUnits))
                             Text(row.status)
                         }
                     },

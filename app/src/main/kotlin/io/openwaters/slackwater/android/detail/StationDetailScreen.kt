@@ -227,7 +227,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                         }
                     }
                     OnlineAlternative(station, model, repository, clock, revision, onOpen)
-                    // Detail §12.3 at the pinned product documents (96567d88): the card is followed by "the footer
+                    // Detail §12.3 at 96567d88: the card is followed by "the footer
                     // disclaimer and report menu without a provenance note. Reports use the time sent because there
                     // is no selected moment." The earlier documents replaced the footer and listed that as an iOS bug.
                     // A saved gate's timeline still holds the time last chosen on a covered week, but no chart shows
@@ -275,7 +275,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
     val threshold = prefs.effectiveThresholdKn(station.id)
     val supportsAlerts = cap.supports(PredictionPurpose.ALERT)
     val units = prefs.heightUnits()
-    DetailAlertControls { rules, edit, showRules ->
+    DetailAlertControls(units) { rules, edit, showRules ->
         val base = remember(series, cap, state.now, threshold) {
             val next = when (series) {
                 is PredictionSeries.Tide -> series.events.firstOrNull { it.time >= state.now }?.let { AlertTrigger.TideExtreme(it.kind == ExtremeKind.HIGH) to it.time }
@@ -316,7 +316,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
             parked = parked?.epochSecond?.div(60) == state.selected.epochSecond / 60, bleed = PagePadding, paintStart = sideInsets.calculateStartPadding(direction),
             paintEnd = sideInsets.calculateEndPadding(direction), pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })
         val active = state.selected.takeIf { state.motion == TimelineMotion.RESTING && (!state.home || parked?.epochSecond?.div(60) == it.epochSecond / 60) }
-        if (supportsAlerts) AlertLine(active?.let { plotSelection(series, base, it, units) } ?: base, active != null, rules, state.now, edit)
+        if (supportsAlerts) AlertLine(active?.let { plotSelection(series, base, it, units) } ?: base, active != null, rules, state.now, units, edit)
         detail.ready.slackErrorBoundMinutes?.let { Text(stringResource(R.string.detail_bound, station.name, it)) }
         if (cap == StationCapabilities.TIDE_PREVIEW || cap == StationCapabilities.PROVISIONAL_CURRENT) {
             Text(stringResource(R.string.detail_more_data))

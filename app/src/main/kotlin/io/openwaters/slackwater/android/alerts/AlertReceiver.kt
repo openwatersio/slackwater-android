@@ -14,7 +14,6 @@ import io.openwaters.slackwater.android.core.prediction.TimeSpan
 import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.data.*
 import kotlinx.coroutines.sync.withLock
-import java.text.NumberFormat
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -71,16 +70,15 @@ class AlertReceiver : BroadcastReceiver() {
                 val expected = plans.plan.first()?.notifications?.find { it.key == key } ?: return@withLock
                 val rule = AlertRuleStore.get(app).rules.first().find { it.id == expected.ruleId }
                 val entitlement = ReminderAccessStore.get(app).current()
-                val threshold = rule?.let {
-                    ReadingPreferencesStore.get(app).preferences.first().getOrThrow().effectiveThresholdKn(it.stationId)
-                } ?: 0.0
+                val reading = rule?.let { ReadingPreferencesStore.get(app).preferences.first().getOrThrow() }
+                val threshold = rule?.let { reading?.effectiveThresholdKn(it.stationId) } ?: 0.0
                 val verifier = AlertDeliveryVerifier(AndroidPredictionRepository(app), BundledStationCatalog(app.assets))
                 val station = verifier.stationFor(expected, rule, threshold, clock.instant(), entitlement)
                 val valid = station != null && rule != null && scheduler.access().notificationsAllowed
-                if (plans.consume(expected, clock.instant(), entitlement, valid) && rule != null && station != null) {
+                if (plans.consume(expected, clock.instant(), entitlement, valid) && rule != null && reading != null && station != null) {
                     val postingAt = clock.instant()
                     if (entitlement.allows(postingAt) && expected.isDeliverableAt(postingAt)) {
-                        post(app, station, rule, expected)
+                        post(app, station, rule, expected, reading.heightUnits())
                     }
                 }
             }
@@ -90,10 +88,10 @@ class AlertReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun post(app: Context, station: StationIdentity, rule: AlertRule, entry: AlertOccurrence) {
+    private fun post(app: Context, station: StationIdentity, rule: AlertRule, entry: AlertOccurrence, heightUnits: HeightUnits) {
         val zone = station.timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
         val locale = app.resources.configuration.locales[0]
-        val label = alertNotificationLabel(app, rule.trigger, entry.noWindow)
+        val label = alertNotificationLabel(app, rule.trigger, entry.noWindow, heightUnits)
         val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone).format(entry.event)
         val open = PendingIntent.getActivity(app, 0, AlertDestination.intent(app, station.id, entry.event),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -133,16 +131,11 @@ internal fun withdrawSlackReviews(app: Context, reviewing: Set<java.util.UUID>) 
         .forEach { manager.cancel(it.tag, it.id) }
 }
 
-internal fun alertNotificationLabel(context: Context, trigger: AlertTrigger, noWindow: Boolean): String = when (trigger) {
+internal fun alertNotificationLabel(context: Context, trigger: AlertTrigger, noWindow: Boolean, heightUnits: HeightUnits): String = when (trigger) {
     AlertTrigger.SlackWindowOpens -> context.getString(if (noWindow) R.string.card_slack else R.string.notification_window_opens)
     AlertTrigger.Slack -> context.getString(R.string.card_slack)
     AlertTrigger.Eclipse -> context.getString(R.string.notification_eclipse_begins)
     is AlertTrigger.CurrentPeak -> context.getString(if (trigger.flood) R.string.chart_max_flood else R.string.chart_max_ebb)
     is AlertTrigger.TideExtreme -> context.getString(if (trigger.high) R.string.notification_high else R.string.notification_low)
-    is AlertTrigger.TideCrossing -> context.getString(
-        if (trigger.rising) R.string.notification_rise else R.string.notification_fall,
-        NumberFormat.getNumberInstance(context.resources.configuration.locales[0]).apply {
-            maximumFractionDigits = 16
-        }.format(trigger.heightM),
-    )
+    is AlertTrigger.TideCrossing -> tideCrossingName(context.resources, trigger, heightUnits)
 }

@@ -25,6 +25,8 @@ import io.openwaters.slackwater.android.EventList
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.planning.*
 import io.openwaters.slackwater.android.core.prediction.*
+import io.openwaters.slackwater.android.core.station.heightInMetres
+import io.openwaters.slackwater.android.core.station.heightInUnit
 import io.openwaters.slackwater.android.data.HeightUnits
 import io.openwaters.slackwater.android.data.ReadingPreferences
 import java.time.Duration
@@ -35,10 +37,7 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import kotlin.math.*
 
-private const val METRES_PER_FOOT = 0.3048
-
-private fun displayHeight(metres: Double, units: HeightUnits) =
-    if (units == HeightUnits.IMPERIAL) metres / METRES_PER_FOOT else metres
+private fun displayHeight(metres: Double, units: HeightUnits) = heightInUnit(metres, units == HeightUnits.IMPERIAL)
 
 private fun eventStops(series: PredictionSeries) = when (series) {
     is PredictionSeries.Tide -> series.events.map { it.time to AlertTrigger.TideExtreme(it.kind == ExtremeKind.HIGH) }
@@ -77,7 +76,7 @@ internal fun plotSelection(
             val value = displayHeight(metres, units)
             val scale = if (units == HeightUnits.IMPERIAL) 10.0 else 100.0
             val rounded = sign(value) * floor(abs(value) * scale + 0.5) / scale
-            AlertTrigger.TideCrossing(if (units == HeightUnits.IMPERIAL) rounded * METRES_PER_FOOT else rounded, rising)
+            AlertTrigger.TideCrossing(heightInMetres(rounded, units == HeightUnits.IMPERIAL), rising)
         }
         is PredictionSeries.Current -> AlertTrigger.SlackWindowOpens
         is PredictionSeries.Derived -> AlertTrigger.Slack
@@ -145,7 +144,7 @@ fun AlertDetailPlot(
     } + listOfNotNull(previous, next).map { (moment, trigger) ->
         val label = stringResource(
             if (moment < readingTime) R.string.alert_plot_previous else R.string.alert_plot_next,
-            trigger.label(), selection.station.timeLabel(moment))
+            trigger.label(heightUnits), selection.station.timeLabel(moment))
         CustomAccessibilityAction(label) { parkedTime = moment; true }
     }
     Column {
@@ -216,7 +215,7 @@ fun AlertDetailPlot(
                         .withZone(selection.station.plotZone())
                 }
                 EventList(visibleEvents, onSelect = { parkedTime = it.first }) { (moment, trigger) ->
-                    val label = stringResource(R.string.alert_subject_time, trigger.label(), formatter.format(moment))
+                    val label = stringResource(R.string.alert_subject_time, trigger.label(heightUnits), formatter.format(moment))
                     Text(when {
                         series is PredictionSeries.Tide && trigger is AlertTrigger.TideExtreme -> {
                             val height = series.events.first { it.time == moment }.heightMetres
@@ -232,7 +231,7 @@ fun AlertDetailPlot(
                 }
             }
         }
-        AlertLine(parked ?: selection, parked != null, rules, now, onEdit)
+        AlertLine(parked ?: selection, parked != null, rules, now, heightUnits, onEdit)
         if (cursor != null) TextButton(onClick = { parkedTime = null }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(if (center == null) R.string.alert_plot_reset else R.string.alert_plot_reset_event))
         }

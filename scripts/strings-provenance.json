@@ -1,8 +1,8 @@
 {
   "repository": "openwatersio/slackwater-ios",
-  "commit": "96567d88e93baad6cee27ef533a1e99aa1a2f2a0",
+  "commit": "406c0fb2a03374635ff566c1e338054428d59b8b",
   "catalog": "Slackwater/Localizable.xcstrings",
-  "sha256": "a92947b3b668a2071ffb6e09f114e65c69a4674611f6385e339ef5bf5f3a6eb2",
+  "sha256": "2d0820651be47085d86c7b20f3609d63aa41bc841b58224c3f09a54de2571550",
   "locales": [
     "en",
     "da",
@@ -21,8 +21,8 @@
     "pt-PT",
     "sv"
   ],
-  "mappedResources": 371,
-  "androidResources": 267,
+  "mappedResources": 375,
+  "androidResources": 261,
   "missingTranslations": {
     "en": [],
     "da": [],
