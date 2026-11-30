@@ -385,8 +385,7 @@ internal class ChartDrawing(
                     floatArrayOf(0f, edge, 1f - edge, 1f),
                     Shader.TileMode.CLAMP
                 )
-                pen.shader = ComposeShader(horizontal, LinearGradient(0f, 170f + (floor - 170f) * 0.35f, 0f, floor, paper,
-                    Color.TRANSPARENT, Shader.TileMode.CLAMP), PorterDuff.Mode.DST_IN)
+                pen.shader = ComposeShader(horizontal, washFade(170f + (floor - 170f) * 0.35f, floor), PorterDuff.Mode.DST_IN)
                 pen.isFilterBitmap = true
                 c.drawRect(left, 170f, right, floor, pen); pen.shader = null; pen.isFilterBitmap = false
             }
