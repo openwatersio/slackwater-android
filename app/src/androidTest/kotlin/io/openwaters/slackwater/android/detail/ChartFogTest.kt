@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Scrubber §12.6 at slackwater-ios e8e3c13: the fog takes the drawing back toward the canvas over the last six hours
+ * Scrubber §12.6 at slackwater-ios 8ae73ec: the fog takes the drawing back toward the canvas over the last six hours
  * before the end, reaching 85% at it, and leaves the strip before that untouched.
  */
 class ChartFogTest {

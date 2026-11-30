@@ -46,7 +46,7 @@ class ChartScene(
     val end: Instant? = null,
 ) {
     /**
-     * The fog's canvas-colour opacity at [time] (scrubber §12.6 at slackwater-ios e8e3c13): clear until six hours
+     * The fog's canvas-colour opacity at [time] (scrubber §12.6 at slackwater-ios 8ae73ec): clear until six hours
      * before the end, then thickening linearly to full, 85%, at the end itself and past it.
      */
     fun fog(time: Instant): Double {

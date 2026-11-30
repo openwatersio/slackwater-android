@@ -141,7 +141,7 @@ class ScrubberConformanceTest {
         assertFalse(timeline.state.atPredictionEnd(timeline.predictionEnd))
         compose.runOnIdle { timeline.direct(window.end) }
         assertEquals(window.clamp(window.end, timeline.state.viewport), timeline.state.selected)
-        // A preview ends at its last sample, which its strip spans exactly (scrubber §12.6 at slackwater-ios e8e3c13).
+        // A preview ends at its last sample, which its strip spans exactly (scrubber §12.6 at slackwater-ios 8ae73ec).
         assertTrue(timeline.state.atPredictionEnd(timeline.predictionEnd))
         assertFalse(action("Later by five minutes"))
         assertFalse(strip.fetchSemanticsNode().config[SemanticsActions.CustomActions].any { it.label == "Set an alert" })

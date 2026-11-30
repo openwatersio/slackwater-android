@@ -327,7 +327,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
             paintEnd = sideInsets.calculateEndPadding(direction), pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })
         val active = state.selected.takeIf { state.motion == TimelineMotion.RESTING && (!state.home || parked?.epochSecond?.div(60) == it.epochSecond / 60) }
         // At the end of the source's prediction the alert line's row reads the end-of-prediction notice instead, over
-        // Rest, Pressed and Set alike (alerts §7 at slackwater-ios e8e3c13). Only an online gate and a tide preview end,
+        // Rest, Pressed and Set alike (alerts §7 at slackwater-ios 8ae73ec). Only an online gate and a tide preview end,
         // and neither offers alerts, so today the notice only ever takes a row that has no line.
         if (state.atPredictionEnd(predictionEnd)) PredictionEndNotice()
         else if (supportsAlerts) AlertLine(active?.let { plotSelection(series, base, it, units) } ?: base, active != null, rules, state.now, units, edit)

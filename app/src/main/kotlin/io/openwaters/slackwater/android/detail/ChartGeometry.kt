@@ -541,7 +541,7 @@ internal class ChartDrawing(
         }
         if (x(now) in 0f..width) scene.at(now)
             ?.let { halo(x(now), scale.y(it), 6f); disc(x(now), scale.y(it), 3.5f, paper) }
-        // The fog (scrubber §12.6 at slackwater-ios e8e3c13) comes after the tracks, their marks and the alert markers
+        // The fog (scrubber §12.6 at slackwater-ios 8ae73ec) comes after the tracks, their marks and the alert markers
         // and before the day chrome, so the day names, dates and sun times stay crisp over it. It takes the layer back
         // toward the canvas beneath rather than painting a colour, so the curve sinks into whatever sky is behind it
         // without changing its own colour, width or shape, and the past fade stays under it as drawn.

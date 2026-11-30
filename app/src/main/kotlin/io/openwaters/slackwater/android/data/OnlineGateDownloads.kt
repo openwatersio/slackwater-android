@@ -27,6 +27,8 @@ internal class OnlineGateDownloads(
     val restricted: StateFlow<Boolean>,
     private val clock: () -> Instant = Instant::now,
     private val retryDelayMillis: Long = 60_000,
+    /** Runs the retry of a fetch that served its week but came back short of its span, after the caller has its week. */
+    private val retries: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val pending = ConcurrentHashMap<Pair<StationId, LocalDate>, CompletableDeferred<Boolean?>>()
     private val retryWake = ConcurrentHashMap<StationId, MutableStateFlow<Long>>()
@@ -40,9 +42,9 @@ internal class OnlineGateDownloads(
     val weekStates = mutableStates.asStateFlow()
 
     /**
-     * Each gate's known end: the last sample CHS has published, learned from a full-span fetch that came back short
-     * once its retry was spent (scrubber §4.2 at slackwater-ios e8e3c13). Held in memory only, so a relaunch fetches
-     * again rather than trusting an old end.
+     * Each gate's known end: the last sample CHS has published, learned from a fetch that came back short of its
+     * 30-day span once its retry was spent (scrubber §4.2 at slackwater-ios 8ae73ec). Held in memory only, so a
+     * relaunch fetches again rather than trusting an old end.
      */
     private val ends = MutableStateFlow<Map<StationId, Instant>>(emptyMap())
     val knownEnds = ends.asStateFlow()
@@ -58,7 +60,7 @@ internal class OnlineGateDownloads(
 
     /**
      * The last sample of a block that holds [span]'s start but stops before its end, when it is also the last saved
-     * sample of all: a later block means a gap, which is no end (scrubber §12.6 at slackwater-ios e8e3c13).
+     * sample of all: a later block means a gap, which is no end (scrubber §12.6 at slackwater-ios 8ae73ec).
      */
     private fun shortEnd(blocks: List<TimeSpan>, span: TimelineWindow, day: LocalDate, zone: java.time.ZoneId): Instant? =
         blocks.firstOrNull { span.start in it }?.end
@@ -99,7 +101,33 @@ internal class OnlineGateDownloads(
         mutableStates.update { states -> states.filterValues { it != OnlineDownloadState.OFFLINE } }
     }
 
-    private enum class Attempt { COVERED, UNAVAILABLE, RETRY }
+    /** [SERVED_RETRY]: the week is served, but the fetch came back short of its span and its retry is still owed. */
+    private enum class Attempt { COVERED, UNAVAILABLE, RETRY, SERVED_RETRY }
+
+    /** Where a fetch anchored at [anchor] reaches when CHS has published its whole span, with the refresh's slack. */
+    private fun fullSpan(anchor: Instant) = anchor.plus(TimelineWindow.onlineFetch).minus(Duration.ofHours(12))
+
+    /**
+     * The retry a served week's short fetch still owes, after the usual delay and without holding up the caller. A
+     * later fetch that settles or replaces the pending end first makes it unnecessary.
+     */
+    private fun retryServed(station: StationIdentity, day: LocalDate) {
+        val id = station.id
+        val short = pendingShorts[id] ?: return
+        retries.launch {
+            delay(retryDelayMillis)
+            if (pendingShorts[id] != short) return@launch
+            try {
+                holds.computeIfAbsent(id) { Mutex() }.withLock {
+                    if (pendingShorts[id] == short) attempt(station, day, manual = false, refresh = false, last = true)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A served week's retry is quiet: like the daily refresh, a failure records nothing.
+            }
+        }
+    }
 
     private suspend fun attempt(
         station: StationIdentity, day: LocalDate, manual: Boolean, refresh: Boolean, last: Boolean,
@@ -115,7 +143,7 @@ internal class OnlineGateDownloads(
         // marked its day refreshed.
         val retrying = last && online.value && !restricted.value
         if (covered != null && !manual && !retrying && (!refresh || restricted.value || !online.value || refreshedDay[id] == day ||
-                covered.end >= anchor.plus(Duration.ofDays(30)).minus(Duration.ofHours(12)))) {
+                covered.end >= fullSpan(anchor))) {
             if (last) followSaved(saved, id, span, day, zone)
             status(id, day, null)
             return Attempt.COVERED
@@ -157,7 +185,24 @@ internal class OnlineGateDownloads(
                 }
                 ends.update { it + (id to short) }
                 pendingShorts.remove(id)
-            } else lift()
+            } else {
+                // The week is served, but short is measured against the fetch's span: a block that stops before the
+                // month it asked for, with nothing saved past it, is an end once its retry is spent too.
+                val served = blocks.first { span.start in it && span.end in it }.end
+                when {
+                    served >= fullSpan(anchor) || blocks.any { it.end > served } || known == served -> lift()
+                    last || pendingShorts.put(id, served) == served -> {
+                        ends.update { it + (id to served) }
+                        pendingShorts.remove(id)
+                    }
+                    // A new short end waits for its retry, and the old end, if any, holds until then.
+                    else -> {
+                        failedWeeks.remove(id to day)
+                        status(id, day, null)
+                        return Attempt.SERVED_RETRY
+                    }
+                }
+            }
             failedWeeks.remove(id to day)
             status(id, day, null)
             return Attempt.COVERED
@@ -212,6 +257,11 @@ internal class OnlineGateDownloads(
                     val joined = requireNotNull(active).await()
                     if (joined != null && (!manual || joined)) return joined
                     continue
+                }
+                if (first == Attempt.SERVED_RETRY) {
+                    retryServed(station, day)
+                    result = true
+                    return true
                 }
                 val final = if (first != Attempt.RETRY) first else {
                     waiting = true

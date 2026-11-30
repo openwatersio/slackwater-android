@@ -34,6 +34,8 @@ data class TimelineWindow(val start: Instant, val end: Instant) {
 
     companion object {
         val forward = Duration.ofHours(180)
+        /** How far past its anchor's midnight an online gate's fetch asks CHS for (`Timeline.onlineFetchDays`). */
+        val onlineFetch: Duration = Duration.ofDays(30)
         const val SECONDS_PER_DP = 200.0
         fun fixed(anchor: LocalDate, zone: ZoneId): TimelineWindow {
             val midnight = anchor.atStartOfDay(zone).toInstant()
@@ -42,7 +44,7 @@ data class TimelineWindow(val start: Instant, val end: Instant) {
 
         /**
          * An online gate's window for [anchor]: the fixed window, cut at [end] when CHS has published nothing past it
-         * and that end falls after the anchor's own midnight (scrubber §4.2's known end, at slackwater-ios e8e3c13).
+         * and that end falls after the anchor's own midnight (scrubber §4.2's known end, at slackwater-ios 8ae73ec).
          */
         fun online(anchor: LocalDate, zone: ZoneId, end: Instant?): TimelineWindow {
             val fixed = fixed(anchor, zone)

@@ -92,7 +92,7 @@ class OnlineDetailTimelineTest {
     }
 
     // A known end learned while a day's page waits to publish changes the window that day asks for. The request asks
-    // again for the cut window instead of leaving a page the controller now refuses (scrubber §4.2 at e8e3c13).
+    // again for the cut window instead of leaving a page the controller now refuses (scrubber §4.2 at 8ae73ec).
     @Test fun anEndLearnedWhileAPageWaitsAsksForTheCutWindow() {
         saved = true
         val timeline = timeline()

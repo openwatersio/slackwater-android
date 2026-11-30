@@ -15,7 +15,7 @@ class ChartSceneTest {
     private val origin = Instant.parse("2024-04-08T00:00:00Z")
     private fun t(minute: Long) = origin.plusSeconds(minute * 60)
 
-    // Scrubber §12.6 at slackwater-ios e8e3c13: clear until six hours before the end, then linear to 85% at it.
+    // Scrubber §12.6 at slackwater-ios 8ae73ec: clear until six hours before the end, then linear to 85% at it.
     @Test
     fun fogThickensOverTheLastSixHoursOnlyWhereTheSourceEnds() {
         val series = PredictionSeries.Current((0..60).map { CurrentPoint(t(it * 10L), 1.0) }, emptyList(), 90.0, 270.0)

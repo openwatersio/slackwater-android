@@ -42,7 +42,7 @@ internal fun onlineCoverage(id: StationId, revision: Long): List<TimeSpan> {
 
 /**
  * The last local day the saved predictions serve. Where the gate's known [end] cuts today's window (scrubber §4.2 at
- * slackwater-ios e8e3c13), that is the last day the end reaches into: nothing past it exists to run out. A block that
+ * slackwater-ios 8ae73ec), that is the last day the end reaches into: nothing past it exists to run out. A block that
  * has grown past the end while a later end waits for its retry still serves through the end in force.
  */
 internal fun savedThrough(spans: List<TimeSpan>, today: LocalDate, zone: ZoneId, end: Instant? = null): LocalDate? {

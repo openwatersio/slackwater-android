@@ -34,7 +34,7 @@ fun isNearSessionNow(position: Instant, now: Instant): Boolean =
 
 /**
  * Whether the selection sits at [end], the end of prediction that closes this strip (scrubber §12.6 at slackwater-ios
- * e8e3c13). The strip stops there as at any loaded edge, so the centre rests half a viewport short of the last sample;
+ * 8ae73ec). The strip stops there as at any loaded edge, so the centre rests half a viewport short of the last sample;
  * within one logical unit of that stop counts, as the reading may sit a fraction of a unit off it (scrubber §4.3).
  */
 fun TimelineState.atPredictionEnd(end: Instant?): Boolean =
@@ -88,7 +88,7 @@ class TimelineController(
     init { require(viewport >= 0 && viewport.isFinite()) }
 
     /**
-     * An online gate's known end, the last sample CHS has published (scrubber §4.2 at slackwater-ios e8e3c13). A new
+     * An online gate's known end, the last sample CHS has published (scrubber §4.2 at slackwater-ios 8ae73ec). A new
      * end applies to the next window the strip asks for; the window on screen stays until then.
      */
     var onlineEnd: Instant? = onlineEnd

@@ -341,7 +341,7 @@ class TimelineControllerTest {
         assertEquals(now, earlier.selected(c.state.offset, c.state.viewport))
     }
 
-    // Scrubber §4.2 and §12.6 at slackwater-ios e8e3c13: a known end cuts the online window, the selection stops at
+    // Scrubber §4.2 and §12.6 at slackwater-ios 8ae73ec: a known end cuts the online window, the selection stops at
     // it as at any edge, and an edge re-anchor asks for the same cut window rather than a full one past the end.
     @Test fun onlineKnownEndCutsTheWindowAndTheSelectionStopsAtIt() {
         val end = today.atStartOfDay(zone).toInstant().plus(Duration.ofHours(70))

@@ -186,8 +186,8 @@ class OnlineGateDownloadsTest {
         assertEquals(2, attempts)
     }
 
-    // Scrubber §4.2 and §17 scenario 25 at slackwater-ios e8e3c13: a full-span fetch that comes back short is an end
-    // only once its retry is spent, and until then the week keeps its honesty state.
+    // Scrubber §4.2 and §17 scenario 25 at slackwater-ios 8ae73ec: a full-span fetch that comes back short is an end
+    // only once its retry is spent, and until then a week it doesn't serve keeps its honesty state.
     @Test fun aShortFetchBecomesTheKnownEndOnlyOnceItsRetryIsSpent() = runBlocking {
         val short = full.copy(end = now.plusSeconds(3 * 86400L))
         var attempts = 0
@@ -354,6 +354,49 @@ class OnlineGateDownloadsTest {
         assertTrue(downloads.fetch(gate.id, earlier))
         assertEquals(4, attempts)
         assertTrue(downloads.weekStates.value.isEmpty())
+    }
+
+    // Scrubber §4.2 at slackwater-ios 8ae73ec measures short against the fetch's 30-day span, not the strip's window:
+    // a block that serves the week but stops a fortnight early is an end too, once its retry is spent. The week is
+    // served at once, and the retry runs behind it.
+    @Test fun aFetchShortOfItsSpanButServingTheWeekBecomesTheEndAfterItsRetry() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(15 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+            network, saver, { now }, retryDelayMillis = 300)
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(1, attempts)
+        assertTrue(downloads.knownEnds.value.isEmpty())
+        assertTrue(downloads.weekStates.value.isEmpty())
+        assertEquals(short.end, withTimeout(5_000) { downloads.knownEnds.first { gate.id in it }[gate.id] })
+        assertEquals(2, attempts)
+        assertTrue(downloads.weekStates.value.isEmpty())
+        // Offline, the later week the end reaches into is served by the saved block, cut at the end.
+        network.value = false
+        assertTrue(downloads.fetch(gate.id, day.plusDays(10)))
+    }
+
+    // A retry that comes back with the full span proves no end, and one that fails leaves none.
+    @Test fun aServedShortFetchWhoseRetryReachesFurtherOrFailsLeavesNoEnd() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(15 * 86400L))
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+            attempts++
+            blocks = listOf(if (attempts == 1) short else full)
+        }, network, saver, { now }, retryDelayMillis = 1)
+        assertTrue(downloads.fetch(gate.id, day))
+        withTimeout(5_000) { while (attempts < 2) delay(10) }
+        delay(50)
+        assertTrue(downloads.knownEnds.value.isEmpty())
+        val failing = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+            if (++attempts == 3) blocks = listOf(short) else throw IwlsException.Transient("unavailable")
+        }, network, saver, { now }, retryDelayMillis = 1)
+        blocks = emptyList()
+        assertTrue(failing.fetch(gate.id, day))
+        withTimeout(5_000) { while (attempts < 4) delay(10) }
+        delay(50)
+        assertTrue(failing.knownEnds.value.isEmpty())
+        assertTrue(failing.weekStates.value.isEmpty())
     }
 
     @Test fun aLaterPublicationLiftsTheKnownEnd() = runBlocking {

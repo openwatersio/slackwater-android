@@ -15,7 +15,7 @@ import io.openwaters.slackwater.android.R
 
 /**
  * The end-of-prediction notice, which takes the alert line's row while the selection sits at the end of the source's
- * prediction (alerts §7, scrubber §12.6 at slackwater-ios e8e3c13), as iOS's `EndOfPredictionNotice` does. It is a
+ * prediction (alerts §7, scrubber §12.6 at slackwater-ios 8ae73ec), as iOS's `EndOfPredictionNotice` does. It is a
  * notice, not a control: nothing to press. The emoji is decorative, so TalkBack reads only the sentence.
  */
 @Composable

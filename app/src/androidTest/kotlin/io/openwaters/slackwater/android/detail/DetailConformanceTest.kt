@@ -281,7 +281,7 @@ class DetailConformanceTest {
         }
     }
 
-    // Scrubber §17 scenario 25 at slackwater-ios e8e3c13: a full-span fetch that comes back short and is short again
+    // Scrubber §17 scenario 25 at slackwater-ios 8ae73ec: a full-span fetch that comes back short and is short again
     // on its retry is the end. The strip stops at the last sample, the alert line's row reads the end-of-prediction
     // notice there, a press parks nothing, and leaving the end puts the row back.
     @Test fun onlineGateEndOfPredictionStopsTheStripAndSaysSo() {

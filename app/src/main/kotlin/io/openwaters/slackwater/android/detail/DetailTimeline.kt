@@ -61,7 +61,7 @@ internal class DetailTimeline(
         set(value) { controller.onlineEnd = value; endState = value }
 
     /**
-     * Where this strip's prediction is known to end (scrubber §12.6 at slackwater-ios e8e3c13): a tide preview's last
+     * Where this strip's prediction is known to end (scrubber §12.6 at slackwater-ios 8ae73ec): a tide preview's last
      * sample, which its strip spans exactly, or the known end an online gate's window stops at. A continuous strip and
      * an online week with data past its edge have none.
      */
