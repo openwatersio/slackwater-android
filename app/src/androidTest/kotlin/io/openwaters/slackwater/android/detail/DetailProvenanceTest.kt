@@ -62,4 +62,16 @@ class DetailProvenanceTest {
         compose.onNodeWithText("Flood direction · 240°T").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Ebb direction · 75°T").performScrollTo().assertIsDisplayed()
     }
+
+    // Reedy Point is a reference bin the station list leaves out; the footer still names it.
+    @Test fun subordinateCurrentNamesAReferenceTheListDoesNotShow() {
+        compose.setContent {
+            StationDetailScreen(StationListModel.get(context), StationId("current:noaa/ACT4266"), Instant.parse("2026-11-06T18:00:00Z"), null, {}, {})
+        }
+        val footer = hasText("NOAA subordinate station: Reedy Point's slacks and maxima, corrected by published offsets. Flood direction 129°T.")
+        compose.waitUntil(60_000) { compose.onAllNodes(footer).fetchSemanticsNodes().isNotEmpty() }
+        val model = StationListModel.get(context)
+        compose.waitUntil(30_000) { model.catalog.value != null }
+        assertNull(requireNotNull(model.catalog.value).byId[StationId("current:noaa/db0201@7")])
+    }
 }

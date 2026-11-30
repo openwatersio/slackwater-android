@@ -155,7 +155,8 @@ internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, rea
         else -> R.string.detail_fitted
     }
     // Derived and online gates list no directions (detail §10.3); every other current gives both after its time zone.
-    val series = (ready?.series as? PredictionSeries.Current).takeIf { station.kind != StationKind.DerivedGate && !online }
+    val series = (ready?.series as? PredictionSeries.Current)
+        .takeIf { ready?.capabilities != StationCapabilities.ONLINE_CURRENT && ready?.capabilities != StationCapabilities.DERIVED_TIMING }
     fun bearing(degrees: Double?) = degrees?.let { "${Math.round(it).toInt()}°T" }
     listOf(R.string.detail_station to station.id.value, R.string.detail_position to formatCoordinate(station.coordinate),
         R.string.detail_zone to station.timezone, R.string.detail_flood_direction to bearing(series?.floodBearing),

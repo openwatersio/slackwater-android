@@ -227,7 +227,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                         }
                     }
                     OnlineAlternative(station, model, repository, clock, revision, onOpen)
-                    // Detail §12.3 at the pinned product documents (96567d88): the card is followed by "the footer
+                    // Detail §12.3 at the product documents of 96567d88: the card is followed by "the footer
                     // disclaimer and report menu without a provenance note. Reports use the time sent because there
                     // is no selected moment." The earlier documents replaced the footer and listed that as an iOS bug.
                     // A saved gate's timeline still holds the time last chosen on a covered week, but no chart shows
@@ -250,10 +250,8 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     if (!missing && (station.kind != StationKind.CanadianCurrent || metadata != null) && (!gate || detail != null)) {
                         StationCalendarButton(station.id)
                         Text(stringResource(R.string.detail_notice), style = MaterialTheme.typography.bodySmall)
-                        // A NOAA current's reference is another current, whose catalog id carries the "current:" prefix.
-                        DetailProvenance(station, metadata, detail?.ready, metadata?.reference?.let {
-                            data?.stations?.get(StationId(if (station.kind == StationKind.Current) "current:$it" else it))?.name
-                        }, prefs.speedUnit)
+                        DetailProvenance(station, metadata, detail?.ready, metadata?.currentReferenceName
+                            ?: metadata?.reference?.let { data?.stations?.get(StationId(it))?.name }, prefs.speedUnit)
                         DetailFeedback(station, timeline?.state?.selected ?: clock, link)
                     }
                     StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, zone, revision)
