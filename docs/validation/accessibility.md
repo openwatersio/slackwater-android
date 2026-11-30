@@ -40,7 +40,7 @@ The [station list (#4)](https://github.com/openwatersio/slackwater-android/issue
 
 ## Device checks
 
-Record the commit, build variant, device or emulator, Android API, screen size/posture, locale, font scale, animation setting, TalkBack version and test date with each result. Attach a screenshot for layout, a traversal or action transcript for speech, and before/after selected instants for navigation. Record observed failures against their scenario titles. These manual checks await device evidence.
+Record the commit, build variant, device or emulator, Android API, screen size/posture, locale, font scale, animation setting, TalkBack version and test date with each result. Attach a screenshot for layout, a traversal or action transcript for speech, and before/after selected instants for navigation. Record observed failures against their scenario titles. These manual checks await device evidence. The [physical-device runbook](device-runbook.md) gives the setup, steps and pass rules for the fold, keyboard and RTL, TalkBack listening, reduced motion, greyscale, DST and slack cap checks.
 
 | Setup | Action and expected result |
 |---|---|
