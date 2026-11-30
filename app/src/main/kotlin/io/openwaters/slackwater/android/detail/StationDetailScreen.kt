@@ -332,7 +332,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         // At the end of the source's prediction the alert line's row reads the end-of-prediction notice instead, over
         // Rest, Pressed and Set alike (alerts §7 at slackwater-ios e8e3c13). Only an online gate and a tide preview end,
         // and neither offers alerts, so today the notice only ever takes a row that has no line.
-        if (state.atPredictionEnd(predictionEnd)) PredictionEndNotice(predictionEndSentence)
+        if (state.atPredictionEnd(predictionEnd)) PredictionEndNotice()
         else if (supportsAlerts) AlertLine(active?.let { plotSelection(series, base, it, units) } ?: base, active != null, rules, state.now, edit)
         detail.ready.slackErrorBoundMinutes?.let { Text(stringResource(R.string.detail_bound, station.name, it)) }
         if (cap == StationCapabilities.TIDE_PREVIEW || cap == StationCapabilities.PROVISIONAL_CURRENT) {

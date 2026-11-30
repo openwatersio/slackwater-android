@@ -1285,6 +1285,11 @@
       "english": "Slackwater can't alert on that here yet"
     },
     {
+      "name": "prediction_end",
+      "key": "Slackwater can't predict beyond this point",
+      "english": "Slackwater can't predict beyond this point"
+    },
+    {
       "name": "alert_reminder_passed",
       "key": "The reminder time has passed",
       "english": "The reminder time has passed"

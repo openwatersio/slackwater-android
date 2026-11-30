@@ -235,7 +235,8 @@ class OnlineGateDownloadsTest {
         assertTrue(downloads.weekStates.value.isEmpty())
     }
 
-    // While the retry waits, and when it fails, the old end keeps serving the week it already served.
+    // While the retry waits, the old end keeps serving the week it already served. When the retry fails, the end
+    // follows the saved samples rather than trailing them.
     @Test fun theOldEndServesTheWeekWhileALaterShortEndWaitsForItsRetry() = runBlocking {
         val first = full.copy(end = now.plusSeconds(3 * 86400L))
         var published = first
@@ -255,9 +256,28 @@ class OnlineGateDownloadsTest {
         assertTrue(downloads.weekStates.value.isEmpty())
         refresh.await()
         assertEquals(4, attempts)
-        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        assertEquals(published.end, downloads.knownEnds.value[gate.id])
         assertTrue(downloads.fetch(gate.id, day))
         assertTrue(downloads.weekStates.value.isEmpty())
+    }
+
+    // A retry that can't run because the network went away leaves the end following the saved samples too.
+    @Test fun aRetryThatCannotRunMovesTheEndToTheSavedSamples() = runBlocking {
+        val first = full.copy(end = now.plusSeconds(3 * 86400L))
+        var published = first
+        var attempts = 0
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+            attempts++
+            blocks = listOf(published)
+        }, network, saver, { now }, retryDelayMillis = 300)
+        assertTrue(downloads.fetch(gate.id, day))
+        published = full.copy(end = now.plusSeconds(4 * 86400L))
+        val refresh = async { downloads.refreshIfStale(gate.id, day) }
+        withTimeout(5_000) { while (attempts < 3) delay(10) }
+        network.value = false
+        refresh.await()
+        assertEquals(3, attempts)
+        assertEquals(published.end, downloads.knownEnds.value[gate.id])
     }
 
     // A day the saved block doesn't reach waits for its retry; when the retry finds that day served by the old end and

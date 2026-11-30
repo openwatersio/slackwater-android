@@ -316,6 +316,11 @@ class DetailConformanceTest {
             val strip = compose.onNodeWithTag("detailTimeline")
             strip.assertIsDisplayed()
             compose.onNodeWithTag("detailPredictionEnd").assertIsDisplayed()
+            // TalkBack reads the sentence alone: the fog emoji before it is decorative.
+            val sentence = context.getString(io.openwaters.slackwater.android.R.string.prediction_end)
+            compose.onNodeWithText(sentence).assertIsDisplayed()
+            assertEquals(listOf(sentence), compose.onNodeWithTag("detailPredictionEnd").fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.Text].map { it.text })
             compose.onNodeWithText("Set an alert").assertDoesNotExist()
             compose.onNodeWithText("No saved predictions cover this week.", substring = true).assertDoesNotExist()
             // The saved block serves through the end's own day, so the validity card doesn't call it expired.

@@ -53,6 +53,26 @@ internal class OnlineGateDownloads(
         return blocks.firstOrNull { span.start in it && span.end in it }
     }
 
+    /**
+     * The last sample of a block that holds [span]'s start but stops before its end, when it is also the last saved
+     * sample of all: a later block means a gap, which is no end (scrubber §12.6 at slackwater-ios e8e3c13).
+     */
+    private fun shortEnd(blocks: List<TimeSpan>, span: TimelineWindow, day: LocalDate, zone: java.time.ZoneId): Instant? =
+        blocks.firstOrNull { span.start in it }?.end
+            ?.takeIf { end -> TimelineWindow.online(day, zone, end).end == end && blocks.none { it.end > end } }
+
+    /**
+     * After a retry that failed or couldn't run, a known end the saved samples run past follows them: to their own
+     * end while they are still short, or away once they aren't. The old end is certainly stale by then, and the saved
+     * end is the latest CHS has been seen to publish.
+     */
+    private fun followSaved(blocks: List<TimeSpan>, id: StationId, span: TimelineWindow, day: LocalDate, zone: java.time.ZoneId) {
+        val known = ends.value[id] ?: return
+        if (blocks.none { it.end > known }) return
+        val short = shortEnd(blocks, span, day, zone)
+        ends.update { if (short != null) it + (id to short) else it - id }
+    }
+
     private fun status(id: StationId, day: LocalDate, state: OnlineDownloadState?) {
         val key = id to day
         mutableStates.update { if (state == null) it - key else it + (key to state) }
@@ -76,13 +96,15 @@ internal class OnlineGateDownloads(
         val zone = station.currentGateZone()
         val anchor = day.atStartOfDay(zone).toInstant()
         val span = TimelineWindow.fixed(day, zone)
-        val covered = weekBlock(coverage(id), id, day, zone)
+        val saved = coverage(id)
+        val covered = weekBlock(saved, id, day, zone)
         val quiet = covered != null && !manual
         // A retry ([last]) fetches while the network allows it: a quiet refresh that came back short has already
         // marked its day refreshed.
         val retrying = last && online.value && !restricted.value
         if (covered != null && !manual && !retrying && (!refresh || restricted.value || !online.value || refreshedDay[id] == day ||
                 covered.end >= anchor.plus(Duration.ofDays(30)).minus(Duration.ofHours(12)))) {
+            if (last) followSaved(saved, id, span, day, zone)
             status(id, day, null)
             return Attempt.COVERED
         }
@@ -107,10 +129,8 @@ internal class OnlineGateDownloads(
             fun lift() { if (known != null && blocks.any { it.end > known }) ends.update { it - id } }
             if (blocks.none { span.start in it && span.end in it }) {
                 // The fetch asks for a month ahead of the anchor. A block that holds the window's start but stops
-                // before its end came back short; once the retry is spent, its last sample is the known end. It
-                // must be the last saved sample of all: a later block means a gap, which is no end (scrubber §12.6).
-                val short = blocks.firstOrNull { span.start in it }?.end
-                    ?.takeIf { end -> TimelineWindow.online(day, zone, end).end == end && blocks.none { it.end > end } }
+                // before its end came back short; once the retry is spent, its last sample is the known end.
+                val short = shortEnd(blocks, span, day, zone)
                 if (short == null) {
                     lift()
                     throw IwlsException.Permanent("Downloaded predictions do not cover this week")
@@ -128,6 +148,8 @@ internal class OnlineGateDownloads(
             if (quiet) refreshedDay.remove(id, day)
             throw cancelled
         } catch (failure: Exception) {
+            // A failed retry leaves its first attempt's short block saved, past the old end.
+            if (last) try { followSaved(coverage(id), id, span, day, zone) } catch (_: IOException) {}
             if (quiet) {
                 // The week is served. A retry can be quiet after a first attempt that wasn't, so its notice goes too.
                 status(id, day, null)
