@@ -7,7 +7,10 @@ import android.content.Context
 import io.openwaters.slackwater.android.core.planning.AlertOccurrence
 import io.openwaters.slackwater.android.core.planning.DeliveryPlan
 import java.io.IOException
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
 import java.util.UUID
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -110,24 +113,100 @@ class AlarmSchedulerDeviceTest {
             assertNull(pending(added))
             assertEquals(setOf(installed.key), inventory.getStringSet("keys", null))
 
-            // Past its reminder time, an entry listed in the inventory would count as an inexact alarm Android still
-            // holds, and none would be installed. The missed alarm goes now instead, as a delayed one would.
+            // Past its reminder time, the skipped alarm goes now, as a delayed one would. LateReminderTest covers a new
+            // process.
             scheduler.applyPlan(plan, added.fire.plusSeconds(1), access)
             assertNotNull(pending(added))
             // The first entry's event has passed by then, so its alarm is gone.
             assertEquals(setOf(added.key), inventory.getStringSet("keys", null))
 
-            // Denying notifications ends what a failed sync still owed, as it does for installed alarms.
+            // Denying notifications cancels the alarm a failed sync skipped, as it does installed ones; once its
+            // reminder time has passed, allowing them again does not send it late, even from a new process.
             val later = entry(5)
             val laterPlan = plan.copy(notifications = listOf(later))
             inventory.failing = true
             assertThrows(IOException::class.java) { scheduler.applyPlan(laterPlan, now, access) }
             inventory.failing = false
             scheduler.applyPlan(laterPlan, now, access.copy(notificationsAllowed = false))
-            scheduler.applyPlan(laterPlan, later.fire.plusSeconds(1), access)
+            AlarmScheduler(app, FailingInventory(app.getSharedPreferences(file, Context.MODE_PRIVATE)))
+                .applyPlan(laterPlan, later.fire.plusSeconds(1), access)
             assertNull(pending(later))
+
+            // Allowed again while it is ahead, it is installed as usual, and if Android never delivers it, a pass after
+            // its reminder time sends it.
+            val last = entry(6)
+            val lastPlan = plan.copy(notifications = listOf(last))
+            scheduler.applyPlan(lastPlan, now, access.copy(notificationsAllowed = false))
+            assertNull(pending(last))
+            scheduler.applyPlan(lastPlan, now, access)
+            assertNotNull(pending(last))
+            scheduler.applyPlan(lastPlan, last.fire.plusSeconds(1), access)
+            assertNotNull(pending(last))
         } finally {
             inventory.failing = false
+            scheduler.applyPlan(null, now, access)
+            app.deleteSharedPreferences(file)
+        }
+    }
+
+    @Test fun aDenialWhoseRecordCannotBeSavedCancelsNothing() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = "alarm-test-${UUID.randomUUID()}"
+        val inventory = FailingInventory(app.getSharedPreferences(file, Context.MODE_PRIVATE))
+        val now = Instant.now()
+        val access = AlarmAccess(true, false)
+        val entry = AlertOccurrence(UUID.randomUUID(), now.plusSeconds(3 * 3600), now.plusSeconds(2 * 3600))
+        val plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(entry), emptyList())
+        fun pending() = PendingIntent.getBroadcast(app, 0, AlarmScheduler.intent(app, entry.key),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+        try {
+            AlarmScheduler(app, inventory).applyPlan(plan, now, access)
+            assertNotNull(pending())
+            // A new process after the denial would not know the reminder was cancelled, so the alarm stays, and
+            // delivery drops it while notifications are denied.
+            inventory.failing = true
+            assertThrows(IOException::class.java) {
+                AlarmScheduler(app, inventory).applyPlan(plan, now, access.copy(notificationsAllowed = false))
+            }
+            inventory.failing = false
+            assertNotNull(pending())
+            assertNull(FailingInventory(app.getSharedPreferences(file, Context.MODE_PRIVATE)).getStringSet("silenced", null)
+                ?.takeIf { it.isNotEmpty() })
+        } finally {
+            inventory.failing = false
+            AlarmScheduler(app, inventory).applyPlan(null, now, access)
+            app.deleteSharedPreferences(file)
+        }
+    }
+
+    @Test fun anOverdueAlarmTooCloseToItsEventToArmAgainKeepsItsToken() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = "alarm-test-${UUID.randomUUID()}"
+        val inventory = app.getSharedPreferences(file, Context.MODE_PRIVATE)
+        val scheduler = AlarmScheduler(app, inventory)
+        val now = Instant.now()
+        val access = AlarmAccess(true, false)
+        val entry = AlertOccurrence(UUID.randomUUID(), now.plusSeconds(3 * 3600), now.plusSeconds(2 * 3600))
+        val plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(entry), emptyList())
+        fun pending() = PendingIntent.getBroadcast(app, 0, AlarmScheduler.intent(app, entry.key),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+        try {
+            scheduler.applyPlan(plan, now, access)
+            val first = pending()
+            assertNotNull(first)
+            // Seconds before the event, Android may still deliver the alarm it holds; a replacement could not arrive.
+            scheduler.applyPlan(plan, entry.event.minusSeconds(3), access)
+            assertEquals(first, pending())
+            assertEquals(setOf(entry.key), inventory.getStringSet("keys", null))
+
+            // So does the retry alarm a failed delivery left, which Android may still hold.
+            val retrying = AlarmScheduler(app, inventory, Clock.fixed(entry.event.minusSeconds(40), ZoneOffset.UTC),
+                { plan }, { }, access)
+            runBlocking { retrying.syncOrRetryLater(failedDelivery = entry.key) }
+            assertNotNull(pending())
+            retrying.applyPlan(plan, entry.event.minusSeconds(3), access)
+            assertNotNull(pending())
+        } finally {
             scheduler.applyPlan(null, now, access)
             app.deleteSharedPreferences(file)
         }
@@ -152,7 +231,7 @@ class AlarmSchedulerDeviceTest {
             AlarmScheduler(app, inventory).applyPlan(plan, now, approximate)
             assertEquals(first, pending())
             scheduler.applyPlan(plan, entry.fire.plusSeconds(1), approximate)
-            assertEquals("A delayed OS alarm keeps its original token", first, pending())
+            assertEquals("An overdue alarm is armed again under its original token", first, pending())
             scheduler.applyPlan(plan, now, approximate.copy(notificationsAllowed = false))
             assertNull(pending())
             scheduler.applyPlan(plan, now, approximate)
