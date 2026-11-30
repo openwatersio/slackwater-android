@@ -139,6 +139,36 @@ class ChartThresholdDiagnosticTest {
     @Test fun noLayerRectFill() { synthetic(false, 1); report("noLayerRectFill") }
     @Test fun layerButtCap() { synthetic(true, 1, Paint.Cap.BUTT); report("layerButtCap") }
     @Test fun layerWiderLine() { synthetic(true, 1, weight = 1.5f); report("layerWiderLine") }
+    /** The daylight wash's two-gradient ComposeShader: a band mid-strip, transparent at the strip's left quarter. */
+    @Test fun composeShaderWash() {
+        compose.setContent {
+            density = LocalDensity.current.density
+            Canvas(Modifier.width(260.dp).height(413.dp).background(Color(navy)).testTag("plot")) {
+                drawIntoCanvas { canvas ->
+                    val c = canvas.nativeCanvas
+                    c.save(); c.scale(density, density)
+                    val band = android.graphics.Color.argb(56, 0xa8, 0xca, 0xe0)
+                    val horizontal = android.graphics.LinearGradient(120f, 0f, 200f, 0f,
+                        intArrayOf(0, band, band, 0), floatArrayOf(0f, .2f, .8f, 1f), android.graphics.Shader.TileMode.CLAMP)
+                    val vertical = android.graphics.LinearGradient(0f, 155f, 0f, 413f, android.graphics.Color.WHITE, 0,
+                        android.graphics.Shader.TileMode.CLAMP)
+                    val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.WHITE
+                        shader = android.graphics.ComposeShader(horizontal, vertical, android.graphics.PorterDuff.Mode.DST_IN)
+                    }
+                    c.drawRect(0f, 155f, 260f, 413f, pen); c.restore()
+                }
+            }
+        }
+        compose.waitForIdle()
+        val pixels = compose.onNodeWithTag("plot").captureToImage().toPixelMap()
+        val r = pixels.row(200.0)
+        fail("DIAG composeShaderWash left %.2f/%.2f/%.2f band %.2f/%.2f/%.2f".format(
+            pixels[pixels.width / 8, r].red, pixels[pixels.width / 8, r].green, pixels[pixels.width / 8, r].blue,
+            pixels[(pixels.width * 0.62).toInt(), r].red, pixels[(pixels.width * 0.62).toInt(), r].green,
+            pixels[(pixels.width * 0.62).toInt(), r].blue))
+    }
+
     @Test fun layerPixelAligned() { synthetic(true, 1, bounds = 1); report("layerPixelAligned") }
     @Test fun layerFromTop() { synthetic(true, 1, bounds = 2); report("layerFromTop") }
     @Test fun layerUnbounded() { synthetic(true, 1, bounds = 3); report("layerUnbounded") }
