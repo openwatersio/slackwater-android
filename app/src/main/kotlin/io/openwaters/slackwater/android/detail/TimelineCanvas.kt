@@ -142,6 +142,13 @@ internal fun TimelineCanvas(
     var precise by remember(scene, chartModel, useFeet, speedUnit, bearingDegrees, locale) {
         mutableStateOf<Pair<Instant, ChartLead>?>(null)
     }
+    // A new week rebuilds the scene, and its state word and turns with it, but a tide model gives the same height at the
+    // same moment. That height stays over the new scene's reading until the model is asked again, so the lead does not
+    // flip to the interpolated height meanwhile (scrubber §9.1). A current's model reading also decides its state and
+    // set, so it is not carried apart from them.
+    var exactValue by remember(chartModel, useFeet, speedUnit, bearingDegrees, locale) {
+        mutableStateOf<Pair<Instant, String>?>(null)
+    }
     LaunchedEffect(scene, chartModel, useFeet, speedUnit, bearingDegrees, locale) {
         if (chartModel != null) snapshotFlow { latestTime }.conflate().collect { at ->
             val reading = withContext(Dispatchers.Default) {
@@ -154,10 +161,15 @@ internal fun TimelineCanvas(
                     chartModel
                 )
             }
-            if (latestTime == at) precise = at to reading
+            if (latestTime == at) {
+                precise = at to reading
+                if (chartModel is ChartModel.Tide && reading.value.isNotEmpty()) exactValue = at to reading.value
+            }
         }
     }
-    val lead = precise?.takeIf { it.first == selected }?.second ?: sampled
+    val lead = precise?.takeIf { it.first == selected }?.second
+        ?: exactValue?.takeIf { it.first == selected && sampled.value.isNotEmpty() }?.let { sampled.copy(value = it.second) }
+        ?: sampled
     val reach by produceState(false, chartModel, modelYear, zone) {
         value = false
         if (chartModel is ChartModel.Current) value =
