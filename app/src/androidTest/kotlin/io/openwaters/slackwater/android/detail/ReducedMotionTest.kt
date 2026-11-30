@@ -68,8 +68,13 @@ class ReducedMotionTest {
     private fun offset(): Float? =
         strip()?.getOrElseNullable(SemanticsProperties.HorizontalScrollAxisRange) { null }?.value?.invoke()
 
-    /** The selected moment as the strip speaks it, to the minute, whatever coverage is loaded. */
+    /**
+     * The selected moment as the strip speaks it, to the minute, whatever coverage is loaded: the date, clock and zone
+     * that end its state description. The reading ahead of them is left out, as an exact reading that lands a frame
+     * after the interpolated one can round to a different last digit at the same moment without the strip moving.
+     */
     private fun selected(): String? = strip()?.getOrElseNullable(SemanticsProperties.StateDescription) { null }
+        ?.split(", ")?.takeLast(2)?.joinToString(", ")
 
     /**
      * The pills return 450 ms after rest on the controller's own clock, which is real time, so step paused frames
