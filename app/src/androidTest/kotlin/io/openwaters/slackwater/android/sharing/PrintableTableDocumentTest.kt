@@ -119,6 +119,17 @@ class PrintableTableDocumentTest {
         for (speed in listOf(-0.0, -0.001)) assertEquals("0.0", fmt.weekCells(flood.copy(speedKnots = speed))[2])
     }
 
+    // Current charts at slackwater-ios e8e3c13 (PR #973) names the column "Direction"; neither iOS's English "Set" nor the moonset "Set" may reach it.
+    @Test fun weekCurrentTableNamesItsDirectionColumnDirectionInEveryLocale() {
+        val sample = table(PrintSpan.WEEK)
+        for ((tag, heading) in listOf("en-US" to "Direction", "da" to "Retning", "de" to "Richtung", "es-ES" to "Dirección",
+            "fi" to "Suunta", "fr-CA" to "Direction", "ga" to "Treo", "gd" to "Comhair", "it" to "Direzione", "ja" to "方向",
+            "ko" to "방향", "nb" to "Retning", "nl" to "Richting", "pt-BR" to "Direção", "pt-PT" to "Direção", "sv" to "Riktning")) {
+            val locale = Locale.forLanguageTag(tag)
+            assertEquals("$locale", heading, PrintTableFormat(context, sample, ReadingPreferences(), locale).headings().last())
+        }
+    }
+
     @Test fun chsStationsPrintTheClauseTenNoticeOnEveryWeekAndMonthPage() {
         val english = listOf(
             "This product is not to be used for navigation.",

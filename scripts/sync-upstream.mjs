@@ -18,7 +18,7 @@ export async function verifyAssets(directory, entries) {
 const git = (cwd,...args) => execFileSync('git',args,{cwd,maxBuffer:32*1024*1024});
 const remote = source => `https://github.com/${source.repository}.git`;
 const shallow = path => git(path,'rev-parse','--is-shallow-repository').toString().trim() === 'true';
-// Sync marks each pin it checks out here. A fetch by commit ID updates no branch, so without the mark a full
+// Sync marks each pin it checks out here, and the iOS documents commit. A fetch by commit ID updates no branch, so without the mark a full
 // clone would see its own last pin as a commit nothing keeps and refuse to move off it.
 const PINS = 'refs/sync-upstream';
 // Whether the commit survives HEAD moving away from it.
@@ -71,6 +71,18 @@ async function checkout(name, source, check) {
  if (modified()) throw Error(`Modified source: ${name}`);
  return path;
 }
+const hasCommit = (path, commit) => {
+ try { execFileSync('git',['cat-file','-e',`${commit}^{commit}`],{cwd:path,stdio:'ignore'}); return true; } catch { return false; }
+};
+// The iOS documents and string catalog are read from their own pin in the resources checkout. Moving only that pin
+// leaves the checkout and its assets intact, so the commit and the strings generated from it are checked here.
+async function checkProductDocs(ios, docs) {
+ if (!hasCommit(ios, docs.commit)) throw Error(`Missing iOS documents: ${docs.commit} is not in vendor/slackwater-ios; run node scripts/sync-upstream.mjs`);
+ const { exportStrings } = await import('./export-strings.mjs');
+ try { await exportStrings(root, true); }
+ // Only stale or missing output is fixed by exporting again; any other error would come back unchanged.
+ catch (e) { throw /^(Stale|Missing) generated translations/.test(e.message) ? Error(`${e.message}; run node scripts/export-strings.mjs`) : e; }
+}
 async function main() {
  const args=process.argv.slice(2);
  if(args.some(a=>a!=='--check')) throw Error('Usage: node scripts/sync-upstream.mjs [--check]');
@@ -78,14 +90,21 @@ async function main() {
  const lock=JSON.parse(await readFile(join(root,'upstream.lock.json'),'utf8'));
  for(const [name,source] of Object.entries(lock.sources)) await checkout(name,source,check);
  const dir=join(root,'app/src/main/assets/slackwater');
- // Gradle reads fixtures from this checkout's files, so a stale one must fail the check like any other source.
- if(check && lock.resources.repository) await checkout('slackwater-ios',lock.resources,true);
+ const docs=lock.productDocs;
+ const translated=await access(join(root,'scripts/strings-map.json')).then(() => true, () => false);
+ if (translated && !docs) throw Error('Missing productDocs pin in upstream.lock.json');
+ if (docs && (docs.repository !== lock.resources.repository || !/^[a-f0-9]{40}$/.test(docs.commit))) throw Error('Invalid iOS documentation source');
+ if(check && lock.resources.repository) {
+  // Gradle reads fixtures from this checkout's files, so a stale one must fail the check like any other source.
+  const ios=await checkout('slackwater-ios',lock.resources,true);
+  if (docs) await checkProductDocs(ios, docs);
+ }
  if(!check) {
   const ios=await checkout('slackwater-ios',lock.resources,false);
-  if (lock.productDocs) {
-   if (lock.productDocs.repository !== lock.resources.repository || !/^[a-f0-9]{40}$/.test(lock.productDocs.commit)) throw Error('Invalid iOS documentation source');
-   try { git(ios,'cat-file','-e',`${lock.productDocs.commit}^{commit}`); }
-   catch { git(ios,'fetch',...(shallow(ios) ? ['--depth=1'] : []),remote(lock.productDocs),lock.productDocs.commit); }
+  if (docs) {
+   if (!hasCommit(ios, docs.commit)) git(ios,'fetch',...(shallow(ios) ? ['--depth=1'] : []),remote(docs),docs.commit);
+   // Nothing else reaches the documents commit once HEAD is at the resources pin, so without a ref git gc could drop it.
+   git(ios,'update-ref',`${PINS}/${docs.commit}`,docs.commit);
   }
   await mkdir(dir,{recursive:true});
   for(const entry of lock.resources.assets) {

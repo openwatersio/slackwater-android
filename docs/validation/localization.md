@@ -6,7 +6,7 @@ The shared string source is `openwatersio/slackwater-ios` merge commit `406c0fb2
 
 ## Automated checks
 
-`node --test scripts/*.test.mjs` covers positional argument conversion, numeric types, literal percentages, plural categories, apostrophe/XML escaping, Unicode, regional locale mapping, missing translations, preservation of handwritten XML and freshness against an immutable Git tree. Android compilation and lint check the complete packaged resources. `node scripts/export-strings.mjs --check` verifies committed resources and their source provenance; CI runs the same check after source sync.
+`node --test scripts/*.test.mjs` covers positional argument conversion, numeric types, literal percentages, plural categories, apostrophe/XML escaping, Unicode, regional locale mapping, missing translations, preservation of handwritten XML and freshness against an immutable Git tree. Android compilation and lint check the complete packaged resources. `node scripts/export-strings.mjs --check` verifies committed resources and their source provenance; CI runs the same check after source sync, and `node scripts/sync-upstream.mjs --check` runs it too, so every Gradle build stops on stale strings.
 
 `LocalizationTest` selects every locale through Android configuration contexts, checks locale-specific resource selection, formats string and plural arguments, and renders the production list and tide detail at 1.3× font scale. This test captures screenshots when passed `screenshots=true`; it does not change the emulator's system locale. An external Gradle init script can set a separate application ID for running alongside another development build.
 
