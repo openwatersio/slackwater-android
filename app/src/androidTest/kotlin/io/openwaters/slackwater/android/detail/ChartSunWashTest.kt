@@ -55,8 +55,10 @@ class ChartSunWashTest {
     private fun PixelMap.at(xDp: Double, plotY: Double): Color =
         this[(xDp * density).roundToInt(), (height - (STRIP_DP - plotY) * density).roundToInt()]
 
+    // Four 8-bit levels: room for the renderer's rounding and gradient dither, and less than a quarter of the night
+    // wash's change to the water at full strength.
     private fun Color.near(other: Color) =
-        abs(red - other.red) < 0.03f && abs(green - other.green) < 0.03f && abs(blue - other.blue) < 0.03f
+        abs(red - other.red) < 0.016f && abs(green - other.green) < 0.016f && abs(blue - other.blue) < 0.016f
 
     private fun Color.text() = "%.2f/%.2f/%.2f".format(red, green, blue)
 
@@ -71,8 +73,9 @@ class ChartSunWashTest {
         }
         val pixels = compose.onNodeWithTag("washPlot").captureToImage().toPixelMap()
         // Below the curve at plot y 176 and clear of the threshold pair: one row where both washes are at full
-        // strength, and one row partway down their fade, which runs from plot y 255 to the floor at 413.
-        for ((y, strength) in listOf(230.0 to 1.0, 330.0 to 1 - (330.0 - 255.05) / (413 - 255.05))) {
+        // strength, one partway down their fade, which runs from plot y 255 to the floor at 413, and one near the
+        // floor, where a wash that kept its strength would end in a hard edge.
+        for ((y, strength) in listOf(230.0, 330.0, 405.0).map { it to (1 - (it - 255.05) / (413 - 255.05)).coerceAtMost(1.0) }) {
             val water = pixels.at(12.0, y)
             assertTrue("the water at plot y $y is one colour across the row: ${water.text()} and " +
                 pixels.at(240.0, y).text(), water.near(pixels.at(240.0, y)))

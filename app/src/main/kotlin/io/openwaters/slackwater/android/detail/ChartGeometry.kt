@@ -39,7 +39,9 @@ private val fadeColumn by lazy {
 
 /**
  * A mask that is opaque down to [top] and fades to clear at [bottom]. It is a bitmap rather than a gradient because
- * the hardware renderer before Android 9 cannot compose two gradients and paints the paint's own colour instead.
+ * the hardware renderer before Android 9 cannot compose two shaders of the same type and paints the paint's own colour
+ * instead, which is white here. A gradient composed with a bitmap is supported there.
+ * https://developer.android.com/develop/ui/views/graphics/hardware-accel#drawing-support
  */
 internal fun washFade(top: Float, bottom: Float): Shader =
     BitmapShader(fadeColumn, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
@@ -386,8 +388,9 @@ internal class ChartDrawing(
                     Shader.TileMode.CLAMP
                 )
                 pen.shader = ComposeShader(horizontal, washFade(170f + (floor - 170f) * 0.35f, floor), PorterDuff.Mode.DST_IN)
+                val filtered = pen.isFilterBitmap
                 pen.isFilterBitmap = true
-                c.drawRect(left, 170f, right, floor, pen); pen.shader = null; pen.isFilterBitmap = false
+                c.drawRect(left, 170f, right, floor, pen); pen.shader = null; pen.isFilterBitmap = filtered
             }
             c.restore()
         }
