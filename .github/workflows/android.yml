@@ -170,8 +170,10 @@ jobs:
             # API 26's connected-test installer requires both packages to be absent.
             adb uninstall io.openwaters.slackwater.android.test
             adb uninstall io.openwaters.slackwater.android
-            ./gradlew :app:connectedDebugAndroidTest
-            if [ "${{ matrix.api }}" = "37.0" ]; then cp -R app/build/reports/androidTests app/build/reports/androidTests-enabled && cp -R app/build/outputs/androidTest-results app/build/outputs/androidTest-results-enabled && ./gradlew -PpremiumEnabled=false :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.openwaters.slackwater.android.premium.PremiumLinkTest,io.openwaters.slackwater.android.map.FreeDayControlTest,io.openwaters.slackwater.android.calendars.CalendarSettingsTest,io.openwaters.slackwater.android.sharing.StationScheduleTest,io.openwaters.slackwater.android.stations.ListFooterTest; fi
+            # The runner stops at the first failing line, so each test run saves device diagnostics on the same line
+            # and then exits with the test's own status.
+            ./gradlew :app:connectedDebugAndroidTest; status=$?; ./scripts/capture-device-diagnostics.sh connected; exit $status
+            if [ "${{ matrix.api }}" = "37.0" ]; then cp -R app/build/reports/androidTests app/build/reports/androidTests-enabled && cp -R app/build/outputs/androidTest-results app/build/outputs/androidTest-results-enabled && { ./gradlew -PpremiumEnabled=false :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.openwaters.slackwater.android.premium.PremiumLinkTest,io.openwaters.slackwater.android.map.FreeDayControlTest,io.openwaters.slackwater.android.calendars.CalendarSettingsTest,io.openwaters.slackwater.android.sharing.StationScheduleTest,io.openwaters.slackwater.android.stations.ListFooterTest; status=$?; ./scripts/capture-device-diagnostics.sh premium-disabled; exit $status; }; fi
       - name: Name the failed device tests
         # Cancelled covers a run that hangs until the job's timeout.
         if: failure() || cancelled()
@@ -191,6 +193,7 @@ jobs:
           path: |
             app/build/reports/location-prompt*.log
             app/build/reports/androidTests*
+            app/build/reports/device-diagnostics
             app/build/outputs/androidTest-results*
 
   device-jdk17:
@@ -243,8 +246,10 @@ jobs:
             # API 26's connected-test installer requires both packages to be absent.
             adb uninstall io.openwaters.slackwater.android.test
             adb uninstall io.openwaters.slackwater.android
-            ./gradlew :app:connectedDebugAndroidTest
-            if [ "${{ matrix.api }}" = "37.0" ]; then cp -R app/build/reports/androidTests app/build/reports/androidTests-enabled && cp -R app/build/outputs/androidTest-results app/build/outputs/androidTest-results-enabled && ./gradlew -PpremiumEnabled=false :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.openwaters.slackwater.android.premium.PremiumLinkTest,io.openwaters.slackwater.android.map.FreeDayControlTest,io.openwaters.slackwater.android.calendars.CalendarSettingsTest,io.openwaters.slackwater.android.sharing.StationScheduleTest,io.openwaters.slackwater.android.stations.ListFooterTest; fi
+            # The runner stops at the first failing line, so each test run saves device diagnostics on the same line
+            # and then exits with the test's own status.
+            ./gradlew :app:connectedDebugAndroidTest; status=$?; ./scripts/capture-device-diagnostics.sh connected; exit $status
+            if [ "${{ matrix.api }}" = "37.0" ]; then cp -R app/build/reports/androidTests app/build/reports/androidTests-enabled && cp -R app/build/outputs/androidTest-results app/build/outputs/androidTest-results-enabled && { ./gradlew -PpremiumEnabled=false :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.openwaters.slackwater.android.premium.PremiumLinkTest,io.openwaters.slackwater.android.map.FreeDayControlTest,io.openwaters.slackwater.android.calendars.CalendarSettingsTest,io.openwaters.slackwater.android.sharing.StationScheduleTest,io.openwaters.slackwater.android.stations.ListFooterTest; status=$?; ./scripts/capture-device-diagnostics.sh premium-disabled; exit $status; }; fi
       - name: Name the failed device tests
         # Cancelled covers a run that hangs until the job's timeout.
         if: failure() || cancelled()
@@ -264,4 +269,5 @@ jobs:
           path: |
             app/build/reports/location-prompt*.log
             app/build/reports/androidTests*
+            app/build/reports/device-diagnostics
             app/build/outputs/androidTest-results*
