@@ -119,7 +119,7 @@ class PrintableTableDocumentTest {
         for (speed in listOf(-0.0, -0.001)) assertEquals("0.0", fmt.weekCells(flood.copy(speedKnots = speed))[2])
     }
 
-    // Current charts at slackwater-ios e8e3c13 (PR #973) names the column "Direction"; neither iOS's English "Set" nor the moonset "Set" may reach it.
+    // Current charts at slackwater-ios 8ae73ec (PR #973) names the column "Direction"; neither iOS's English "Set" nor the moonset "Set" may reach it.
     @Test fun weekCurrentTableNamesItsDirectionColumnDirectionInEveryLocale() {
         val sample = table(PrintSpan.WEEK)
         for ((tag, heading) in listOf("en-US" to "Direction", "da" to "Retning", "de" to "Richtung", "es-ES" to "Dirección",
