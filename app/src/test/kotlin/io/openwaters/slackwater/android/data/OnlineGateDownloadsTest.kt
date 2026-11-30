@@ -113,17 +113,20 @@ class OnlineGateDownloadsTest {
         assertEquals(2, attempts)
     }
 
-    @Test fun openedGateTakesPriorityOverWaitingPrefetches() = runBlocking {
+    /** Three gates whose downloads record their order; the first gate's download waits for [release]. */
+    private inner class Ordered {
         val second = gate.copy(id = StationId("second"))
         val opened = gate.copy(id = StationId("opened"))
-        val stations = listOf(gate, second, opened).associateBy { it.id }
         val firstStarted = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        val openedChecked = CompletableDeferred<Unit>()
-        val order = java.util.Collections.synchronizedList(mutableListOf<StationId>())
-        val active = java.util.concurrent.atomic.AtomicInteger()
+        val order: MutableList<StationId> = java.util.Collections.synchronizedList(mutableListOf())
+        val secondAsked = java.util.concurrent.CountDownLatch(1)
+        private val active = java.util.concurrent.atomic.AtomicInteger()
+        private val stations = listOf(gate, second, opened).associateBy { it.id }
+        /** Runs as a request checks a gate's saved weeks. */
+        var checking: suspend (StationId) -> Unit = {}
         val downloads = OnlineGateDownloads(stations::get, { id ->
-            if (id == opened.id) openedChecked.complete(Unit)
+            checking(id)
             if (id in order) listOf(full) else emptyList()
         }, { station, _, _ ->
             assertEquals(1, active.incrementAndGet())
@@ -132,24 +135,116 @@ class OnlineGateDownloadsTest {
                     firstStarted.complete(Unit)
                     release.await()
                 }
+                if (station.id == second.id) secondAsked.countDown()
                 order.add(station.id)
             } finally {
                 active.decrementAndGet()
             }
         }, network, saver, { now })
-        val first = launch { downloads.prefetch(listOf(gate.id)) }
-        firstStarted.await()
-        val queued = launch { downloads.prefetch(listOf(second.id, opened.id)) }
-        val tap = async { downloads.fetch(opened.id, day) }
-        withTimeout(5_000) {
-            openedChecked.await()
-            downloads.weekStates.first { it[opened.id to day] == OnlineDownloadState.DOWNLOADING }
+
+        suspend fun shows(id: StationId, on: LocalDate = day) = withTimeout(5_000) {
+            downloads.weekStates.first { it[id to on] == OnlineDownloadState.DOWNLOADING }
         }
-        assertTrue(order.isEmpty())
-        release.complete(Unit)
-        assertTrue(tap.await())
-        joinAll(first, queued)
-        assertEquals(listOf(gate.id, opened.id, second.id), order)
+    }
+
+    // A page says it is downloading a moment before it waits for the transfer. A prefetch the lane admits in that
+    // moment must still go behind it: the test releases the held transfer from inside the page's own notice, on the
+    // page's thread, and holds that thread there until the next prefetch has said it is downloading too.
+    @Test fun openedGateTakesPriorityOverWaitingPrefetches() = runBlocking {
+        val test = Ordered()
+        val second = test.second
+        val opened = test.opened
+        val downloads = test.downloads
+        val first = launch { downloads.prefetch(listOf(gate.id)) }
+        test.firstStarted.await()
+        val queued = launch { downloads.prefetch(listOf(second.id, opened.id)) }
+        // Counted once the second prefetch asks for the transfer, or takes it.
+        val secondAsked = test.secondAsked
+        val watcher = launch(Dispatchers.Default) {
+            downloads.queuedFor.first { second.id in it }
+            secondAsked.countDown()
+        }
+        val emptyBeforeRelease = CompletableDeferred<Boolean>()
+        // Unconfined, the collector resumes inline on the thread that posts the notice.
+        val releaser = launch(Dispatchers.Unconfined) {
+            downloads.weekStates.first { it[opened.id to day] == OnlineDownloadState.DOWNLOADING }
+            emptyBeforeRelease.complete(test.order.isEmpty())
+            test.release.complete(Unit)
+            // The bad ordering's chance: the next prefetch is admitted and asks for the transfer meanwhile.
+            assertTrue(secondAsked.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        }
+        val tap = async { downloads.fetch(opened.id, day) }
+        assertTrue(withTimeout(5_000) { emptyBeforeRelease.await() })
+        assertTrue(withTimeout(5_000) { tap.await() })
+        joinAll(first, queued, releaser, watcher)
+        assertEquals(listOf(gate.id, opened.id, second.id), test.order)
+    }
+
+    // A page still checking its saved weeks when the transfer frees has asked before a prefetch queued meanwhile, so
+    // the prefetch waits for it rather than taking the free transfer.
+    @Test fun aPageStillCheckingItsWeekGoesAheadOfAPrefetch() = runBlocking {
+        val test = Ordered()
+        val downloads = test.downloads
+        val checkingStarted = CompletableDeferred<Unit>()
+        val once = java.util.concurrent.atomic.AtomicBoolean()
+        test.checking = { id ->
+            if (id == test.opened.id && once.compareAndSet(false, true)) {
+                checkingStarted.complete(Unit)
+                runInterruptible { assertTrue(test.secondAsked.await(5, java.util.concurrent.TimeUnit.SECONDS)) }
+            }
+        }
+        val first = launch { downloads.prefetch(listOf(gate.id)) }
+        test.firstStarted.await()
+        val tap = async { downloads.fetch(test.opened.id, day) }
+        checkingStarted.await()
+        val watcher = launch(Dispatchers.Default) {
+            downloads.queuedFor.first { test.second.id in it }
+            test.secondAsked.countDown()
+        }
+        val queued = launch { downloads.prefetch(listOf(test.second.id)) }
+        test.release.complete(Unit)
+        assertTrue(withTimeout(5_000) { tap.await() })
+        joinAll(first, queued, watcher)
+        assertEquals(listOf(gate.id, test.opened.id, test.second.id), test.order)
+    }
+
+    // A page asking for another week of a gate whose prefetch already holds the gate waits on that prefetch, so the
+    // prefetch goes ahead of a page that asked later.
+    @Test fun aPageWaitingOnAGatesHoldPromotesItsPrefetch() = runBlocking {
+        val test = Ordered()
+        val downloads = test.downloads
+        val tap = async { downloads.fetch(gate.id, day) }
+        test.firstStarted.await()
+        val prefetch = launch { downloads.prefetch(listOf(test.second.id)) }
+        test.shows(test.second.id)
+        val nextWeek = day.plusDays(7)
+        val waiting = async { downloads.fetch(test.second.id, nextWeek) }
+        test.shows(test.second.id, nextWeek)
+        val later = async { downloads.fetch(test.opened.id, day) }
+        test.shows(test.opened.id)
+        test.release.complete(Unit)
+        assertTrue(withTimeout(5_000) { tap.await() && waiting.await() && later.await() })
+        prefetch.join()
+        assertEquals(listOf(gate.id, test.second.id, test.opened.id), test.order)
+    }
+
+    // A page that joins a prefetch already queued for its week waits on it, so the prefetch goes ahead of a page that
+    // asked later.
+    @Test fun aPageJoiningAQueuedPrefetchPromotesIt() = runBlocking {
+        val test = Ordered()
+        val downloads = test.downloads
+        val tap = async { downloads.fetch(gate.id, day) }
+        test.firstStarted.await()
+        val prefetch = launch { downloads.prefetch(listOf(test.second.id)) }
+        test.shows(test.second.id)
+        val joined = async { downloads.fetch(test.second.id, day) }
+        withTimeout(5_000) { downloads.pagesWaitOn.first { test.second.id in it } }
+        val later = async { downloads.fetch(test.opened.id, day) }
+        test.shows(test.opened.id)
+        test.release.complete(Unit)
+        assertTrue(withTimeout(5_000) { tap.await() && joined.await() && later.await() })
+        prefetch.join()
+        assertEquals(listOf(gate.id, test.second.id, test.opened.id), test.order)
     }
 
     @Test fun invalidGateResponseDoesNotCancelOtherPrefetches() = runBlocking {
