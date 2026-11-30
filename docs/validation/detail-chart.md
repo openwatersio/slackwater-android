@@ -6,6 +6,8 @@ Run the JVM chart and timeline regressions with `./gradlew :core:test --tests '*
 
 ## Pinned scrubber §17 scenarios
 
+The numbers are those at the [reviewed commit `6457d71`](https://github.com/openwatersio/slackwater-ios/blob/6457d71b46af0e1c3310e1f8688dffc0db102d33/docs/scrubber.md#17-conformance-scenarios). At the pinned `8ae73ec`, slackwater-ios#973 inserts scenarios 23 to 25 (threshold lines, hodograph and end of prediction), and every later scenario's number is three higher.
+
 | Scenarios | Reproduction or evidence | Coverage boundary |
 | --- | --- | --- |
 | 1–5, opening, interruption, first drag, direction, momentum | `TimelineControllerTest` drives opening and cancellation. `ScrubberConformanceTest` starts real Compose gestures and verifies selected time. | The controller trace checks frame ownership and the 650 ms duration. Device refresh rate varies. |
@@ -31,7 +33,7 @@ Run the JVM chart and timeline regressions with `./gradlew :core:test --tests '*
 | 38, fold | `DetailPostureTest` exercises schedule visibility and pending scroll restoration. See the posture validation for the device setup. | Owned by the detail host. |
 | 39, reach row | `ChartSceneTest.actualModelReadingUsesSelectedSecondAndClassifiesYearOncePerModel` checks the local year, equality at 3 kn, exact value and cache reuse. Harmonic, subordinate and fitted models provide the reader, independently of the visible week. | Online and derived sources have no annual model. |
 
-The pinned [Android parity ledger](../ios-parity.md) defers threshold axis lines, threshold ticks, and a threshold-linked speed ramp until the current-chart and scrubber contracts agree. The detail chart uses the scrubber's zero line and physical speed anchors. It walks observed stops and never assigns a duration to an endpoint clipped by loaded data. Richer prose for grouping windows, a separate rotary visualization and visual confidence treatment remain upstream design decisions.
+The pinned documents decide threshold lines, a rotary hodograph and confidence fog, and the [Android parity ledger](../ios-parity.md) names their owners, #213, #214 and #215. Until they land, the detail chart draws the dashed zero line, a single major-axis strip and no fog. The speed thread keeps its physical anchors. It walks observed stops and never assigns a duration to an endpoint clipped by loaded data, and nothing groups windows into a run summary.
 
 ## Frame and worker ownership
 
