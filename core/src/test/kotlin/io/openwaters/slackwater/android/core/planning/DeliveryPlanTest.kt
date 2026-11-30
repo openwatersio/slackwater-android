@@ -30,12 +30,24 @@ class DeliveryPlanTest {
         assertEquals(events.take(64), plan.notifications)
         assertEquals(events.drop(64), plan.overflow)
         assertEquals(events[63].fire, plan.scheduledThrough[rule.id])
-        val refilled = plan.refill(setOf(events[1].key), events[1].fire, purchased)
+        val delivered = setOf(events[0].key, events[1].key)
+        val refilled = plan.refill(delivered, events[1].fire, purchased)
         assertEquals(events.subList(2, 66), refilled.notifications)
         assertEquals(events.drop(66), refilled.overflow)
         assertEquals(events[65].fire, refilled.scheduledThrough[rule.id])
         assertEquals(plan.horizon, refilled.horizon)
-        assertEquals(refilled, refilled.refill(setOf(events[1].key), events[1].fire, purchased))
+        assertEquals(refilled, refilled.refill(delivered, events[1].fire, purchased))
+    }
+
+    // #249: delivery removes an entry, so one still in the plan after its reminder time was never sent.
+    @Test fun aRefillKeepsAReminderNeverDeliveredWhileItsEventIsAhead() {
+        val early = rule.copy(leadSeconds = 1800)
+        val event = occurrence(60, early)
+        val plan = deliveryPlan(listOf(early), listOf(event), emptyList(), now, purchased)
+        assertEquals(listOf(event), plan.refill(emptySet(), event.fire.plusSeconds(600), purchased).notifications)
+        assertEquals(listOf(event), plan.refill(emptySet(), event.event, purchased).notifications)
+        assertTrue(plan.refill(emptySet(), event.event.plusMillis(1), purchased).notifications.isEmpty())
+        assertTrue(plan.refill(setOf(event.key), event.fire.plusSeconds(600), purchased).notifications.isEmpty())
     }
 
     @Test fun foregroundPreservesAnInexactAlarmStillWaitingInAndroid() {
@@ -47,6 +59,10 @@ class DeliveryPlanTest {
             purchased, previous = first).notifications)
         assertTrue(deliveryPlan(listOf(early), listOf(event), emptyList(), afterFire,
             purchased, previous = first, deliveredKeys = setOf(event.key)).notifications.isEmpty())
+        // A refreshed prediction that moves only the height keeps the waiting reminder, as delivery would accept it.
+        val refreshed = event.copy(heightM = 1.24)
+        assertEquals(listOf(refreshed), deliveryPlan(listOf(early), listOf(refreshed), emptyList(), afterFire,
+            purchased, previous = first.copy(notifications = listOf(event.copy(heightM = 1.23)))).notifications)
     }
 
     @Test fun aScheduledZeroLeadCanArriveOnlyWithinItsEventMinute() {
@@ -59,8 +75,8 @@ class DeliveryPlanTest {
         assertEquals(listOf(event), rebuild(last))
         assertTrue(rebuild(now.plusSeconds(60)).isEmpty())
         assertTrue(rebuild(last, ReminderEntitlement.FreeDay(last)).isEmpty())
-        assertEquals(listOf(event), plan.refill(emptySet(), last, purchased, keepDueBroadcasts = true).notifications)
-        assertTrue(plan.refill(emptySet(), now.plusSeconds(60), purchased, keepDueBroadcasts = true).notifications.isEmpty())
+        assertEquals(listOf(event), plan.refill(emptySet(), last, purchased).notifications)
+        assertTrue(plan.refill(emptySet(), now.plusSeconds(60), purchased).notifications.isEmpty())
         assertFalse(event.copy(fire = now.minusSeconds(60)).isDeliverableAt(now.plusNanos(1)))
         assertFalse(event.copy(originalFire = now.minusSeconds(60)).isDeliverableAt(now.plusNanos(1)))
     }

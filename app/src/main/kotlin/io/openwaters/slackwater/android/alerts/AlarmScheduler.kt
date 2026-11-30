@@ -16,7 +16,10 @@ import io.openwaters.slackwater.android.core.planning.DeliveryPlan
 import io.openwaters.slackwater.android.data.DeliveryPlanStore
 import java.io.IOException
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
+import io.openwaters.slackwater.android.core.planning.AlertOccurrence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -26,19 +29,45 @@ import kotlinx.coroutines.withContext
 
 data class AlarmAccess(val notificationsAllowed: Boolean, val exactAllowed: Boolean)
 
-/** [missed] holds keys whose alarms a failed sync did not install; like a delayed inexact alarm, one past due still goes. */
+/**
+ * Every plan entry still waiting for delivery gets an alarm. Delivery's claim removes an entry from the saved plan, so
+ * one whose reminder time has passed while its event is ahead was never sent, and it goes now, as Android delivers a
+ * delayed inexact alarm (#249). [silenced] holds reminders whose alarms denied notifications cancelled; one of those
+ * that fell due meanwhile is not sent late. [notBefore] holds a later time for a reminder whose delivery failed, which
+ * gives way to the last time an alarm can still be delivered.
+ *
+ * Android holds a newly set alarm for at least five seconds, and delivery takes a moment, so an overdue reminder whose
+ * delivery window closes within [LAST_ARMING] gets no new alarm: a replacement would arrive too late, and an alarm
+ * Android may still hold for it is left alone.
+ */
 internal fun alarmsToSchedule(
     plan: DeliveryPlan?,
     now: Instant,
     access: AlarmAccess,
-    missed: Set<String> = emptySet(),
+    silenced: Set<String> = emptySet(),
+    notBefore: Map<String, Instant> = emptyMap(),
 ): Map<String, Instant> {
     if (plan == null || now > plan.horizon || !access.notificationsAllowed) return emptyMap()
     return plan.notifications.filter { entry ->
         entry.isDeliverableAt(now) && entry.fire <= plan.horizon &&
-            (entry.fire >= now || entry.originalFire != null || entry.key in missed)
-    }.associate { it.key to maxOf(it.fire, now) }
+            (entry.fire >= now || (entry.lastArming >= now && (entry.originalFire != null || entry.key !in silenced)))
+    }.associate { entry ->
+        val retry = notBefore[entry.key]?.let { minOf(it, entry.lastArming) }
+        entry.key to listOfNotNull(entry.fire, now, retry).max()
+    }
 }
+
+internal val LAST_ARMING: Duration = Duration.ofSeconds(10)
+
+/** The last moment an alarm set for this reminder can still be delivered in its window. */
+private val AlertOccurrence.lastArming: Instant
+    get() = (if (atEventTime) event.truncatedTo(ChronoUnit.MINUTES).plusSeconds(60) else event).minus(LAST_ARMING)
+
+/**
+ * After a failed delivery, the next try waits a minute, doubling to about an hour, so a lasting failure wakes the app
+ * about once a minute at most, plus one last try before the window closes.
+ */
+internal fun deliveryRetryDelay(failures: Int): Duration = Duration.ofMinutes(1L shl (failures - 1).coerceIn(0, 6))
 
 class AlarmScheduler internal constructor(
     private val app: Context,
@@ -49,18 +78,16 @@ class AlarmScheduler internal constructor(
     private val accessForTest: AlarmAccess? = null,
 ) {
     /** The durable retry job, as [ReminderSyncWorker] keeps it. */
-    internal interface SyncRetries {
-        /** Queues a retry that owes [owed] as well as what a waiting retry owes. */
-        fun retry(owed: Set<String>)
-        /** Drops what a waiting retry owes. */
-        fun forget()
+    internal fun interface SyncRetries {
+        fun retry()
     }
 
     private val alarmManager = app.getSystemService(AlarmManager::class.java)
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val lock = Mutex()
-    // Process memory; passes run one at a time under [lock]. The retry job keeps a copy that outlives the process.
-    private val missed = mutableSetOf<String>()
+    // Process memory; passes run one at a time under [lock]. A new process tries a failed delivery again at once.
+    private val failedDeliveries = mutableMapOf<String, Int>()
+    private val notBefore = mutableMapOf<String, Instant>()
     private var unsaved = false
 
     fun access(): AlarmAccess {
@@ -74,74 +101,73 @@ class AlarmScheduler internal constructor(
         )
     }
 
-    /**
-     * [owed] adds keys earlier failed syncs did not install, as the retry job carries them. With [retryNew], the job's
-     * own sync, a failure queues a new retry only when it skipped an alarm [owed] does not hold; otherwise the job
-     * retries itself.
-     */
-    suspend fun syncLatest(owed: Set<String> = emptySet(), retryNew: Boolean = false) =
-        sync(owed) { retryNew && !owed.containsAll(it) }
+    /** A failed sync is retried by the caller, such as the reconciliation pass, or by the scheduled job itself. */
+    suspend fun syncLatest() = sync(queue = false)
 
     /**
      * For a caller whose process may end once it returns, such as a receiver: a failed sync is retried by a scheduled
-     * job, which carries the alarms this process still owes so a fresh process can install them. [alarmsCleared] says
-     * Android has dropped every alarm, as at boot, so the saved alarm list names none that exist.
+     * job. [failedDelivery] names a reminder whose delivery just failed; its next alarm waits ([deliveryRetryDelay]).
      */
-    suspend fun syncOrRetryLater(alarmsCleared: Boolean = false) = sync(emptySet(), alarmsCleared) { true }
+    suspend fun syncOrRetryLater(failedDelivery: String? = null) = sync(queue = true, failedDelivery)
 
-    private suspend fun sync(owed: Set<String>, alarmsCleared: Boolean = false, queue: (Set<String>) -> Boolean) =
-        withContext(Dispatchers.IO) {
-            lock.withLock {
-                missed += owed
-                val access = accessForTest ?: access()
-                if (!access.notificationsAllowed) quietly { retries.forget() }
-                try {
-                    applyPlan(latestPlan(), clock.instant(), access, alarmsCleared)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Any failure can leave alarms uninstalled, not only a storage error.
-                    val owing = missed.toSet()
-                    if (queue(owing)) quietly { retries.retry(owing) }
-                    throw e
-                }
+    private suspend fun sync(queue: Boolean, failedDelivery: String? = null) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val now = clock.instant()
+            failedDelivery?.let { key ->
+                val failures = failedDeliveries.getOrDefault(key, 0) + 1
+                failedDeliveries[key] = failures
+                notBefore[key] = now.plus(deliveryRetryDelay(failures))
             }
-        }
-
-    /** The sync's own outcome stands whether or not WorkManager can save the job. */
-    private inline fun quietly(block: () -> Unit) {
-        try {
-            block()
-        } catch (e: Exception) {
-            Log.w("Slackwater", "Reminder alarm retry not updated", e)
+            try {
+                applyPlan(latestPlan(), now, accessForTest ?: access())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Any failure can leave alarms uninstalled, not only a storage error. The saved plan still holds every
+                // reminder not yet delivered, so the retry needs nothing from this process.
+                if (queue) {
+                    try {
+                        retries.retry()
+                    } catch (retryError: Exception) {
+                        Log.w("Slackwater", "Reminder alarm retry not queued", retryError)
+                    }
+                }
+                throw e
+            }
         }
     }
 
-    internal fun applyPlan(plan: DeliveryPlan?, now: Instant, access: AlarmAccess, alarmsCleared: Boolean = false) {
-        // Denied notifications cancel installed alarms for good, so they also end what a failed sync still owed.
-        if (access.notificationsAllowed) missed.retainAll(plan?.notifications.orEmpty().mapTo(mutableSetOf()) { it.key })
-        else missed.clear()
-        val desired = alarmsToSchedule(plan, now, access, missed)
-        // After a boot the list still names alarms and tokens Android has dropped; none of them needs cancelling, and
-        // every alarm this pass fails to install is owed.
-        val previous = if (alarmsCleared) emptySet() else inventory.getStringSet("keys", emptySet()).orEmpty()
-        // An inexact alarm may still be waiting in Android after its fire time.
-        // Keep existing tokens for those entries; a reboot must not recreate the overdue alarm.
-        val delayed = if (access.notificationsAllowed) plan?.notifications.orEmpty().filter {
-            it.fire < now && it.isDeliverableAt(now) && it.key in previous && it.key !in desired
+    internal fun applyPlan(plan: DeliveryPlan?, now: Instant, access: AlarmAccess) {
+        val planned = plan?.notifications.orEmpty()
+        val keys = planned.mapTo(mutableSetOf()) { it.key }
+        failedDeliveries.keys.retainAll(keys)
+        notBefore.keys.retainAll(keys)
+        // Denied notifications cancel every alarm for good: a reminder that falls due before they return is not sent
+        // late. One still ahead when they return is installed as usual, so it leaves the record.
+        val wasSilenced = inventory.getStringSet(SILENCED, emptySet()).orEmpty()
+        val silenced = if (access.notificationsAllowed) {
+            val due = planned.filter { it.fire < now }.mapTo(mutableSetOf()) { it.key }
+            wasSilenced.filterTo(mutableSetOf()) { it in due }
+        } else keys
+        val desired = alarmsToSchedule(plan, now, access, silenced, notBefore)
+        val previous = inventory.getStringSet(KEYS, emptySet()).orEmpty()
+        // An overdue reminder too close to its deadline to arm again keeps any alarm Android may still hold for it,
+        // such as a retry after a failed delivery. Keeping a token whose alarm has fired does no harm.
+        val closing = if (access.notificationsAllowed) planned.filter {
+            it.fire < now && it.isDeliverableAt(now) && it.key in previous && it.key !in desired && it.key !in silenced
         }.mapTo(mutableSetOf()) { it.key } else emptySet()
-        val keep = desired.keys + delayed
+        val keep = desired.keys + closing
         // Record every possibly live token before touching AlarmManager so a retry can cancel it. A failed commit has
         // already put the new list in memory, which a later pass would read as alarms that exist, so put the old one
-        // back; if its own disk write fails too, the next save writes the file. Alarms this pass did not install are
-        // still owed: the next one in this process, or the retry job that carries them, installs them, now if their
-        // reminder time has passed. The file always holds at least what memory lists, so with no new key the save only
-        // brings the file up to date and need not stop the pass.
+        // back; if its own disk write fails too, the next save writes the file. An alarm this pass did not install is
+        // still in the saved plan, so any later sync, in this process or another, installs it, now if its reminder
+        // time has passed. The file always holds at least what memory lists, so with no new key the save only brings
+        // the file up to date and need not stop the pass. A grown silenced record must reach the file before alarms
+        // are cancelled, or a new process would send those reminders late.
         try {
-            saveInventory(previous + keep, required = !previous.containsAll(keep))
+            saveInventory(previous + keep, silenced, required = !previous.containsAll(keep) || !wasSilenced.containsAll(silenced))
         } catch (e: IOException) {
-            unsaved = !inventory.edit().putStringSet("keys", previous).commit()
-            missed += desired.keys - previous
+            unsaved = !inventory.edit().putStringSet(KEYS, previous).putStringSet(SILENCED, wasSilenced).commit()
             throw e
         }
         for (key in previous - keep) {
@@ -163,16 +189,16 @@ class AlarmScheduler internal constructor(
             }
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, token)
         }
-        missed -= desired.keys
         // If this commit fails, memory still lists exactly the alarms that now exist.
-        saveInventory(keep)
+        saveInventory(keep, silenced)
     }
 
-    private fun saveInventory(keys: Set<String>, required: Boolean = true) {
+    private fun saveInventory(keys: Set<String>, silenced: Set<String>, required: Boolean = true) {
         // After a failed commit, memory can match while the file still holds an older list. SharedPreferencesImpl
         // writes an unchanged value then too, since the failed write left its disk state behind memory.
-        if (!unsaved && inventory.getStringSet("keys", emptySet()) == keys) return
-        unsaved = !inventory.edit().putStringSet("keys", keys).commit()
+        if (!unsaved && inventory.getStringSet(KEYS, emptySet()) == keys &&
+            inventory.getStringSet(SILENCED, emptySet()) == silenced) return
+        unsaved = !inventory.edit().putStringSet(KEYS, keys).putStringSet(SILENCED, silenced).commit()
         if (unsaved && required) throw IOException("Could not save reminder alarm inventory")
     }
 
@@ -182,6 +208,8 @@ class AlarmScheduler internal constructor(
 
     companion object {
         const val CHANNEL_ID = "station_reminders"
+        private const val KEYS = "keys"
+        private const val SILENCED = "silenced"
         private const val ACTION = "io.openwaters.slackwater.android.REMINDER"
         private var shared: AlarmScheduler? = null
 

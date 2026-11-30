@@ -9,10 +9,6 @@ import io.openwaters.slackwater.android.data.DeliveryPlanStore
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 
-internal fun retainsScheduledAlarms(action: String?) =
-    action == Intent.ACTION_TIMEZONE_CHANGED || action == Intent.ACTION_TIME_CHANGED ||
-        action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
-
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
@@ -20,31 +16,32 @@ class RescheduleReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED, AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
                 val app = context.applicationContext
                 background {
-                    reschedule(intent.action, AlarmScheduler.get(app), refill = { keepDueBroadcasts ->
+                    reschedule(AlarmScheduler.get(app), refill = {
                         val access = ReminderAccessStore.get(app).current()
-                        DeliveryPlanStore.get(app).refill(emptySet(), Instant.now(), access, keepDueBroadcasts)
-                    }, retry = { ReminderSyncWorker.retry(app, emptySet()) })
+                        DeliveryPlanStore.get(app).refill(emptySet(), Instant.now(), access)
+                    }, retry = { ReminderSyncWorker.retry(app) })
                 }
             }
         }
     }
 }
 
-/** A failed refill or sync leaves the retry job, which redoes both. */
-internal suspend fun reschedule(
-    action: String?, scheduler: AlarmScheduler, refill: suspend (keepDueBroadcasts: Boolean) -> Unit, retry: () -> Unit,
-) {
+/**
+ * The refill keeps a reminder whose time passed while no alarm held it, as at boot, and the sync sends it now while its
+ * event is ahead (#249). A failed refill or sync leaves the retry job, which redoes both.
+ */
+internal suspend fun reschedule(scheduler: AlarmScheduler, refill: suspend () -> Unit, retry: () -> Unit) {
     val refilled = try {
-        refill(retainsScheduledAlarms(action))
+        refill()
         true
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        // The saved plan's alarms ahead are still worth installing now.
+        // The saved plan's alarms are still worth installing now.
         Log.w("Slackwater", "Reminder plan not refilled; will retry", e)
         false
     }
-    scheduler.syncOrRetryLater(alarmsCleared = action == Intent.ACTION_BOOT_COMPLETED)
+    scheduler.syncOrRetryLater()
     // A failed sync has queued the job already.
     if (!refilled) retry()
 }

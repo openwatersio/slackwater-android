@@ -49,26 +49,30 @@ data class DeliveryPlan(
     val scheduledThrough: Map<UUID, Instant>
         get() = notifications.groupBy { it.ruleId }.mapValues { (_, entries) -> entries.maxOf { it.fire } }
 
-    /** Background delivery can only promote entries from the saved plan. */
-    fun refill(
-        deliveredKeys: Set<String>,
-        now: Instant,
-        entitlement: ReminderEntitlement,
-        keepDueBroadcasts: Boolean = false,
-    ): DeliveryPlan {
+    /**
+     * Background delivery can only promote entries from the saved plan. An entry whose reminder time has passed stays
+     * while its event is ahead: it was never delivered, since delivery removes it, so the alarm sync sends it now (#249).
+     */
+    fun refill(deliveredKeys: Set<String>, now: Instant, entitlement: ReminderEntitlement): DeliveryPlan {
         fun eligible(entry: AlertOccurrence): Boolean = entry.key !in deliveredKeys &&
             entry.fire <= horizon && entitlement.allows(maxOf(now, entry.fire))
         // A rule edit brings forward one reminder, so a plan never holds two for one rule, including a plan an older
         // build wrote.
         val brought = mutableSetOf<UUID>()
         val pending = notifications.filter {
-            eligible(it) && (it.fire >= now || ((keepDueBroadcasts || it.originalFire != null) && it.isDeliverableAt(now))) &&
-                (it.originalFire == null || brought.add(it.ruleId))
+            eligible(it) && it.isDeliverableAt(now) && (it.originalFire == null || brought.add(it.ruleId))
         }
         val remaining = pending + overflow.filter { eligible(it) && it.fire >= now }
         return copy(notifications = remaining.take(REMINDER_BUDGET), overflow = remaining.drop(REMINDER_BUDGET))
     }
 }
+
+/**
+ * The same reminder as delivery checks it: key, reminder time and window. A refreshed prediction can move a height or
+ * a window's close without making a waiting reminder a new one.
+ */
+private fun AlertOccurrence.sameReminder(other: AlertOccurrence) =
+    key == other.key && fire == other.fire && originalFire == other.originalFire && noWindow == other.noWindow
 
 private data class ReminderIdentity(val station: StationId, val trigger: AlertTrigger, val event: Instant, val lead: Long)
 
@@ -98,7 +102,7 @@ fun deliveryPlan(
     val immediateRules = occurrences.filter {
         val waiting = alreadyScheduled[it.key]
         it.ruleId in enabled && it.key !in deliveredKeys && it.isDeliverableAt(now) && it.fire < now &&
-            entitlement.allows(now) && (waiting == it || (waiting?.originalFire == it.fire && it.event > now))
+            entitlement.allows(now) && (waiting?.sameReminder(it) == true || (waiting?.originalFire == it.fire && it.event > now))
     }.mapTo(mutableSetOf()) { it.ruleId }
     val notifications = occurrences.sortedBy { it.event }.mapNotNull { occurrence ->
         val rule = enabled[occurrence.ruleId] ?: return@mapNotNull null
@@ -107,9 +111,10 @@ fun deliveryPlan(
         if (!entitlement.allows(now)) return@mapNotNull null
 
         val pending = alreadyScheduled[occurrence.key]
-        // Android can still deliver a previously scheduled inexact alarm after its fire time. It stays, and as a
-        // reminder that is due it takes the rule's one overdue slot; an edit of its rule sends it now.
-        if (pending == occurrence) {
+        // One still in the plan after its fire time was never delivered, since delivery removes it: Android may hold a
+        // delayed inexact alarm for it, or none after a failed sync or a boot. It stays, and the alarm sync sends it now
+        // (#249). As a reminder that is due it takes the rule's one overdue slot; an edit of its rule sends it now.
+        if (pending?.sameReminder(occurrence) == true) {
             immediateRules.add(rule.id)
             return@mapNotNull if (rule.id in newlySavedRuleIds) occurrence.copy(fire = now, originalFire = occurrence.fire) else occurrence
         }

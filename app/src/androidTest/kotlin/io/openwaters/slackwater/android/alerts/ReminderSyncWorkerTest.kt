@@ -2,7 +2,6 @@ package io.openwaters.slackwater.android.alerts
 
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.ListenableWorker
 import androidx.work.WorkManager
@@ -19,7 +18,6 @@ import org.junit.Test
 
 class ReminderSyncWorkerTest {
     private val app = InstrumentationRegistry.getInstrumentation().targetContext
-    private val allowed = AlarmAccess(notificationsAllowed = true, exactAllowed = false)
     private val now = Instant.now()
 
     private fun pending(entry: AlertOccurrence) = PendingIntent.getBroadcast(app, 0, AlarmScheduler.intent(app, entry.key),
@@ -29,20 +27,13 @@ class ReminderSyncWorkerTest {
     private fun entry(fireMinutes: Long) =
         AlertOccurrence(UUID.randomUUID(), now.plusSeconds(7200 + fireMinutes * 60), now.plusSeconds(fireMinutes * 60))
 
-    private class Retries : AlarmScheduler.SyncRetries {
-        val queued = mutableListOf<Set<String>>()
-        var forgotten = 0
-        override fun retry(owed: Set<String>) { queued += owed }
-        override fun forget() { forgotten++ }
-    }
-
-    /** Each call is a scheduler in a new process: it knows only the saved list and what it is handed. */
+    /** Each call is a scheduler in a new process: it knows only the saved list and the saved plan. */
     private class Device(val app: Context, val file: String) {
         val disk = app.getSharedPreferences(file, Context.MODE_PRIVATE)
-        val retries = Retries()
+        var queued = 0
         var plan: DeliveryPlan? = null
-        fun scheduler(inventory: FailingInventory, at: Instant, access: AlarmAccess = AlarmAccess(true, false)) =
-            AlarmScheduler(app, inventory, Clock.fixed(at, ZoneOffset.UTC), { plan }, retries, access)
+        fun scheduler(inventory: FailingInventory, at: Instant) =
+            AlarmScheduler(app, inventory, Clock.fixed(at, ZoneOffset.UTC), { plan }, { queued++ }, AlarmAccess(true, false))
         fun clear(at: Instant) {
             scheduler(FailingInventory(disk), at).applyPlan(null, at, AlarmAccess(true, false))
             app.deleteSharedPreferences(file)
@@ -53,45 +44,36 @@ class ReminderSyncWorkerTest {
 
     @Test fun aFailedReceiverSyncQueuesARetryThatAFreshProcessCompletes() = runBlocking {
         val device = Device(app, "alarm-test-${UUID.randomUUID()}")
-        val owed = entry(10)
-        // Delivered while the retry waited, so the plan no longer holds it.
-        val delivered = entry(15)
+        val skipped = entry(10)
         val added = entry(120)
-        device.plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(owed), emptyList())
+        device.plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(skipped), emptyList())
         // After the reminder time, in processes that never saw the failure.
-        val later = owed.fire.plusSeconds(60)
+        val later = skipped.fire.plusSeconds(60)
         val failing = FailingInventory(device.disk).apply { failing = true }
         try {
             assertTrue(failure { device.scheduler(failing, now).syncOrRetryLater() } is IOException)
-            assertEquals(listOf(setOf(owed.key)), device.retries.queued)
-            assertNull(pending(owed))
+            assertEquals(1, device.queued)
+            assertNull(pending(skipped))
 
-            // A job whose sync fails again retries itself, with nothing new to carry.
-            val input = device.retries.queued.single() + delivered.key
-            assertEquals(ListenableWorker.Result.retry(), ReminderSyncWorker.run(device.scheduler(failing, later), input) {})
-            assertEquals(1, device.retries.queued.size)
+            // A job whose sync fails again retries itself, and queues no other.
+            device.plan = device.plan!!.copy(notifications = listOf(skipped, added))
+            assertEquals(ListenableWorker.Result.retry(), ReminderSyncWorker.run(device.scheduler(failing, later)) {})
+            assertEquals(1, device.queued)
+            assertNull(pending(skipped))
 
-            // One that skips an alarm its input lacks queues a job that owes both.
-            device.plan = device.plan!!.copy(notifications = listOf(owed, added))
-            assertEquals(ListenableWorker.Result.retry(), ReminderSyncWorker.run(device.scheduler(failing, later), input) {})
-            assertEquals(setOf(owed.key, added.key), device.retries.queued.last())
-            assertNull(pending(owed))
-
-            // Once storage recovers, only the job says the overdue reminder is owed, and it goes now.
+            // Once storage recovers, the saved plan still holds the overdue reminder, and it goes now.
             failing.failing = false
-            val recovered = device.retries.queued.last()
-            assertEquals(ListenableWorker.Result.success(), ReminderSyncWorker.run(device.scheduler(failing, later), recovered) {})
-            assertNotNull(pending(owed))
+            assertEquals(ListenableWorker.Result.success(), ReminderSyncWorker.run(device.scheduler(failing, later)) {})
+            assertNotNull(pending(skipped))
             assertNotNull(pending(added))
-            assertNull(pending(delivered))
-            assertEquals(setOf(owed.key, added.key), FailingInventory(device.disk).getStringSet("keys", null))
+            assertEquals(setOf(skipped.key, added.key), FailingInventory(device.disk).getStringSet("keys", null))
         } finally {
             failing.failing = false
             device.clear(later)
         }
     }
 
-    @Test fun aFailedBootSyncOwesAlarmsTheSavedListStillNames() = runBlocking {
+    @Test fun aFailedBootSyncInstallsTheAlarmsTheSavedListStillNames() = runBlocking {
         val device = Device(app, "alarm-test-${UUID.randomUUID()}")
         val listed = entry(10)
         // Promoted from overflow by the boot's refill, so the list must change.
@@ -103,29 +85,15 @@ class ReminderSyncWorkerTest {
         assertNull(pending(listed))
         val failing = FailingInventory(device.disk).apply { failNext = 1 }
         try {
-            assertTrue(failure { device.scheduler(failing, now).syncOrRetryLater(alarmsCleared = true) } is IOException)
-            assertEquals(listOf(setOf(listed.key, promoted.key)), device.retries.queued)
-            // Past both reminder times, a listed key would otherwise count as an alarm Android still holds.
+            assertTrue(failure { reschedule(device.scheduler(failing, now), refill = {}, retry = {}) } is IOException)
+            assertEquals(1, device.queued)
+            // Past both reminder times, a listed key no longer counts as an alarm Android still holds.
             assertEquals(ListenableWorker.Result.success(),
-                ReminderSyncWorker.run(device.scheduler(FailingInventory(device.disk), later), device.retries.queued.single()) {})
+                ReminderSyncWorker.run(device.scheduler(FailingInventory(device.disk), later)) {})
             assertNotNull(pending(listed))
             assertNotNull(pending(promoted))
         } finally {
             device.clear(later)
-        }
-    }
-
-    @Test fun deniedNotificationsForgetWhatTheJobOwes() = runBlocking {
-        val device = Device(app, "alarm-test-${UUID.randomUUID()}")
-        val owed = entry(10)
-        device.plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(owed), emptyList())
-        try {
-            device.scheduler(FailingInventory(device.disk), now, allowed.copy(notificationsAllowed = false)).syncOrRetryLater()
-            assertEquals(1, device.retries.forgotten)
-            device.scheduler(FailingInventory(device.disk), now).syncOrRetryLater()
-            assertEquals(1, device.retries.forgotten)
-        } finally {
-            device.clear(now)
         }
     }
 
@@ -134,11 +102,9 @@ class ReminderSyncWorkerTest {
         val ahead = entry(30)
         device.plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(ahead), emptyList())
         var refillRetries = 0
-        var kept: Boolean? = null
         try {
-            reschedule(Intent.ACTION_BOOT_COMPLETED, device.scheduler(FailingInventory(device.disk), now),
-                refill = { kept = it; throw IOException("refill") }, retry = { refillRetries++ })
-            assertEquals(false, kept)
+            reschedule(device.scheduler(FailingInventory(device.disk), now),
+                refill = { throw IOException("refill") }, retry = { refillRetries++ })
             assertNotNull(pending(ahead))
             assertEquals(1, refillRetries)
 
@@ -146,48 +112,41 @@ class ReminderSyncWorkerTest {
             val failing = FailingInventory(device.disk).apply { failing = true }
             device.plan = device.plan!!.copy(notifications = listOf(ahead, entry(40)))
             assertTrue(failure {
-                reschedule(Intent.ACTION_TIMEZONE_CHANGED, device.scheduler(failing, now),
-                    refill = { kept = it; throw IOException("refill") }, retry = { refillRetries++ })
+                reschedule(device.scheduler(failing, now), refill = { throw IOException("refill") }, retry = { refillRetries++ })
             } is IOException)
-            assertEquals(true, kept)
             assertEquals(1, refillRetries)
-            assertEquals(1, device.retries.queued.size)
+            assertEquals(1, device.queued)
         } finally {
             device.clear(now)
         }
     }
 
-    @Test fun aJobWhoseRefillFailsStillInstallsWhatItOwesAndRetries() = runBlocking {
+    @Test fun aJobWhoseRefillFailsStillInstallsTheSavedPlanAndRetries() = runBlocking {
         val device = Device(app, "alarm-test-${UUID.randomUUID()}")
-        val owed = entry(10)
-        device.plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(owed), emptyList())
-        val later = owed.fire.plusSeconds(60)
+        val overdue = entry(10)
+        device.plan = DeliveryPlan(now.plusSeconds(86_400), emptyList(), listOf(overdue), emptyList())
+        val later = overdue.fire.plusSeconds(60)
         try {
-            val result = ReminderSyncWorker.run(device.scheduler(FailingInventory(device.disk), later), setOf(owed.key)) {
+            val result = ReminderSyncWorker.run(device.scheduler(FailingInventory(device.disk), later)) {
                 throw IOException("refill")
             }
             assertEquals(ListenableWorker.Result.retry(), result)
-            assertNotNull(pending(owed))
-            assertTrue(device.retries.queued.isEmpty())
+            assertNotNull(pending(overdue))
+            assertEquals(0, device.queued)
         } finally {
             device.clear(later)
         }
     }
 
-    @Test fun aNewRetryReplacesTheWaitingOneAndKeepsWhatItOwed() {
+    @Test fun aNewRetryReplacesTheWaitingOne() {
         val work = WorkManager.getInstance(app)
-        val first = "${UUID.randomUUID()}.1"
-        val second = "${UUID.randomUUID()}.2"
         fun waiting() = work.getWorkInfosForUniqueWork(ReminderSyncWorker.NAME).get().filter { !it.state.isFinished }
         try {
             work.cancelUniqueWork(ReminderSyncWorker.NAME).result.get()
-            ReminderSyncWorker.retry(app, setOf(first))
-            // The first may come from a process that has ended, and only the job says what it owes.
-            ReminderSyncWorker.retry(app, setOf(second))
-            assertEquals(setOf(first, second), ReminderSyncWorker.owed(waiting().single().tags))
-
-            ReminderSyncWorker.retries(app).forget()
-            assertEquals(emptySet<String>(), ReminderSyncWorker.owed(waiting().single().tags))
+            ReminderSyncWorker.retry(app)
+            val first = waiting().single().id
+            ReminderSyncWorker.retry(app)
+            assertNotEquals(first, waiting().single().id)
         } finally {
             work.cancelUniqueWork(ReminderSyncWorker.NAME).result.get()
         }

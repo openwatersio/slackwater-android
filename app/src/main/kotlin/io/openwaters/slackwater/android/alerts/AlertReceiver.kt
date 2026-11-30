@@ -67,6 +67,7 @@ class AlertReceiver : BroadcastReceiver() {
 
     internal suspend fun deliver(app: Context, key: String, clock: Clock = Clock.systemUTC()) {
         val scheduler = AlarmScheduler.get(app)
+        var failed = false
         try {
             alertInputLock.withLock {
                 val plans = DeliveryPlanStore.get(app)
@@ -86,9 +87,14 @@ class AlertReceiver : BroadcastReceiver() {
                     }
                 }
             }
+        } catch (e: Exception) {
+            // If the claim was not saved, the plan still holds the reminder, and the sync below arms it again after a
+            // wait. If posting failed after the claim, the plan no longer holds it and nothing is armed.
+            if (e !is CancellationException) failed = true
+            throw e
         } finally {
             // The claim above is made once; a retry only syncs the plan it saved.
-            scheduler.syncOrRetryLater()
+            scheduler.syncOrRetryLater(failedDelivery = key.takeIf { failed })
         }
     }
 

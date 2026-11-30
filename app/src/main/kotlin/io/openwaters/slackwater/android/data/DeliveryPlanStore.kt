@@ -112,9 +112,7 @@ class DeliveryPlanStore internal constructor(private val data: DataStore<Prefere
         }
     }
 
-    suspend fun refill(
-        deliveredKeys: Set<String>, now: Instant, entitlement: ReminderEntitlement, keepDueBroadcasts: Boolean = false,
-    ): DeliveryPlan? {
+    suspend fun refill(deliveredKeys: Set<String>, now: Instant, entitlement: ReminderEntitlement): DeliveryPlan? {
         val updated = data.edit { prefs ->
             val previous = prefs[planKey]?.decodePlan() ?: return@edit
             val delivered = prefs.delivered(now)
@@ -122,7 +120,8 @@ class DeliveryPlanStore internal constructor(private val data: DataStore<Prefere
                 if (entry.key in deliveredKeys && entry.isDeliverableAt(now)) delivered[entry.key] = entry.keepClaimThrough
             }
             prefs[deliveredKey] = JSONObject(delivered.mapValues { it.value.toString() }).toString()
-            prefs[planKey] = previous.refill(deliveredKeys, now, entitlement, keepDueBroadcasts).encode()
+            // A claimed reminder never stays in the plan, so a due entry left in it is one still to send.
+            prefs[planKey] = previous.refill(deliveredKeys + delivered.keys, now, entitlement).encode()
         }
         return updated[planKey]?.decodePlan()
     }
@@ -139,7 +138,8 @@ class DeliveryPlanStore internal constructor(private val data: DataStore<Prefere
             claimed = valid && expected.isDeliverableAt(now) && entitlement.allows(now) && expected.key !in delivered
             if (claimed) delivered[expected.key] = expected.keepClaimThrough
             prefs[deliveredKey] = JSONObject(delivered.mapValues { it.value.toString() }).toString()
-            prefs[planKey] = previous.refill(setOf(expected.key), now, entitlement, keepDueBroadcasts = true).encode()
+            // The claim and the plan without this entry are saved together, so the entry cannot be sent again late.
+            prefs[planKey] = previous.refill(setOf(expected.key), now, entitlement).encode()
         }
         return claimed
     }
