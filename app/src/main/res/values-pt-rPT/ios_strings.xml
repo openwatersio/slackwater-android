@@ -107,6 +107,13 @@
     <string name="chooser_you">"si"</string>
     <string name="chooser_shown">"Mostrada"</string>
     <string name="detail_none">"Nenhuma medida"</string>
+    <string name="detail_flood_direction">"Direção da enchente"</string>
+    <string name="detail_ebb_direction">"Direção da vazante"</string>
+    <string name="detail_noaa_current_footer">"Previsão harmónica de correntes NOAA. Direção da enchente %1$d°T. As velocidades usam %2$s."</string>
+    <string name="detail_sub_current_footer">"%1$s. Direção da enchente %2$d°T."</string>
+    <string name="detail_sub_current_reference">"Estação subordinada NOAA: estofos e máximos de %1$s, corrigidos pelos desvios publicados"</string>
+    <string name="detail_sub_current_own">"Estação subordinada NOAA: estofos e máximos, corrigidos pelos desvios publicados"</string>
+    <string name="detail_chs_current_footer">"Dados descarregados do CHS (IWLS), depois ajustados e calculados neste dispositivo. Estas previsões não são publicadas pelo CHS. Direção da enchente %1$d°T."</string>
     <string name="detail_network_missing">"Sem ligação até %1$s"</string>
     <string name="detail_context">"Contexto de marés grandes: %1$s. Isto não é uma previsão para esta passagem."</string>
     <string name="detail_instead">"Experimente %1$s"</string>
@@ -184,7 +191,7 @@
     <string name="pdf_event">"Evento"</string>
     <string name="pdf_height">"Altura"</string>
     <string name="pdf_speed">"Velocidade"</string>
-    <string name="pdf_set">"Pôr"</string>
+    <string name="pdf_set">"Direção"</string>
     <string name="pdf_day">"Dia"</string>
     <string name="pdf_high">"Preia-mar"</string>
     <string name="pdf_low">"Baixa-mar"</string>

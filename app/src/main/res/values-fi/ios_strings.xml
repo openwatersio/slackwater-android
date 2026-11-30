@@ -107,6 +107,13 @@
     <string name="chooser_you">"sinä"</string>
     <string name="chooser_shown">"Näytetään"</string>
     <string name="detail_none">"Ei mittauksia"</string>
+    <string name="detail_flood_direction">"Nousuvirtauksen suunta"</string>
+    <string name="detail_ebb_direction">"Laskuvirtauksen suunta"</string>
+    <string name="detail_noaa_current_footer">"NOAA:n harmoninen virtausennuste. Nousuvirtauksen suunta %1$d°T. Nopeuksien yksikkö on %2$s."</string>
+    <string name="detail_sub_current_footer">"%1$s. Nousuvirtauksen suunta %2$d°T."</string>
+    <string name="detail_sub_current_reference">"NOAA:n alisteinen asema: aseman %1$s virran tyyntymishetket ja maksimit, korjattu julkaistuilla arvoilla"</string>
+    <string name="detail_sub_current_own">"NOAA:n alisteinen asema: virran tyyntymishetket ja maksimit, korjattu julkaistuilla arvoilla"</string>
+    <string name="detail_chs_current_footer">"Ladattu CHS:stä (IWLS), sitten sovitettu ja laskettu tällä laitteella. Nämä eivät ole CHS:n julkaisemia ennusteita. Nousuvirtauksen suunta %1$d°T."</string>
     <string name="detail_network_missing">"Ilman verkkoyhteyttä %1$s asti"</string>
     <string name="detail_context">"Suurten vuorovesien tausta: %1$s. Tämä ei ole ennuste tälle salmelle."</string>
     <string name="detail_instead">"Kokeile sen sijaan asemaa %1$s"</string>
@@ -184,7 +191,7 @@
     <string name="pdf_event">"Tapahtuma"</string>
     <string name="pdf_height">"Korkeus"</string>
     <string name="pdf_speed">"Nopeus"</string>
-    <string name="pdf_set">"Lasku"</string>
+    <string name="pdf_set">"Suunta"</string>
     <string name="pdf_day">"Päivä"</string>
     <string name="pdf_high">"Ylävesi"</string>
     <string name="pdf_low">"Alavesi"</string>
