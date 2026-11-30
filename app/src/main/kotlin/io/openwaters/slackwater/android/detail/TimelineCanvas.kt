@@ -136,21 +136,27 @@ internal fun TimelineCanvas(
         }
     }
     val sky = remember(bodies, starField) { bodies?.copy(stars = starField?.second.orEmpty()) }
-    val sampled = remember(scene, selected, useFeet, speedUnit, bearingDegrees, locale) {
-        scene.lead(selected, useFeet, speedUnit, bearingDegrees, locale)
+    // A harmonic or fitted tide's height at one moment is cheap enough for the frame that shows it (#247), so the lead
+    // reads the exact height from the first frame and through a drag, never the interpolation (scrubber §9.1, §12.1).
+    val framedModel = (chartModel as? ChartModel.Tide)?.takeUnless { it.subordinate }
+    val framed = remember(scene, selected, framedModel, useFeet, speedUnit, bearingDegrees, locale) {
+        scene.lead(selected, useFeet, speedUnit, bearingDegrees, locale, framedModel)
     }
-    var precise by remember(scene, chartModel, useFeet, speedUnit, bearingDegrees, locale) {
+    // A subordinate tide or a current is still read off the main thread, and its reading shows once it lands for the
+    // same moment. Until #247's knot-based evaluation lands, a subordinate station's lead shows the interpolation first.
+    val offMainModel = chartModel?.takeUnless { it === framedModel }
+    var precise by remember(scene, offMainModel, useFeet, speedUnit, bearingDegrees, locale) {
         mutableStateOf<Pair<Instant, ChartLead>?>(null)
     }
     // A new week rebuilds the scene, and its state word and turns with it, but a tide model gives the same height at the
     // same moment. That height stays over the new scene's reading until the model is asked again, so the lead does not
     // flip to the interpolated height meanwhile (scrubber §9.1). A current's model reading also decides its state and
     // set, so it is not carried apart from them.
-    var exactValue by remember(chartModel, useFeet, speedUnit, bearingDegrees, locale) {
+    var exactValue by remember(offMainModel, useFeet, speedUnit, bearingDegrees, locale) {
         mutableStateOf<Pair<Instant, String>?>(null)
     }
-    LaunchedEffect(scene, chartModel, useFeet, speedUnit, bearingDegrees, locale) {
-        if (chartModel != null) snapshotFlow { latestTime }.conflate().collect { at ->
+    LaunchedEffect(scene, offMainModel, useFeet, speedUnit, bearingDegrees, locale) {
+        if (offMainModel != null) snapshotFlow { latestTime }.conflate().collect { at ->
             val reading = withContext(Dispatchers.Default) {
                 scene.lead(
                     at,
@@ -158,18 +164,18 @@ internal fun TimelineCanvas(
                     speedUnit,
                     bearingDegrees,
                     locale,
-                    chartModel
+                    offMainModel
                 )
             }
             if (latestTime == at) {
                 precise = at to reading
-                if (chartModel is ChartModel.Tide && reading.value.isNotEmpty()) exactValue = at to reading.value
+                if (offMainModel is ChartModel.Tide && reading.value.isNotEmpty()) exactValue = at to reading.value
             }
         }
     }
     val lead = precise?.takeIf { it.first == selected }?.second
-        ?: exactValue?.takeIf { it.first == selected && sampled.value.isNotEmpty() }?.let { sampled.copy(value = it.second) }
-        ?: sampled
+        ?: exactValue?.takeIf { it.first == selected && framed.value.isNotEmpty() }?.let { framed.copy(value = it.second) }
+        ?: framed
     val reach by produceState(false, chartModel, modelYear, zone) {
         value = false
         if (chartModel is ChartModel.Current) value =

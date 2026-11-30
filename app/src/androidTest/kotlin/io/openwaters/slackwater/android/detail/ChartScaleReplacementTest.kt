@@ -52,7 +52,7 @@ class ChartScaleReplacementTest {
     private fun exerciseReplacement(fixed: Boolean) {
         val station = StationIdentity(StationId("test"), "Test", "", Double.NaN, Double.NaN, StationKind.Tide)
         var series by mutableStateOf(tide(1.0))
-        fun model(offset: Double) = ChartModel.Tide { at, _, _ -> listOf(TidePoint(at, offset)) }
+        fun model(offset: Double) = ChartModel.Tide(subordinate = false) { at, _, _ -> listOf(TidePoint(at, offset)) }
         var source by mutableStateOf(if (fixed) null else model(1.0))
         compose.setContent {
             density = LocalDensity.current.density
