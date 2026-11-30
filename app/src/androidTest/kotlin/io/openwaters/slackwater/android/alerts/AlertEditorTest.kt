@@ -268,7 +268,8 @@ class AlertEditorTest {
     @Test fun aHeightTooLargeToShowInFeetCannotBeSaved() {
         editCrossing(HeightUnits.METRIC)
         compose.onNodeWithText("Set alert for", substring = true).performClick()
-        compose.onNode(hasSetTextAction()).performTextReplacement("1e308")
+        // 1e308 m, finite in metres but not in feet.
+        compose.onNode(hasSetTextAction()).performTextReplacement("1" + "0".repeat(308))
         compose.onNodeWithText("Save").assertIsNotEnabled()
     }
 

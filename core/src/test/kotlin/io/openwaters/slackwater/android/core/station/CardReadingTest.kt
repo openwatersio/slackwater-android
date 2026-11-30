@@ -188,6 +188,33 @@ class CardReadingTest {
         assertFalse(heightShowsInEitherUnit(Double.NaN))
     }
 
+    @Test fun aHeightIsReadInTheLocaleItIsPrintedIn() {
+        val german = Locale.GERMANY
+        assertEquals(2.5, requireNotNull(parseHeightValue("2,5", german)), 0.0)
+        // What the editor shows reads back as the same number.
+        assertEquals(8.4, requireNotNull(parseHeightValue(formatHeightValue(8.4 * 0.3048, true, german), german)), 0.0)
+        assertEquals(2.5, requireNotNull(parseHeightValue("2.5", german)), 0.0)
+        assertEquals(2.5, requireNotNull(parseHeightValue(" 2.5 ", Locale.US)), 0.0)
+        assertEquals(-0.5, requireNotNull(parseHeightValue("-0,5", german)), 0.0)
+        // Swedish prints a true minus sign.
+        val swedish = Locale.forLanguageTag("sv-SE")
+        assertEquals(-0.5, requireNotNull(parseHeightValue(formatHeightValue(-0.5, false, swedish), swedish)), 0.0)
+        // Hebrew and Arabic can put a bidi mark before the minus sign, and Arabic can print its own digits.
+        for (tag in listOf("he-IL", "ar-EG", "fa-IR")) {
+            val locale = Locale.forLanguageTag(tag)
+            assertEquals(tag, -0.3, requireNotNull(parseHeightValue(formatHeightValue(-0.3, false, locale), locale)), 0.0)
+        }
+        assertEquals(-0.3, requireNotNull(parseHeightValue("‎-0.30", Locale.forLanguageTag("he-IL"))), 0.0)
+        assertEquals(10.0, requireNotNull(parseHeightValue("10", Locale.US)), 0.0)
+        // In English a comma groups digits, which a height never does.
+        assertNull(parseHeightValue("2,5", Locale.US))
+        assertNull(parseHeightValue("1e3", Locale.US))
+        assertNull(parseHeightValue("1.000,5", german))
+        assertNull(parseHeightValue("NaN", Locale.US))
+        assertNull(parseHeightValue("", german))
+        assertNull(parseHeightValue("-", german))
+    }
+
     @Test fun valuesFormatInTheChosenUnits() {
         assertEquals("4.2", formatHeightValue(1.28, imperial = true, Locale.US))
         assertEquals("1.28", formatHeightValue(1.28, imperial = false, Locale.US))

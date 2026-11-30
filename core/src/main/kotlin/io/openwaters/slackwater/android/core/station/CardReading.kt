@@ -12,6 +12,7 @@ import io.openwaters.slackwater.compassPoint
 import io.openwaters.slackwater.readTide
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.time.Duration
 import java.time.Instant
@@ -140,6 +141,28 @@ fun heightInUnit(metres: Double, imperial: Boolean): Double = if (imperial) metr
 
 /** A height read in feet or metres, in metres. */
 fun heightInMetres(value: Double, imperial: Boolean): Double = if (imperial) value * METRES_PER_FOOT else value
+
+private val PLAIN_DECIMAL = Regex("-?(\\d+\\.?\\d*|\\.\\d+)")
+
+/**
+ * A height typed in feet or metres, read in [locale] as [formatHeightValue] prints it there: its digits, minus sign
+ * and decimal separator, so a German reader's "2,5" is 2.5. A dot is a decimal point in every locale, since the
+ * printed heights never group digits. Null for anything else, an exponent or a grouped number among them.
+ */
+fun parseHeightValue(text: String, locale: Locale): Double? {
+    val symbols = DecimalFormatSymbols.getInstance(locale)
+    val zero = symbols.zeroDigit
+    // Hebrew, Arabic and Persian print a bidi mark before the minus sign.
+    val plain = text.trim().filterNot { Character.getType(it) == Character.FORMAT.toInt() }.map { c ->
+        when {
+            c in zero..zero + 9 -> '0' + (c - zero)
+            c == symbols.decimalSeparator -> '.'
+            c == symbols.minusSign || c == '−' -> '-'
+            else -> c
+        }
+    }.joinToString("")
+    return plain.takeIf(PLAIN_DECIMAL::matches)?.toDouble()
+}
 
 /** Whether a height in metres stays finite in both units, so [formatHeightValue] can print it in either. */
 fun heightShowsInEitherUnit(metres: Double): Boolean = metres.isFinite() && (metres / METRES_PER_FOOT).isFinite()

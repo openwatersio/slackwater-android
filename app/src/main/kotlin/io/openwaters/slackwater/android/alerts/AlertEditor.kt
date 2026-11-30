@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.openwaters.slackwater.android.R
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
@@ -18,12 +19,12 @@ import io.openwaters.slackwater.android.core.station.StationKind
 import io.openwaters.slackwater.android.core.station.formatHeightValue
 import io.openwaters.slackwater.android.core.station.heightInMetres
 import io.openwaters.slackwater.android.core.station.heightShowsInEitherUnit
+import io.openwaters.slackwater.android.core.station.parseHeightValue
 import io.openwaters.slackwater.android.data.AndroidPredictionRepository
 import io.openwaters.slackwater.android.data.HeightUnits
 import io.openwaters.slackwater.android.data.ModelStore
 import io.openwaters.slackwater.android.data.ReadingPreferencesStore
 import java.time.Instant
-import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -64,12 +65,13 @@ fun AlertEditor(initial: AlertEditorDraft, premium: Boolean, heightUnits: Height
     var enabled by rememberSaveable(original) { mutableStateOf(original.enabled || original.slackNeedsReview) }
     val crossing = original.trigger as? AlertTrigger.TideCrossing
     val imperial = heightUnits == HeightUnits.IMPERIAL
-    // The field reads and takes the height in the reader's unit, rounded as the lead prints it.
-    val shown = crossing?.takeUnless { original.heightNeedsReview }?.let { formatHeightValue(it.heightM, imperial, Locale.ROOT) }.orEmpty()
-    var height by rememberSaveable(original, heightUnits) { mutableStateOf(shown) }
+    // The field reads and takes the height in the reader's unit and locale, rounded as the lead prints it.
+    val locale = LocalConfiguration.current.locales[0]
+    val shown = crossing?.takeUnless { original.heightNeedsReview }?.let { formatHeightValue(it.heightM, imperial, locale) }.orEmpty()
+    var height by rememberSaveable(original, heightUnits, locale) { mutableStateOf(shown) }
     // Text left as shown keeps the stored height, so saving in feet does not move a threshold set in metres.
     val level = if (crossing != null && shown.isNotEmpty() && height == shown) crossing.heightM
-        else height.toDoubleOrNull()?.let { heightInMetres(it, imperial) }?.takeIf(::heightShowsInEitherUnit)
+        else parseHeightValue(height, locale)?.let { heightInMetres(it, imperial) }?.takeIf(::heightShowsInEitherUnit)
     val trigger = if (crossing != null && level != null) crossing.copy(heightM = level) else original.trigger
     val bound = if (repeating) null else initial.boundMoment
     val draft = original.copy(trigger = trigger, once = bound, leadSeconds = lead, sun = sun, enabled = enabled, heightNeedsReview = false,
