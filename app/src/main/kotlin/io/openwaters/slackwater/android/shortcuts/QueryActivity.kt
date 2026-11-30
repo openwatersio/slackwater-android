@@ -103,7 +103,7 @@ private class AnswerLoader(context: Context) {
             is QueryPlaces.Ambiguous -> ScreenResult.Choose(resolved.stations)
             is QueryPlaces.Candidates -> {
                 val prefs = preferences.preferences.first().getOrThrow()
-                val settings = ReadingSettings(prefs.slackWindowKnots, prefs.stationDeltasKn)
+                val settings = ReadingSettings(prefs.slackWindowKnots)
                 val now = Instant.now()
                 for (station in resolved.stations) {
                     val answer = queryPrediction(predictions, station, kind, now, request.date, settings)

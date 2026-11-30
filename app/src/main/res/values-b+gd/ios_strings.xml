@@ -21,6 +21,10 @@
     <string name="alert_high">"Muir-làn"</string>
     <string name="alert_higher_high">"Muir-làn as àirde"</string>
     <string name="alert_lower_low">"Muir-tràigh as ìsle"</string>
+    <string name="alert_rising_past">"Ag èirigh seachad air %1$s %2$s"</string>
+    <string name="alert_falling_past">"A\' tuiteam seachad air %1$s %2$s"</string>
+    <string name="alert_every_rising_past">"Gach turas a dh\'èireas e seachad air %1$s %2$s"</string>
+    <string name="alert_every_falling_past">"Gach turas a thuiteas e seachad air %1$s %2$s"</string>
     <string name="alert_once">"Cha tèid ath-dhèanamh"</string>
     <string name="alert_repeat">"Ath-dhèan"</string>
     <string name="alert_remind">"Cuir nam chuimhne"</string>

@@ -6,8 +6,6 @@
     <string name="alert_plot_derived">"Uisgeachan marbha ro-innseach"</string>
     <string name="alert_plot_range">"%1$s gu %2$s"</string>
     <string name="alert_plot_reset_event">"Till dhan tachartas"</string>
-    <string name="alert_rise">"ag èirigh seachad air %1$s m"</string>
-    <string name="alert_fall">"a\' tuiteam fo %1$s m"</string>
     <string name="alert_edit">"Deasaich rabhadh"</string>
     <string name="alert_on_time">"Aig an àm"</string>
     <string name="alert_15min">"15 mionaidean roimhe"</string>
@@ -17,8 +15,6 @@
     <string name="alert_1day">"1 latha roimhe"</string>
     <string name="alert_seconds">"%1$d diogan roimhe"</string>
     <string name="alert_overdue">"Tha àm a\' chuimhneachain seachad. Thèid a chur an-dràsta ma shàbhaileas tu e."</string>
-    <string name="alert_review_height">"Suidhich an àirde a-rithist (meatairean)"</string>
-    <string name="alert_height">"Àirde (meatairean)"</string>
     <string name="alert_screen_empty">"Chan eil rabhaidhean ann fhathast. Suidhich rabhadh bho stèisean."</string>
     <plurals name="alert_plot_markers">
         <item quantity="one">"Àireamh nan rabhaidhean comharraichte: %1$d"</item>
@@ -255,8 +251,6 @@
     <string name="reminder_channel">"Cuimhneachain stèisein"</string>
     <string name="notification_window_opens">"Tha tràth marbh-shruth a’ tòiseachadh"</string>
     <string name="notification_eclipse_begins">"Tha an dubhar a’ tòiseachadh"</string>
-    <string name="notification_rise">"Ag èirigh seachad air %1$s m"</string>
-    <string name="notification_fall">"A\' tuiteam fo %1$s m"</string>
     <string name="curve_spoken">"Lùb 25 uairean: %1$s"</string>
     <string name="curve_spoken_item">"%1$s aig %2$s"</string>
     <string name="map_open">"Mapa"</string>
@@ -305,8 +299,6 @@
     <string name="tide_download_saved">"Chaidh ro-shealladh an làin a shàbhaladh airson cleachdadh far loidhne"</string>
     <string name="tide_download_edit_failed">"Cha deach an t-atharrachadh air na luchdaidhean a-nuas agad a shàbhaladh. Feuch ris a-rithist."</string>
     <string name="widget_snapshot_time">"Air ùrachadh %1$s"</string>
-    <string name="settings_station_comfort">"Crìoch an t-srutha aig an stèisean seo"</string>
-    <string name="settings_use_global">"Cleachd crìoch choitcheann an t-srutha"</string>
     <string name="settings_decrease">"Lùghdaich crìoch an t-srutha"</string>
     <string name="settings_increase">"Àrdaich crìoch an t-srutha"</string>
     <string name="about_chs_predictions">"Tha cuid de ro-sheallaidhean làin is stèiseanan srutha ann an Canada a’ sealltainn ro-aithrisean oifigeil a chaidh a luchdadh a-nuas bho Sheirbheis Hydro-grafaigeach Chanada."</string>

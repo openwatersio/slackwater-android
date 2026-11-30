@@ -8,7 +8,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import io.openwaters.slackwater.android.R
 import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import io.openwaters.slackwater.android.data.HeightUnits
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -38,8 +42,26 @@ data class AlertEditorDraft(
     val rule: AlertRule, val station: StationIdentity, val boundMoment: Instant?, val existing: Boolean = false,
 )
 
+/** "Rising past 8.4 ft": a crossing in the reader's height unit, worded as it starts a title. */
+internal fun tideCrossingName(resources: Resources, trigger: AlertTrigger.TideCrossing, units: HeightUnits): String =
+    crossingText(resources, trigger, units, if (trigger.rising) R.string.alert_rising_past else R.string.alert_falling_past)
+
+private fun crossingText(resources: Resources, trigger: AlertTrigger.TideCrossing, units: HeightUnits, format: Int): String {
+    val imperial = units == HeightUnits.IMPERIAL
+    return resources.getString(format, formatHeightValue(trigger.heightM, imperial, resources.configuration.locales[0]),
+        resources.getString(if (imperial) R.string.unit_feet else R.string.unit_metres))
+}
+
+/** "Every low tide", or for a crossing the clause iOS's alertEveryLabel uses: "Every time it rises past 8.4 ft". */
 @Composable
-internal fun AlertTrigger.label(): String = when (this) {
+internal fun AlertTrigger.everyLabel(units: HeightUnits): String = when (this) {
+    is AlertTrigger.TideCrossing -> crossingText(LocalContext.current.resources, this, units,
+        if (rising) R.string.alert_every_rising_past else R.string.alert_every_falling_past)
+    else -> stringResource(R.string.alert_every, label(units))
+}
+
+@Composable
+internal fun AlertTrigger.label(units: HeightUnits): String = when (this) {
     AlertTrigger.SlackWindowOpens -> stringResource(R.string.alert_slack_window)
     AlertTrigger.Slack -> stringResource(R.string.alert_slack)
     AlertTrigger.Eclipse -> stringResource(R.string.alert_eclipse)
@@ -47,8 +69,12 @@ internal fun AlertTrigger.label(): String = when (this) {
     is AlertTrigger.TideExtreme -> stringResource(if (high) {
         if (ofDay) R.string.alert_higher_high else R.string.alert_high
     } else if (ofDay) R.string.alert_lower_low else R.string.alert_low)
-    is AlertTrigger.TideCrossing -> stringResource(if (rising) R.string.alert_rise else R.string.alert_fall,
-        java.text.DecimalFormat("0.##").format(heightM))
+    // The other labels are worded lower case; the catalog's crossing starts a title, so it is lowered as iOS's
+    // alertLineLabel lowers it in every language.
+    is AlertTrigger.TideCrossing -> {
+        val configuration = LocalConfiguration.current
+        tideCrossingName(LocalContext.current.resources, this, units).replaceFirstChar { it.lowercase(configuration.locales[0]) }
+    }
 }
 
 internal fun StationIdentity.plotZone(): ZoneId = timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
@@ -70,13 +96,13 @@ internal fun ChartAlertSelection.lineDraft(parked: Boolean, rules: List<AlertRul
 
 @Composable
 fun AlertLine(selection: ChartAlertSelection?, parked: Boolean, rules: List<AlertRule>, now: Instant,
-              onEdit: (AlertEditorDraft) -> Unit) {
+              heightUnits: HeightUnits, onEdit: (AlertEditorDraft) -> Unit) {
     val draft = selection?.lineDraft(parked, rules, now) ?: return
-    val subject = draft.rule.trigger.label()
+    val subject = draft.rule.trigger.label(heightUnits)
     val label = when {
         draft.existing -> stringResource(R.string.alert_set_subject, draft.rule.once?.let {
             stringResource(R.string.alert_subject_time, subject, draft.station.timeLabel(it))
-        } ?: stringResource(R.string.alert_every, subject))
+        } ?: draft.rule.trigger.everyLabel(heightUnits))
         parked -> stringResource(R.string.alert_pressed_subject, subject, draft.station.timeLabel(selection.moment))
         else -> stringResource(R.string.alert_set_action)
     }
