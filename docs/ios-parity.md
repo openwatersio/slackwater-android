@@ -52,7 +52,7 @@ Use the owning product document when its wording differs from incidental iOS cod
 | [CHS current validation][ios-chs-validation] | #21, #9, #10 | Reuse measured recipe and gate evidence, not a new Android quality estimate. |
 | [World tide validation][ios-world-validation] | #20, #21 | Datum/amplitude evidence is not proof of event-timing accuracy. Missing datum evidence is unjudgeable. |
 | [Fill pipeline][ios-fill], [patch pipeline][ios-patches], [patch certification][ios-patch-certification] | #8, #14 | Binary specifications, certified masks, and source limitations travel with the bundles. |
-| [Performance][ios-performance] | #16, #27 | Preserve measurement boundaries; establish Android device baselines. |
+| [Performance][ios-performance] | #16, #27 | Preserve measurement boundaries; establish Android device baselines with the [physical-device runbook](validation/device-runbook.md). |
 | [App Store metadata][ios-metadata], [listing source][ios-listing] | #16, #27, #17 | Reuse applicable product/localized copy; independently verify Play forms, limits, SDK disclosure, and actual Android claims. |
 | [Licensing][ios-licensing] | #2, #4, #15, #17 | Preserve GPL source/notice and contributor workflow; Apple-specific distribution analysis is not a Play conclusion. |
 | [TestFlight][ios-testflight], [App Store release procedure][ios-appstore], [release notes][ios-release-notes] | #17 | Replace Apple operational tooling with an Android release runbook; keep useful release-copy discipline. Do not port App Store Connect scripts/signing. |
