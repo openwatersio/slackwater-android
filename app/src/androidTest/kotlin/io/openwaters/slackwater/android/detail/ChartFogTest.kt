@@ -24,25 +24,38 @@ class ChartFogTest {
     private val selected = Instant.parse("2026-06-01T12:00:00Z")
     private val sky = Color.rgb(87, 71, 105)
 
-    private fun draw(end: Instant?): Bitmap {
+    /**
+     * With [offscreen], the plot draws into a transparent buffer of its own that is then composited over the sky, as
+     * the detail strip's offscreen graphics layer does; otherwise it draws straight over the sky in its own saveLayer.
+     */
+    private fun draw(end: Instant?, offscreen: Boolean = false): Bitmap {
         // 200 seconds per dp puts the end 100 dp right of the centre, at x=220 on a 240 dp strip.
         val series = PredictionSeries.Current(
             (-50..50).map { CurrentPoint(selected.plusSeconds(it * 400L), 1.0) }, emptyList(), 90.0, 270.0)
         val scene = ChartScene(series, emptyList(), 0.5, false, end)
         val bitmap = Bitmap.createBitmap(240 * 4, 420 * 4, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(sky)
-        val canvas = Canvas(bitmap).apply { scale(4f, 4f) }
+        val layer = if (offscreen) Bitmap.createBitmap(240 * 4, 420 * 4, Bitmap.Config.ARGB_8888) else bitmap
+        val canvas = Canvas(layer).apply { scale(4f, 4f) }
         ChartDrawing(canvas, 240f, selected, selected.minusSeconds(86400)).plot(scene, ChartScale(0f, 2f), emptyList(),
             ZoneOffset.UTC, Locale.US, DateTimeFormatter.ofPattern("HH:mm"), false, SpeedUnitKind.KNOTS,
-            false, emptyList(), emptyList(), false, false, false, emptyList())
+            false, emptyList(), emptyList(), false, false, false, emptyList(), offscreen = offscreen)
+        if (offscreen) {
+            Canvas(bitmap).drawBitmap(layer, 0f, 0f, null)
+            layer.recycle()
+        }
         return bitmap
     }
 
-    @Test fun fogThickensTowardTheEndAndLeavesEarlierWaterAlone() {
+    @Test fun fogThickensTowardTheEndAndLeavesEarlierWaterAlone() = checkFog(offscreen = false)
+
+    @Test fun fogThinsThePlotsOwnOffscreenLayerTheSameWay() = checkFog(offscreen = true)
+
+    private fun checkFog(offscreen: Boolean) {
         val end = selected.plusSeconds(20_000)
-        val clear = draw(null)
-        val fogged = draw(end)
-        // Inside the water's fill, below the curve and above the dashed zero line.
+        val clear = draw(null, offscreen)
+        val fogged = draw(end, offscreen)
+        // Inside the water's fill, below the curve.
         val y = 225 * 4
         fun check(x: Double, fog: Double) {
             val drawn = clear.getPixel((x * 4).toInt(), y)
