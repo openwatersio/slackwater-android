@@ -76,9 +76,6 @@
     <string name="detail_publisher">"Harmonische Konstanten von %1$s."</string>
     <string name="detail_chs_fit">"Von CHS (IWLS) heruntergeladen, dann auf diesem Gerät angepasst und berechnet. Dies sind keine von CHS veröffentlichten Vorhersagen."</string>
     <string name="detail_chs_preview">"Offizielle CHS-Gezeitenvorhersagen auf dieses Gerät heruntergeladen. Höhen beziehen sich auf LLWLT-Seekartennull."</string>
-    <string name="detail_noaa_current">"Harmonische Strömungsvorhersage der NOAA."</string>
-    <string name="detail_sub_current">"Kenterzeiten und Maxima der Bezugsstation werden mit veröffentlichten NOAA-Korrekturen angepasst."</string>
-    <string name="detail_flood">"Flutstrom setzt nach %1$d°T."</string>
     <string name="detail_derived_source">"Slackwater schätzt die Kenterzeit bei %1$s anhand von Hoch- und Niedrigwasser bei %2$s. CHS veröffentlicht keine Strömungsvorhersagen für diese Durchfahrt."</string>
     <string name="detail_map">"Auf Karte anzeigen"</string>
     <string name="detail_invalid_link">"Dieser Stationslink konnte nicht geöffnet werden."</string>

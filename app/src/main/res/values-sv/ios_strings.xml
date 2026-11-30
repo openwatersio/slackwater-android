@@ -107,6 +107,13 @@
     <string name="chooser_you">"du"</string>
     <string name="chooser_shown">"Visas"</string>
     <string name="detail_none">"Inget uppmätt"</string>
+    <string name="detail_flood_direction">"Flodströmmens riktning"</string>
+    <string name="detail_ebb_direction">"Ebbströmmens riktning"</string>
+    <string name="detail_noaa_current_footer">"NOAA:s harmoniska strömprognos. Flodströmmens riktning %1$d°T. Hastigheter använder %2$s."</string>
+    <string name="detail_sub_current_footer">"%1$s. Flodströmmens riktning %2$d°T."</string>
+    <string name="detail_sub_current_reference">"NOAA:s sekundärstation: strömstilla och maxima vid %1$s, korrigerade med publicerade korrektioner"</string>
+    <string name="detail_sub_current_own">"NOAA:s sekundärstation: strömstilla och maxima, korrigerade med publicerade korrektioner"</string>
+    <string name="detail_chs_current_footer">"Hämtat från CHS (IWLS), sedan anpassat och beräknat på den här enheten. Dessa prognoser är inte publicerade av CHS. Flodströmmens riktning %1$d°T."</string>
     <string name="detail_network_missing">"Offline till och med %1$s"</string>
     <string name="detail_context">"Sammanhang för stort tidvatten: %1$s. Detta är ingen prognos för den här passagen."</string>
     <string name="detail_instead">"Prova %1$s i stället"</string>
@@ -184,7 +191,7 @@
     <string name="pdf_event">"Händelse"</string>
     <string name="pdf_height">"Höjd"</string>
     <string name="pdf_speed">"Hastighet"</string>
-    <string name="pdf_set">"Nedgång"</string>
+    <string name="pdf_set">"Riktning"</string>
     <string name="pdf_day">"Dag"</string>
     <string name="pdf_high">"Hög"</string>
     <string name="pdf_low">"Låg"</string>

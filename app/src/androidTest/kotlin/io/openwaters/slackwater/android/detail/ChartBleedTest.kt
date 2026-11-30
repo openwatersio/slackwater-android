@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
+import io.openwaters.slackwater.CurrentPoint
 import io.openwaters.slackwater.TidePoint
 import io.openwaters.slackwater.TideRatePoint
 import io.openwaters.slackwater.android.core.prediction.PredictionSeries
@@ -149,5 +150,29 @@ class ChartBleedTest {
             assertTrue("$direction the end edge is paint, not background", !same(page[start, below], painted))
             assertTrue("$direction painted under the start inset", same(page[start, y], painted))
         }
+    }
+
+    /** The plot draws in a buffer of its own, and that buffer still holds the water's fill under a side inset. */
+    @Test fun theWaterFillRunsUnderASideInset() {
+        val narrows = StationIdentity(StationId("test"), "Test", "", 48.5, -123.0, StationKind.Current)
+        val series = PredictionSeries.Current((-30..30).map { CurrentPoint(now.plusSeconds(it * 3600L), 1.0) },
+            emptyList(), 90.0, 270.0)
+        compose.setContent {
+            Column(Modifier.testTag("page").width(300.dp).height(500.dp).padding(start = 60.dp).padding(16.dp)) {
+                TimelineCanvas(narrows, series, emptyList(), now, now, Modifier.testTag("plot"),
+                    controlsVisible = false, showSky = false, bleed = 16.dp, paintStart = 60.dp)
+            }
+        }
+        compose.waitForIdle()
+        val page = compose.onNodeWithTag("page").captureToImage().toPixelMap()
+        // The 1 kn curve sits at plot y 176, and the flood fill's gradient below it is one colour across a row. The
+        // strip's top is at the page's 16 dp padding.
+        val y = with(compose.density) { (16 + 190).dp.toPx() }.toInt()
+        val inset = page[with(compose.density) { 3.dp.toPx() }.toInt(), y]
+        val content = page[with(compose.density) { 100.dp.toPx() }.toInt(), y]
+        val sky = page[with(compose.density) { 3.dp.toPx() }.toInt(), with(compose.density) { (16 + 170).dp.toPx() }.toInt()]
+        assertTrue("the fill differs from the sky above the curve", abs(content.blue - sky.blue) > 0.1f)
+        assertEquals("the fill under the inset", content.blue, inset.blue, 0.03f)
+        assertEquals("the fill under the inset", content.green, inset.green, 0.03f)
     }
 }

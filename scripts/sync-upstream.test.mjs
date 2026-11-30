@@ -277,24 +277,69 @@ test('fetches a separately pinned iOS documentation commit without changing the 
   const remote = join(root, 'remotes', 'fixture', 'ios.git');
   await mkdir(remote, {recursive:true});
   const git = (...args) => execFileSync('git', args, {cwd:remote, encoding:'utf8'}).trim();
+  const publish = async (file, text, message) => {
+   await writeFile(join(remote, file), text);
+   git('add', '.'); git(...author,'commit','--quiet','-m',message);
+   return git('rev-parse','HEAD');
+  };
+  const catalog = greeting => JSON.stringify({sourceLanguage:'en', strings:{Hello:{localizations:{de:{stringUnit:{state:'translated',value:greeting}}}}}});
   git('init', '--quiet');
-  await writeFile(join(remote, 'catalog.txt'), 'translations');
   await writeFile(join(remote, 'asset.txt'), 'first');
-  git('add', '.');
-  git('-c','user.name=Fixture','-c','user.email=fixture@example.test','-c','commit.gpgsign=false','commit','--quiet','-m','docs');
-  const docs = git('rev-parse','HEAD');
-  await writeFile(join(remote, 'asset.txt'), 'second');
-  git('add', 'asset.txt');
-  git('-c','user.name=Fixture','-c','user.email=fixture@example.test','-c','commit.gpgsign=false','commit','--quiet','-m','assets');
-  const resources = git('rev-parse','HEAD');
-  await writeFile(join(root, 'upstream.lock.json'), JSON.stringify({sources:{}, productDocs:{repository:'fixture/ios',commit:docs}, resources:{repository:'fixture/ios',commit:resources,assets:[{name:'asset.txt',path:'asset.txt',sha256:createHash('sha256').update('second').digest('hex')}]}}));
+  const docs = await publish('Localizable.xcstrings', catalog('Hallo'), 'docs');
+  const resources = await publish('asset.txt', 'second', 'assets');
+  const lock = commit => ({sources:{}, ...(commit && {productDocs:{repository:'fixture/ios',commit}}), resources:{repository:'fixture/ios',commit:resources,assets:[{name:'asset.txt',path:'asset.txt',sha256:createHash('sha256').update('second').digest('hex')}]}});
+  const pinDocs = commit => writeFile(join(root, 'upstream.lock.json'), JSON.stringify(lock(commit)));
+  const mapping = english => writeFile(join(root, 'scripts/strings-map.json'), JSON.stringify({catalog:'Localizable.xcstrings', entries:[{name:'hello', key:'Hello', english}]}));
+  await cp(new URL('./export-strings.mjs', import.meta.url), join(root, 'scripts/export-strings.mjs'));
+  await mkdir(join(root, 'app/src/main/res'), {recursive:true});
+  const exportStrings = () => {
+   const exported = spawnSync(process.execPath, [join(root, 'scripts/export-strings.mjs')], {encoding:'utf8'});
+   assert.equal(exported.status, 0, exported.stderr);
+  };
+  await mapping('Hello');
+  await pinDocs(docs);
   const env = {GIT_CONFIG_COUNT:'1',GIT_CONFIG_KEY_0:`url.file://${root}/remotes/.insteadOf`,GIT_CONFIG_VALUE_0:'https://github.com/'};
   const result = run(root, [], env);
   assert.equal(result.status, 0, result.stderr);
   const checkout = join(root,'vendor/slackwater-ios');
-  const shown = execFileSync('git',['show',`${docs}:catalog.txt`],{cwd:checkout,encoding:'utf8'});
-  assert.equal(shown, 'translations');
-  assert.equal(execFileSync('git',['rev-parse','HEAD'],{cwd:checkout,encoding:'utf8'}).trim(), resources);
+  const inIOS = inCheckout(checkout);
+  assert.equal(inIOS('show',`${docs}:Localizable.xcstrings`), catalog('Hallo'));
+  assert.equal(inIOS('rev-parse','HEAD'), resources);
+  exportStrings();
   assert.equal(run(root,['--check']).status, 0);
+
+  // Only the documentation pin moves, so the resource checkout and its assets still match.
+  const newer = await publish('Localizable.xcstrings', catalog('Guten Tag'), 'newer docs');
+  await pinDocs(newer);
+  const missing = run(root, ['--check'], env);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, new RegExp(`Missing iOS documents: ${newer} is not in vendor/slackwater-ios`));
+  const fetched = spawnSync('git', ['cat-file','-e',`${newer}^{commit}`], {cwd:checkout});
+  assert.notEqual(fetched.status, 0, '--check must not fetch');
+
+  const synced = run(root, [], env);
+  assert.equal(synced.status, 0, synced.stderr);
+  assert.equal(inIOS('rev-parse','HEAD'), resources);
+  // A ref keeps the documents commit, which HEAD does not reach, from git gc.
+  assert.equal(inIOS('rev-parse',`refs/sync-upstream/${newer}`), newer);
+  // The commit is there now, but the translations still come from the old one.
+  const stale = run(root, ['--check']);
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /Stale generated translations: .*; run node scripts\/export-strings\.mjs/);
+  exportStrings();
+  const current = run(root, ['--check']);
+  assert.equal(current.status, 0, current.stderr);
+
+  // A mapping edit that was never exported fails too.
+  await mapping('Hello!');
+  assert.match(run(root, ['--check']).stderr, /Stale generated translations/);
+  await mapping('Hello');
+  // Sync puts back a missing ref even when the commit itself is still there.
+  inIOS('update-ref','-d',`refs/sync-upstream/${newer}`);
+  assert.equal(run(root, [], env).status, 0);
+  assert.equal(inIOS('rev-parse',`refs/sync-upstream/${newer}`), newer);
+  // A lock that loses its documents pin cannot skip the check.
+  await pinDocs(null);
+  assert.match(run(root, ['--check']).stderr, /Missing productDocs pin/);
  } finally { await rm(root,{recursive:true,force:true}); }
 });
