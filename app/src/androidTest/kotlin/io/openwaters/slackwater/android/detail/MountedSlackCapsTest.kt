@@ -120,18 +120,34 @@ class MountedSlackCapsTest {
             return Sample(pixels[at.first, at.second], offset + along * dx, square)
         }
 
-        /** The stroke half a dp into the fill beneath it, and the sky and fill beside it, 1 dp or [at] dp clear. */
-        fun stroke(offset: Double) = sample(offset, .5)
-        fun sky(offset: Double, at: Double = 1.0) = sample(offset, -at).color
-        fun fill(offset: Double, at: Double = 1.0) = sample(offset, at).color
+        /**
+         * [depth], or deeper in steps of a dp until the point is 2 dp clear of the dashed zero line, so a dash never
+         * lightens the sky or fill a sample is compared with.
+         */
+        private fun offZero(offset: Double, depth: Double): Double {
+            val (_, y) = curve(offset)
+            val (dx, _) = direction(offset)
+            val zero = scale.y(0.0) + extra
+            var at = depth
+            while (abs(y + dx * at - zero) < 2) at += Math.signum(depth)
+            return at
+        }
 
         /**
-         * Whether [offset] is at least [margin] dp from [edge], and at least a pixel from it along the curve, so the
-         * pixel there takes nothing from an anti-aliased stroke end or join at any density.
+         * The stroke half a dp into the fill beneath it, and the sky and fill beside it: 1 dp clear, or a reference
+         * [at] dp clear and off the zero line.
+         */
+        fun stroke(offset: Double) = sample(offset, .5)
+        fun sky(offset: Double, at: Double = 1.0) = sample(offset, if (at > 1) offZero(offset, -at) else -at).color
+        fun fill(offset: Double, at: Double = 1.0) = sample(offset, if (at > 1) offZero(offset, at) else at).color
+
+        /**
+         * Whether [offset] is at least [margin] dp from [edge], and at least two and a half pixels from it along the
+         * curve. Android 8's renderer feathers a butt end or join across more than a pixel and a half.
          */
         fun clear(offset: Double, edge: Double, margin: Double): Boolean {
             val (dx, _) = direction(offset)
-            return abs(offset - edge) >= maxOf(margin, 1.5 * pixel * dx)
+            return abs(offset - edge) >= maxOf(margin, 2.5 * pixel * dx)
         }
 
         fun future(offset: Double) = offset > nowOffset
@@ -183,7 +199,7 @@ class MountedSlackCapsTest {
                     }
                     offset += .25
                 }
-                assertTrue("Too few stroke samples ($checked) at now=${plot.nowOffset}", checked >= 20)
+                assertTrue("Too few stroke samples ($checked) at now=${plot.nowOffset}", checked >= 12)
                 for (gap in listOf(19.0, 19.4)) {
                     val at = side * gap
                     assertTrue("Cap is not clear at ${plot.describe(plot.stroke(at))}", plot.gap(at))
@@ -198,7 +214,7 @@ class MountedSlackCapsTest {
         capture(0.0, listOf(-72.0, 72.0)) { plot ->
             for (side in listOf(-1, 1)) {
                 var checked = 0
-                for (offset in listOf(.5, 1.0, 1.5, 2.0, 2.5)) {
+                for (offset in (1..11).map { it * .25 }) {
                     val stroke = plot.stroke(side * offset)
                     val at = abs(stroke.offset)
                     if (plot.clear(at, 0.0, .25) && plot.clear(at, 3.0, .25)) {
@@ -206,7 +222,8 @@ class MountedSlackCapsTest {
                         checked++
                     }
                 }
-                assertTrue("Too few green samples ($checked) at now=${plot.nowOffset}", checked >= 3)
+                // At one pixel per dp only a column or two of the 6 dp stroke is clear of both its joins.
+                assertTrue("No green sample clear of the stroke's joins at now=${plot.nowOffset}", checked >= 1)
                 for (gap in listOf(4.0, 4.4)) {
                     val at = side * gap
                     assertTrue("Cap is not clear at ${plot.describe(plot.stroke(at))}", plot.gap(at))
