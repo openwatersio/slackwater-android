@@ -17,12 +17,17 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.ExtremeKind
+import io.openwaters.slackwater.HarmonicConstituent
+import io.openwaters.slackwater.HeightOffset
+import io.openwaters.slackwater.Station
+import io.openwaters.slackwater.SubordinateTideStation
 import io.openwaters.slackwater.TideExtreme
 import io.openwaters.slackwater.TidePoint
 import io.openwaters.slackwater.TideRatePoint
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.prediction.ChartModel
 import io.openwaters.slackwater.android.core.prediction.PredictionSeries
+import io.openwaters.slackwater.android.core.prediction.SubordinateTideKnots
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
@@ -34,15 +39,17 @@ import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 /**
  * Scrubber §9.1: the tide lead reads the engine-exact height at the selected moment, not the graph's interpolation.
  * A harmonic or fitted model answers on the frame that shows it: when the page opens, through a drag, and when a new
- * week loads under the moment. A subordinate model is still asked off the main thread (#247), so its lead shows the
- * interpolation until the answer lands. Off the main thread, the test models answer only once released, so a frame
- * that waits for another thread's answer shows the interpolated height.
+ * week loads under the moment. A subordinate model answers on the frame from its turns once they are found for the
+ * loaded window (#247); until then it is asked off the main thread, so its lead shows the interpolation until the
+ * answer lands. Off the main thread, the test models answer only once released, so a frame that waits for another
+ * thread's answer shows the interpolated height.
  */
 class LeadReadingReplacementTest {
     @get:Rule val compose = createComposeRule()
@@ -168,7 +175,10 @@ class LeadReadingReplacementTest {
             frames.distinct())
     }
 
-    /** A subordinate station's model is asked off the main thread, so its first frames read the interpolation (#247). */
+    /**
+     * A subordinate station whose turns aren't found is asked off the main thread, so its first frames read the
+     * interpolation (#247).
+     */
     @Test fun aSubordinateStationIsAskedOffTheMainThread() {
         compose.mainClock.autoAdvance = false
         show({ tide() }, subordinate = true)
@@ -179,6 +189,56 @@ class LeadReadingReplacementTest {
         compose.mainClock.autoAdvance = true
         compose.waitUntil(10_000) { lead()?.getOrNull(1) == formatHeightValue(1.5, false, locale) }
         assertEquals("A subordinate station's model was asked on the main thread", 0, askedOnMain.get())
+    }
+
+    /**
+     * #247: once a subordinate station's turns are found for the loaded window, a drag reads the engine's exact height on
+     * every frame from them, with the engine itself never asked on the main thread and its off-main answer held back.
+     * The station's heights run near 10 m, so they never round like the samples' 1.00 to 1.07 m.
+     */
+    @Test fun aSubordinateStationReadsTheExactHeightOnEveryFrameOnceItsTurnsAreFound() {
+        fun reference(scale: Double) = Station(listOf(HarmonicConstituent("M2", 1.2 * scale, 40.0),
+            HarmonicConstituent("K1", 0.4 * scale, 120.0)), 10.0 * scale)
+        val engine = SubordinateTideStation(reference(1.0), 1800.0, -2400.0, HeightOffset.Fixed(0.2, -0.1))
+        fun exactAt(at: Instant) = formatHeightValue(engine.heights(at, at.plusSeconds(1), 1.0).first().heightMetres, false, locale)
+        val model = ChartModel.Tide(subordinate = true, turns = { from, to, known ->
+            SubordinateTideKnots.find(engine, reference(SubordinateTideKnots.REFERENCE_SCALE), true, from, to, known)
+        }) { from, to, step ->
+            if (Looper.myLooper() == Looper.getMainLooper()) askedOnMain.incrementAndGet() else {
+                offMain.await(30, TimeUnit.SECONDS)
+                askedOffMain.incrementAndGet()
+            }
+            engine.heights(from, to, step)
+        }
+        var moment by mutableStateOf(selected)
+        compose.setContent {
+            Box(Modifier.width(260.dp)) {
+                TimelineCanvas(station, tide(), emptyList(), moment, selected, chartModel = model, showSky = false,
+                    controlsVisible = false, inputModifier = { spoken ->
+                        Modifier.testTag("leadTestStrip").semantics { stateDescription = spoken }
+                    })
+            }
+        }
+        // With the engine's off-main answer held back, only the turns can bring the exact height.
+        compose.waitUntil(10_000) { lead()?.getOrNull(1) == exactAt(selected) }
+        compose.mainClock.autoAdvance = false
+        val frames = (1..20).map { minute ->
+            compose.runOnUiThread { moment = selected.plusSeconds(minute * 60L) }
+            compose.mainClock.advanceTimeByFrame()
+            lead()?.getOrNull(1)
+        }
+        assertEquals("A frame of the drag did not read the exact height", (1..20).map { exactAt(selected.plusSeconds(it * 60L)) },
+            frames)
+        assertEquals("The engine was asked on the main thread", 0, askedOnMain.get())
+        // Released, the engine answers at most the opening moment, if it was asked before the turns were found, and is
+        // not asked for the drag's last moment, which the turns reach. Nothing on screen shows the worker has moved on,
+        // and its ask takes well under this wait; a wait too short could only let an extra ask go unseen.
+        offMain.countDown()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        SystemClock.sleep(500)
+        compose.waitForIdle()
+        assertTrue("The engine was asked off the main thread for a moment the turns reach", askedOffMain.get() <= 1)
     }
 
     /**
