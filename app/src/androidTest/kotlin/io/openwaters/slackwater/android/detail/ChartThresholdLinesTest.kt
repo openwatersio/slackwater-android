@@ -177,6 +177,8 @@ class ChartThresholdLinesTest {
         pixels = capture()
         for (speed in listOf(1.5, -1.5)) pixels.assertLine(speed, 1.575)
         assertFalse("Expected the old line gone", pixels.lineAt(y(-2.0, 1.575)))
+        // The settled 2.0 and 1.5 kn pairs land on the same rows, so the curve shows which fit is in force.
+        assertEquals("Expected the curve at the 1.575 kn fit", y(1.0, 1.575), pixels.curveY(), 3.0)
 
         // Off returns the dashed zero line and the curve's own fit, which the held rule alone would keep wider.
         compose.runOnIdle { threshold = 0.0 }
