@@ -42,6 +42,7 @@ data class TimelineChunkData(
     val floodBearing: Double? = null,
     val ebbBearing: Double? = null,
     val hasCrossAxis: Boolean = false,
+    val rotary: Boolean = false,
     /** The nearest derived slacks outside the data's window, which only the phase reads. */
     val derivedBefore: PredictionSeries.DerivedSlack? = null,
     val derivedAfter: PredictionSeries.DerivedSlack? = null,
@@ -205,7 +206,7 @@ class TimelineChunks(
                 chunks.flatMap { it.derivedSlacks }.dedupeEvents({ it.time }, { it.referenceTurn }),
                 chunks.flatMap { it.days }.distinctBy { it.date }.sortedBy { it.date },
                 chunks.first().floodBearing, chunks.first().ebbBearing, chunks.first().hasCrossAxis,
-                chunks.first().derivedBefore, chunks.last().derivedAfter,
+                chunks.first().rotary, chunks.first().derivedBefore, chunks.last().derivedAfter,
             )
             synchronized(this@TimelineChunks) {
                 ensureActive()

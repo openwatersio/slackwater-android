@@ -317,7 +317,12 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         val sideInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
         val direction = LocalLayoutDirection.current
         val predictionEnd = timeline.predictionEnd
+        val rotaryChart = rememberRotaryChart((series as? PredictionSeries.Current)?.rotary == true, prefs.rotaryChart)
+        val hodographInput: (String, (androidx.compose.ui.geometry.Offset) -> Instant?) -> Modifier = { spoken, hit ->
+            Modifier.detailTimelineInput(timeline, spoken, press, directAlert, null, hit)
+        }
         TimelineCanvas(station, series, timeline.days, state.selected, state.now, inputModifier = input, predictionEnd = predictionEnd,
+            hodograph = rotaryChart.view == RotaryChart.HODOGRAPH, hodographInput = hodographInput,
             thresholdKnots = threshold, alertMoments = marks, useFeet = units == HeightUnits.IMPERIAL,
             speedUnit = SpeedUnitKind.valueOf(prefs.speedUnit.name), bearingDegrees = prefs.setFormat == SetFormat.DEGREES,
             approximate = cap == StationCapabilities.BOUNDED_CURRENT || cap == StationCapabilities.PROVISIONAL_CURRENT,
@@ -325,6 +330,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
             showSky = prefs.showSky, fixedWindow = timeline.mode != TimelineMode.CONTINUOUS,
             parked = parked?.epochSecond?.div(60) == state.selected.epochSecond / 60, bleed = PagePadding, paintStart = sideInsets.calculateStartPadding(direction),
             paintEnd = sideInsets.calculateEndPadding(direction), pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })
+        rotaryChart.view?.let { RotaryChartSwitch(it, rotaryChart.choose) }
         val active = state.selected.takeIf { state.motion == TimelineMotion.RESTING && (!state.home || parked?.epochSecond?.div(60) == it.epochSecond / 60) }
         // At the end of the source's prediction the alert line's row reads the end-of-prediction notice instead, over
         // Rest, Pressed and Set alike (alerts §7 at slackwater-ios 8ae73ec). Only an online gate and a tide preview end,

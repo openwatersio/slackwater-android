@@ -303,5 +303,7 @@
   "premium_day_unavailable": "Ní féidir dáta sábháilte do lae saor in aisce a léamh.",
   "calendar_window_range": "%1$s–%2$s, faoi bhun %3$s",
   "calendar_window_start": "%1$s, faoi bhun %2$s",
-  "calendar_no_window": "%1$s, gan tréimhse faoi bhun %2$s"
+  "calendar_no_window": "%1$s, gan tréimhse faoi bhun %2$s",
+  "detail_chart_curve": "Curve",
+  "detail_chart_hodograph": "Hodograph"
 }

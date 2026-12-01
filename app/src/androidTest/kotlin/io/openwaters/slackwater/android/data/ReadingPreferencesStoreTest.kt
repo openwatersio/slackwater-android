@@ -89,6 +89,20 @@ class ReadingPreferencesStoreTest {
         }
     }
 
+    // Current charts §10: one choice for every rotary station, the hodograph only with Premium, and kept when it lapses.
+    @Test fun theHodographNeedsPremiumAndTheCurveNeverDoes() = withFile { file ->
+        withScope { scope ->
+            val store = ReadingPreferencesStore.open(file, scope)
+            assertEquals(RotaryChart.CURVE, store.preferences.first().getOrThrow().rotaryChart)
+            assertFalse(store.changeRotaryChart(RotaryChart.HODOGRAPH) { false })
+            assertEquals(RotaryChart.CURVE, store.preferences.first().getOrThrow().rotaryChart)
+            assertTrue(store.changeRotaryChart(RotaryChart.HODOGRAPH) { true })
+            assertEquals(RotaryChart.HODOGRAPH, store.preferences.first().getOrThrow().rotaryChart)
+            assertTrue(store.changeRotaryChart(RotaryChart.CURVE) { error("The curve needs no entitlement") })
+            assertEquals(RotaryChart.CURVE, store.preferences.first().getOrThrow().rotaryChart)
+        }
+    }
+
     @Test fun readingEditsRequestWidgetRefreshAfterThePreferenceIsSaved() = withFile { file ->
         withScope { scope ->
             val refreshDelays = mutableListOf<Long>()

@@ -39,7 +39,7 @@ suspend fun PredictionRepository.timelineChunk(
             requireSampleGrid(series.points.map { it.time }, window)
             require(series.points.all { it.speedKnots.isFinite() && it.magnitudeKnots.isFinite() })
             TimelineChunkData(currentPoints = series.points, currentEvents = series.events,
-                floodBearing = series.floodBearing, ebbBearing = series.ebbBearing, hasCrossAxis = series.hasCrossAxis)
+                floodBearing = series.floodBearing, ebbBearing = series.ebbBearing, hasCrossAxis = series.hasCrossAxis, rotary = series.rotary)
         }
         is PredictionSeries.Derived -> TimelineChunkData(derivedSlacks = series.slacks, derivedBefore = series.before,
             derivedAfter = series.after)

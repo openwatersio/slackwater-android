@@ -40,6 +40,12 @@ sealed interface PredictionSeries {
         val points: List<CurrentPoint>, val events: List<CurrentEvent>,
         val floodBearing: Double?, val ebbBearing: Double?,
         val hasCrossAxis: Boolean = false,
+        /**
+         * The bundled record's rotary class, which slackwater-database computes and the app only reads (current charts
+         * §10): the water turns rather than reversing, so the strip draws no threshold pair and Premium offers the
+         * hodograph. Never true on a subordinate, a CHS fit or an online gate.
+         */
+        val rotary: Boolean = false,
     ) : PredictionSeries
     data class DerivedSlack(val time: Instant, val referenceTurn: ExtremeKind)
     /**

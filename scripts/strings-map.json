@@ -617,6 +617,10 @@
       "key": "NOAA harmonic current prediction. Flood direction %lld°T. Speeds use %@."
     },
     {
+      "name": "detail_footer_knots",
+      "key": "current.footer.unit.kn"
+    },
+    {
       "name": "detail_sub_current_footer",
       "key": "%@. Flood direction %lld°T."
     },

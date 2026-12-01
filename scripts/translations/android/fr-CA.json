@@ -299,5 +299,7 @@
   "premium_day_unavailable": "Impossible de lire la date enregistrée de votre journée gratuite.",
   "calendar_window_range": "%1$s à %2$s, sous %3$s",
   "calendar_window_start": "%1$s, sous %2$s",
-  "calendar_no_window": "%1$s, aucune période sous %2$s"
+  "calendar_no_window": "%1$s, aucune période sous %2$s",
+  "detail_chart_curve": "Curve",
+  "detail_chart_hodograph": "Hodograph"
 }

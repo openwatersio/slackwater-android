@@ -226,7 +226,8 @@ internal fun currentProvenance(resources: Resources, capabilities: StationCapabi
     return when (capabilities) {
         StationCapabilities.HARMONIC_CURRENT -> resources.getString(R.string.detail_noaa_current_footer, degrees,
             resources.getString(when (speedUnit) {
-                SpeedUnit.KNOTS -> R.string.pdf_knots
+                // The unit's name on its own, not the form that follows a number (detail §10.1).
+                SpeedUnit.KNOTS -> R.string.detail_footer_knots
                 SpeedUnit.KILOMETRES_PER_HOUR -> R.string.pdf_kmh
                 SpeedUnit.METRES_PER_SECOND -> R.string.pdf_ms
             }))

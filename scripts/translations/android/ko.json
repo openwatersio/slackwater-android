@@ -297,5 +297,7 @@
   "premium_day_unavailable": "저장된 무료 이용일의 날짜를 읽을 수 없습니다.",
   "calendar_window_range": "%1$s~%2$s, %3$s 미만",
   "calendar_window_start": "%1$s, %2$s 미만",
-  "calendar_no_window": "%1$s, %2$s 미만인 시간대 없음"
+  "calendar_no_window": "%1$s, %2$s 미만인 시간대 없음",
+  "detail_chart_curve": "Curve",
+  "detail_chart_hodograph": "Hodograph"
 }

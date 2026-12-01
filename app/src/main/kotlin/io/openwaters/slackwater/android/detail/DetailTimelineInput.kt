@@ -32,12 +32,18 @@ import kotlin.math.abs
 internal fun Modifier.detailTimelineInput(
     timeline: DetailTimeline, accessibleValue: String, onPress: ((Instant) -> Unit)? = null,
     onAlert: ((Instant) -> Unit)? = onPress, onPickDay: ((LocalDate) -> Unit)? = null,
+    /**
+     * For a drawing with no time axis, the hodograph's: the instant under a tap, or null where it has none. Its whole
+     * area takes taps, with no row of days along the bottom.
+     */
+    hit: ((androidx.compose.ui.geometry.Offset) -> Instant?)? = null,
 ): Modifier = composed {
     val density = LocalDensity.current.density
     val decay = rememberSplineBasedDecay<Float>()
     val haptic = LocalHapticFeedback.current
     val press by rememberUpdatedState(onPress)
     val pickDay by rememberUpdatedState(onPickDay)
+    val latestHit by rememberUpdatedState(hit)
     val earlier = stringResource(R.string.alert_plot_earlier)
     val later = stringResource(R.string.alert_plot_later)
     val next = stringResource(R.string.detail_timeline_next)
@@ -120,12 +126,26 @@ internal fun Modifier.detailTimelineInput(
                 }
             },
         )
-        .pointerInput(timeline, haptic) {
+        .pointerInput(timeline, haptic, hit != null) {
             fun timeAt(x: Float): Instant {
                 val state = timeline.state
                 return state.coverage.time(state.coverage.x(state.selected) + (x - size.width / 2f) / density)
             }
-            detectTapGestures(
+            if (hit != null) detectTapGestures(
+                onLongPress = { point ->
+                    val target = latestHit?.invoke(point) ?: return@detectTapGestures
+                    if (press != null && timeline.mode == TimelineMode.CONTINUOUS) {
+                        timeline.dispatch(TimelineAction.Tap(target, press = true))
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        press?.invoke(timeline.state.selected)
+                    }
+                },
+                // A tap away from the path picks nothing but still catches motion, as any tap on the strip does.
+                onTap = { point ->
+                    val target = latestHit?.invoke(point)
+                    timeline.dispatch(if (target != null) TimelineAction.Tap(target) else TimelineAction.Stop)
+                },
+            ) else detectTapGestures(
                 onLongPress = { point ->
                     if (press != null && timeline.mode == TimelineMode.CONTINUOUS && point.y < size.height - 62.dp.toPx()) {
                         timeline.dispatch(TimelineAction.Tap(timeAt(point.x), press = true))

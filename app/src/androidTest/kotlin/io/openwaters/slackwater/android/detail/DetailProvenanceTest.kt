@@ -50,6 +50,9 @@ class DetailProvenanceTest {
     @Test fun footerTakesTheCatalogTranslationWithTheUnitTranslated() {
         assertEquals("Harmonische NOAA-Strömungsvorhersage. Flutstromrichtung 41°T. Geschwindigkeiten in Knoten.",
             currentProvenance(resources("de"), StationCapabilities.HARMONIC_CURRENT, 40.6, SpeedUnit.KNOTS, "Rich Passage", null))
+        // The unit's name on its own: "solmu", not the "solmua" that follows a number (detail §10.1).
+        assertEquals("NOAA:n harmoninen virtausennuste. Nousuvirtauksen suunta 41°T. Nopeuksien yksikkö on solmu.",
+            currentProvenance(resources("fi"), StationCapabilities.HARMONIC_CURRENT, 40.6, SpeedUnit.KNOTS, "Rich Passage", null))
         assertEquals("NOAA従属観測所：潮止まりと最強流を公開補正値で調整しています。上げ潮流の流向は240°Tです。",
             currentProvenance(resources("ja"), StationCapabilities.SUBORDINATE_CURRENT, 240.0, SpeedUnit.KNOTS, "A", null))
     }

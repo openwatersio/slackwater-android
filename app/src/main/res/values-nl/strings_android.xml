@@ -300,4 +300,6 @@
     <string name="calendar_window_range">"%1$s–%2$s, onder %3$s"</string>
     <string name="calendar_window_start">"%1$s, onder %2$s"</string>
     <string name="calendar_no_window">"%1$s, geen periode onder %2$s"</string>
+    <string name="detail_chart_curve">"Curve"</string>
+    <string name="detail_chart_hodograph">"Hodograph"</string>
 </resources>
