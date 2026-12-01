@@ -2,6 +2,8 @@
 
 The [Play upload workflow](../.github/workflows/release.yml) builds a signed release Android App Bundle from `main` and uploads it to a Google Play testing track. It runs every night and on request. It never publishes to production: `scripts/play-upload.mjs` refuses the production track, and the Play service account is not given the permission.
 
+The [Play Console runbook](play-console-runbook.md) covers the owner's Console work that the workflow can't do: the Premium products and license-tester checks, verified station links, promoting a build to closed testing and inviting the testers.
+
 ## One-time setup
 
 The workflow needs three things it cannot create for itself: the upload key, a first bundle uploaded by hand, and permission for GitHub Actions to call the Google Play Developer API.

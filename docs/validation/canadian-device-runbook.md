@@ -40,6 +40,13 @@ adb shell am start -a android.intent.action.VIEW -d https://slackwater.xyz/curre
 
 **Recording.** Keep a log of each section as you go: start a timed status log in a second terminal with `scripts/canadian-device.sh watch 10 | tee watch-<section>.log`, save screenshots with `scripts/canadian-device.sh shot docs/validation/evidence/canadian-device/<name>.png`, and save the logs at the end of each section with `scripts/canadian-device.sh logs logcat-<section>.txt`. The week caches are named by IWLS station ID, not by Slackwater station.
 
+## Before a phone arrives
+
+The API 37 emulator already ran parts of this runbook; the times quoted in 1a, 1b and 2c come from it. Results from an emulator go in the evidence docs marked as emulator runs; they don't tick #9.
+
+- **Can run now:** 1a to 1e; 1f's offline and online steps, without the Wi-Fi to cellular handoff; 1g, with the emulator's simulated cellular network; 2a, 2b and 2d; 2e's standby bucket step; and the Android 13 and earlier check, on an emulator image of that version.
+- **Must wait for a phone:** 1f's handoff on a real radio, 2c's Task Manager Stop button, 2e's battery setting under the vendor's battery management, 2f's always-on VPN, 2g's Private DNS stall, and section 3's release-candidate run on the handset.
+
 ## 1. Official IWLS download smoke test
 
 Any handset, Android 8 or later, on Wi-Fi unless a step says otherwise. Run the parts in order: the offline and interruption checks reuse what the first parts download. Opening a station's page can promote it into the automatic queue and start its download before you tap anything; that counts as the same request.

@@ -42,6 +42,13 @@ Two builds are used:
 - **Real network and chart packs.** Offline map timings depend on the device's storage and the downloaded packs.
 - **Panel contrast.** Screenshots measure the pixels the app draws. Viewing on a real panel in daylight is a separate, informal check.
 
+## Before a phone arrives
+
+An emulator can rehearse some sections now, so the handset sitting only confirms them. Results from an emulator go in the evidence docs marked as emulator runs; they don't tick #27.
+
+- **Can run now:** section 4's greyscale captures and contrast ratios, which measure the app's own pixels; section 5's DST crossing, including the sun times against NOAA; section 6's slack caps screenshots; and section 3.1's key sequences and focus orders, typed on the computer's keyboard into the emulator window. For section 2, a foldable AVD may report a hinge angle sensor; if `scripts/device-run.sh conditions` says "present", cases D to I can be rehearsed.
+- **Must wait for a phone:** every timing in section 1, the TalkBack listening in section 3.2, the focus ring and key repeat on a real keyboard, and the hinge slide in section 2's cases A to C.
+
 ## 1. Performance baselines
 
 **Device:** the dedicated phone. **Build:** benchmark. **Pass rule:** none yet. This item sets the Android regression budgets from the spread of repeated runs on the same handset (iOS `performance.md`: profile an optimized build on a physical device, state the boundary, separate cold from warm). Do not copy iOS timings into the budget.
