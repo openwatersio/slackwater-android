@@ -123,10 +123,9 @@ class AndroidPredictionRepository(
             return PredictionResult.Ready(id, span, record.attribution, StationCapabilities.HARMONIC_TIDE,
                 EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(subordinate = false, heights = station::heights))
         }
-        val refRecord = tides.station(StationId(offsets.reference)) ?: bad()
-        val station = tideSubordinate(record, tideReference(refRecord))
+        val station = tideSubordinate(record, tideReference(tides.station(StationId(offsets.reference)) ?: bad()))
         return PredictionResult.Ready(id, span, record.attribution, StationCapabilities.SUBORDINATE_TIDE, EngineAdapter.tide(station, span),
-            chartModel = subordinateChartModel(station, refRecord))
+            chartModel = subordinateChartModel(station))
     }
 
     private fun bundledCurrent(id: StationId, span: TimeSpan, stepSeconds: Double): PredictionResult {
@@ -224,11 +223,10 @@ class AndroidPredictionRepository(
     private fun bad(reason: Reason = Reason.INVALID_MODEL): Nothing = throw BadPrediction(reason)
 }
 
-/** [scale] multiplies the amplitudes and the datum offset, as [SubordinateTideKnots.REFERENCE_SCALE] asks. */
-internal fun tideReference(record: DatabaseStation, scale: Double = 1.0): Station {
+internal fun tideReference(record: DatabaseStation): Station {
     require(record.tideOffsets == null)
-    return Station(record.constituents.map { HarmonicConstituent(it.name, it.amplitude * scale, it.phase) }
-        .also { require(it.isNotEmpty()) }, (record.chartDatumShift ?: 0.0) * scale,
+    return Station(record.constituents.map { HarmonicConstituent(it.name, it.amplitude, it.phase) }
+        .also { require(it.isNotEmpty()) }, record.chartDatumShift ?: 0.0,
         definitions = record.engineDefinitions(),
         nodeCorrections = engineNodeCorrections(record.nodeCorrections, record.nodeCorrectionsLatitude))
 }
@@ -240,19 +238,9 @@ internal fun tideSubordinate(record: DatabaseStation, reference: Station): Subor
     return EngineAdapter.subordinateTide(reference, offsets.timeHigh, offsets.timeLow, height)
 }
 
-/** A subordinate tide's chart model, which finds its turns once for a loaded window from [reference]'s record (#247). */
-internal fun subordinateChartModel(station: SubordinateTideStation, reference: DatabaseStation) =
-    ChartModel.Tide(subordinate = true, turns = { from, to, known -> subordinateKnots(station, reference, from, to, known) },
-        heights = station::heights)
-
-internal fun subordinateKnots(station: SubordinateTideStation, reference: DatabaseStation, from: Instant, to: Instant,
-                              known: SubordinateTideKnots? = null) =
-    SubordinateTideKnots.find(station, tideReference(reference, SubordinateTideKnots.REFERENCE_SCALE),
-        subordinateSearchesTwice(reference), from, to, known)
-
-internal fun subordinateSearchesTwice(reference: DatabaseStation) =
-    SubordinateTideKnots.searchesTwice(reference.constituents.map { it.name to it.amplitude },
-        reference.constituentDefinitions.orEmpty().flatMap { d -> (listOf(d.name) + d.aliases).map { it to d.speed } }.toMap())
+/** A subordinate tide's chart model, whose curve the engine prepares once for a loaded window (#247). */
+internal fun subordinateChartModel(station: SubordinateTideStation) =
+    ChartModel.Tide(subordinate = true, curve = station::curve, heights = station::heights)
 
 internal fun JSONObject.subordinateCurrent(reference: CurrentStation) = SubordinateCurrentStation(reference,
     getDouble("slackBeforeFloodOffset"), getDouble("slackBeforeEbbOffset"),
