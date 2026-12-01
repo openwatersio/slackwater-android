@@ -127,7 +127,10 @@ class StationCardThresholdTest {
                 compose.onAllNodes(loadedCard).fetchSemanticsNodes().isNotEmpty()
         }
         val mounted = card.fetchSemanticsNode().id
-        val off = card.blueWindowPixels()
+        // A capture holds only the card's visible part, and the footer's scroll leaves a different part of it on a short
+        // screen each time, so every count first brings the whole card into view.
+        fun cardPixels() = card.performScrollTo().blueWindowPixels()
+        val off = cardPixels()
         fun changeThreshold(increase: Boolean) {
             val label = context.getString(if (increase) R.string.settings_increase else R.string.settings_decrease)
             compose.openFromFooter("footerSettings", hasContentDescription(label))
@@ -145,8 +148,8 @@ class StationCardThresholdTest {
             assertEquals(mounted, card.fetchSemanticsNode().id)
         }
         changeThreshold(true)
-        compose.waitUntil(30_000) { card.blueWindowPixels() > off }
+        compose.waitUntil(30_000) { cardPixels() > off }
         changeThreshold(false)
-        compose.waitUntil(30_000) { card.blueWindowPixels() == off }
+        compose.waitUntil(30_000) { cardPixels() == off }
     }
 }

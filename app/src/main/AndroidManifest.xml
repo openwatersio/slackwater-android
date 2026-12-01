@@ -54,7 +54,9 @@
    </intent-filter>
   </activity>
   <activity android:name=".shortcuts.QueryActivity" android:exported="false"/>
-  <activity android:name=".MainActivity" android:exported="true">
+  <!-- adjustResize lets Compose's keyboard insets return to zero when the keyboard closes; without it Android 8 kept
+       the keyboard's height in the safe area after search closed it (#255). -->
+  <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
    <intent-filter>
     <action android:name="android.intent.action.VIEW"/>
     <category android:name="android.intent.category.DEFAULT"/>

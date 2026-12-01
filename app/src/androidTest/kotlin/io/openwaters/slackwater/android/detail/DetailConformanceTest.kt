@@ -320,7 +320,10 @@ class DetailConformanceTest {
             assertEquals(end, downloads.knownEnds.value[id])
             val strip = compose.onNodeWithTag("detailTimeline")
             strip.assertIsDisplayed()
-            compose.onNodeWithTag("detailPredictionEnd").assertIsDisplayed()
+            // The notice takes the row under the strip, which on a short phone starts below the first screen.
+            compose.onNodeWithTag("detailPredictionEnd").performScrollTo().assertIsDisplayed()
+            // The drags and press below land on the strip, so it must still be on screen after that scroll.
+            strip.assertIsDisplayed()
             // TalkBack reads the sentence alone: the fog emoji before it is decorative.
             val sentence = context.getString(io.openwaters.slackwater.android.R.string.prediction_end)
             compose.onNodeWithText(sentence).assertIsDisplayed()
