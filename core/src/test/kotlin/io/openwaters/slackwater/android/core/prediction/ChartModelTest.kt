@@ -39,22 +39,19 @@ class ChartModelTest {
         assertNull(model.height(second))
     }
 
-    private fun reference(scale: Double = 1.0) = Station(listOf(HarmonicConstituent("M2", 1.2 * scale, 40.0),
-        HarmonicConstituent("K1", 0.4 * scale, 120.0)), 2.0 * scale)
+    private fun reference() = Station(listOf(HarmonicConstituent("M2", 1.2, 40.0), HarmonicConstituent("K1", 0.4, 120.0)), 2.0)
 
     /**
-     * #247: a subordinate model framed by its turns reads the engine's height from them, between seconds as the engine
-     * is asked, and nothing where they weren't found, without asking the engine.
+     * #247: a subordinate model framed by its prepared curve reads the engine's height from it, between seconds as the
+     * engine is asked, and nothing where it wasn't prepared, without asking the engine.
      */
-    @Test fun aFramedSubordinateModelReadsItsTurnsAndNothingPastThem() {
+    @Test fun aFramedSubordinateModelReadsItsCurveAndNothingPastIt() {
         val station = SubordinateTideStation(reference(), 1800.0, -2400.0, HeightOffset.Ratio(1.1, 0.9))
         val from = second
         val to = second.plusSeconds(86400)
         var asked = 0
-        val model = ChartModel.Tide(subordinate = true, turns = { a, b, known ->
-            SubordinateTideKnots.find(station, reference(SubordinateTideKnots.REFERENCE_SCALE), true, a, b, known)
-        }) { a, b, step -> asked++; station.heights(a, b, step) }
-        val framed = model.framed(requireNotNull(model.knots(from, to)))
+        val model = ChartModel.Tide(subordinate = true, curve = station::curve) { a, b, step -> asked++; station.heights(a, b, step) }
+        val framed = model.framed(requireNotNull(model.prepared(from, to)))
         for (moment in listOf(from, from.plusMillis(43_200_500), to)) {
             assertEquals(model.height(moment)!!, framed.height(moment)!!, 0.0)
         }
@@ -64,50 +61,69 @@ class ChartModelTest {
         assertEquals("The framed model asked the engine", engineCalls, asked)
     }
 
-    /** A model without turns to find, a harmonic one or one the engine rejects, has no knots. */
-    @Test fun aModelWithoutTurnsHasNoKnots() {
-        assertNull(ChartModel.Tide(subordinate = false, heights = reference()::heights).knots(second, second))
-        val rejected = ChartModel.Tide(subordinate = true, turns = { _, _, _ -> throw IllegalArgumentException("Unrepresentable") },
+    /** A model without a curve to prepare, a harmonic one or one the engine rejects, has no prepared curve. */
+    @Test fun aModelWithoutACurveHasNothingPrepared() {
+        assertNull(ChartModel.Tide(subordinate = false, heights = reference()::heights).prepared(second, second))
+        val rejected = ChartModel.Tide(subordinate = true, curve = { _, _ -> throw IllegalArgumentException("Unrepresentable") },
             heights = reference()::heights)
-        assertNull(rejected.knots(second, second))
+        assertNull(rejected.prepared(second, second))
+        // A window that ends before it starts is rejected too, rather than failing the chart.
+        val station = SubordinateTideStation(reference(), 1800.0, -2400.0, HeightOffset.Ratio(1.1, 0.9))
+        assertNull(ChartModel.Tide(subordinate = true, curve = station::curve, heights = station::heights)
+            .prepared(second, second.minusSeconds(1)))
     }
 
     /**
-     * The engine's subordinate search goes twice as far only when the reference has a constituent slower than the first
-     * search's 15 hours, by its own definition's speed where it has one.
+     * A window that starts between seconds is prepared from its whole second, so a moment in that second reads its
+     * height rather than leaving the frame to the engine.
      */
-    @Test fun theSecondSearchNeedsAConstituentSlowerThanTheFirstSearch() {
-        assertTrue(SubordinateTideKnots.searchesTwice(listOf("M2" to 1.0, "K1" to 0.2), emptyMap()))
-        assertFalse(SubordinateTideKnots.searchesTwice(listOf("M2" to 1.0, "K1" to 0.0), emptyMap()))
-        assertTrue(SubordinateTideKnots.searchesTwice(listOf("M2" to 1.0, "Q1" to 0.2), emptyMap()))
-        assertFalse(SubordinateTideKnots.searchesTwice(listOf("M2" to 1.0, "M4" to 0.2), emptyMap()))
-        assertTrue(SubordinateTideKnots.searchesTwice(listOf("M2" to 1.0, "X1" to 0.2), mapOf("X1" to 13.3986609)))
-        assertFalse(SubordinateTideKnots.searchesTwice(listOf("K1" to 0.2), mapOf("K1" to 28.9841042)))
+    @Test fun aFractionalWindowStartReadsItsFirstSecond() {
+        val station = SubordinateTideStation(reference(), 1800.0, -2400.0, HeightOffset.Ratio(1.1, 0.9))
+        val prepared = PreparedTide.prepare(station::curve, second.plusMillis(400), second.plusSeconds(86400))
+        assertEquals(station.heights(second, second.plusSeconds(1), 1.0).first().heightMetres,
+            prepared.height(second.plusMillis(700))!!, 0.0)
+        assertNull("Before the window", prepared.height(second.minusSeconds(1)))
     }
 
     /**
-     * Turns found for a later window join those found earlier, searching only what they don't reach, and read the same
-     * as turns found for the whole span at once, across the edge between the two searches.
+     * A curve prepared for a later window joins the one prepared earlier, preparing only what it doesn't cover, and
+     * reads the same as a curve prepared for the whole span at once, across the edge between the two.
      */
-    @Test fun turnsFoundForAWiderWindowJoinTheEarlierOnes() {
+    @Test fun aCurvePreparedForAWiderWindowJoinsTheEarlierOne() {
         val station = SubordinateTideStation(reference(), 1800.0, -2400.0, HeightOffset.Fixed(0.2, -0.1))
-        val scaled = reference(SubordinateTideKnots.REFERENCE_SCALE)
+        val windows = mutableListOf<Pair<Instant, Instant>>()
+        val prepare = { a: Instant, b: Instant -> windows += a to b; station.curve(a, b) }
         val end = second.plusSeconds(7 * 86400)
-        val early = SubordinateTideKnots.find(station, scaled, true, second, second.plusSeconds(3 * 86400))
-        val joined = SubordinateTideKnots.find(station, scaled, true, second.plusSeconds(2 * 86400), end, early)
-        // And turns found for a window before the known ones, as the chart finds the days before the selection's.
-        val late = SubordinateTideKnots.find(station, scaled, true, second.plusSeconds(4 * 86400), end)
-        val prepended = SubordinateTideKnots.find(station, scaled, true, second, second.plusSeconds(5 * 86400), late)
-        val whole = SubordinateTideKnots.find(station, scaled, true, second, end)
-        assertTrue(joined.reaches(second) && joined.reaches(end))
-        assertTrue(prepended.reaches(second) && prepended.reaches(end))
+        val early = PreparedTide.prepare(prepare, second, second.plusSeconds(3 * 86400))
+        windows.clear()
+        val joined = PreparedTide.prepare(prepare, second.plusSeconds(2 * 86400), end, early)
+        assertEquals("Only the part the earlier curve didn't cover was prepared",
+            listOf(second.plusSeconds(3 * 86400) to end), windows)
+        // And a curve prepared for a window before the known one, as the chart prepares the days before the selection's.
+        val late = PreparedTide.prepare(prepare, second.plusSeconds(4 * 86400), end)
+        windows.clear()
+        val prepended = PreparedTide.prepare(prepare, second, second.plusSeconds(5 * 86400), late)
+        assertEquals(listOf(second to second.plusSeconds(4 * 86400)), windows)
+        val whole = PreparedTide.prepare(prepare, second, end)
+        assertTrue(joined.covers(second) && joined.covers(end))
+        assertTrue(prepended.covers(second) && prepended.covers(end))
         for (minutes in 0L..7 * 24 * 60 step 7) {
             val at = second.plusSeconds(minutes * 60)
             assertEquals("At $at", whole.height(at)!!, joined.height(at)!!, 0.0)
             assertEquals("At $at", whole.height(at)!!, prepended.height(at)!!, 0.0)
         }
-        // A window apart from the known turns starts afresh.
-        val apart = SubordinateTideKnots.find(station, scaled, true, end.plusSeconds(30 * 86400), end.plusSeconds(31 * 86400), early)
-        assertFalse(apart.reaches(second))
+        // Trimmed to a later window, the pieces it no longer shows go, the rest read as before, and nothing is prepared.
+        windows.clear()
+        val trimmed = requireNotNull(joined.trimmedTo(second.plusSeconds(4 * 86400), end))
+        assertFalse(trimmed.covers(second))
+        assertTrue(trimmed.covers(second.plusSeconds(3 * 86400)) && trimmed.covers(end))
+        assertEquals(whole.height(end.minusSeconds(3600))!!, trimmed.height(end.minusSeconds(3600))!!, 0.0)
+        assertEquals(emptyList<Pair<Instant, Instant>>(), windows)
+        assertTrue("A trim that keeps every piece keeps the same curve", joined.trimmedTo(second, end) === joined)
+        assertNull(joined.trimmedTo(end.plusSeconds(86400), end.plusSeconds(2 * 86400)))
+        // A window apart from the known curve starts afresh.
+        val apart = PreparedTide.prepare(prepare, end.plusSeconds(30 * 86400), end.plusSeconds(31 * 86400), early)
+        assertFalse(apart.covers(second))
+        assertNull(apart.height(second))
     }
 }

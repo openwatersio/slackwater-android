@@ -10,35 +10,35 @@ sealed interface ChartModel {
     /**
      * A tide model's height at one moment. A harmonic or fitted station's height is cheap enough for the frame that
      * shows it. A [subordinate] station's engine finds its reference's turns around the moment on every call, which
-     * can take a whole frame (#247), so the chart finds them once for its loaded window off the main thread with
-     * [knots], and reads each frame from them with [framed]. Until they are found, it asks the engine off the main
-     * thread.
+     * can take a whole frame (#247), so the chart has the engine prepare its curve once for the loaded window off the
+     * main thread with [prepared], and reads each frame from it with [framed]. Until it is prepared, the chart asks the
+     * engine off the main thread.
      */
     class Tide private constructor(
         val subordinate: Boolean,
         private val heights: (Instant, Instant, Double) -> List<TidePoint>,
-        private val turns: ((Instant, Instant, SubordinateTideKnots?) -> SubordinateTideKnots)?,
-        private val found: SubordinateTideKnots?,
+        private val curve: ((Instant, Instant) -> SubordinateTideCurve)?,
+        private val found: PreparedTide?,
     ) : ChartModel {
         constructor(
             subordinate: Boolean,
-            turns: ((Instant, Instant, SubordinateTideKnots?) -> SubordinateTideKnots)? = null,
+            curve: ((Instant, Instant) -> SubordinateTideCurve)? = null,
             heights: (Instant, Instant, Double) -> List<TidePoint>,
-        ) : this(subordinate, heights, turns, null)
+        ) : this(subordinate, heights, curve, null)
 
         /**
-         * The turns that give this subordinate station's height on the frame for every moment from [from] to [to],
-         * joined to [known] turns found for this model earlier, so only what they don't reach is searched. Null for a
-         * station with no turns to find, or when the engine rejects the window. Slow: call it off the main thread.
+         * The engine's curve for this subordinate station from [from] to [to], joined to [known], prepared for this
+         * model earlier, so only what it doesn't cover is prepared. Null for a station with no curve to prepare, or
+         * when the engine rejects the window. Slow: call it off the main thread.
          */
-        fun knots(from: Instant, to: Instant, known: SubordinateTideKnots? = null): SubordinateTideKnots? = try {
-            turns?.invoke(from, to, known)
+        fun prepared(from: Instant, to: Instant, known: PreparedTide? = null): PreparedTide? = try {
+            curve?.let { PreparedTide.prepare(it, from, to, known) }
         } catch (_: IllegalArgumentException) {
             null
         }
 
-        /** This model reading its height only from [knots], cheap enough for the frame, and null where they don't reach. */
-        fun framed(knots: SubordinateTideKnots) = Tide(subordinate, heights, turns, knots)
+        /** This model reading its height only from [prepared], cheap enough for the frame, and null where it wasn't prepared. */
+        fun framed(prepared: PreparedTide) = Tide(subordinate, heights, curve, prepared)
 
         /**
          * The engine's height at the whole second at or before [at], asked over the same one-second window as iOS's

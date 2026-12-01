@@ -26,7 +26,6 @@ import io.openwaters.slackwater.TideRatePoint
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.prediction.ChartModel
 import io.openwaters.slackwater.android.core.prediction.PredictionSeries
-import io.openwaters.slackwater.android.core.prediction.SubordinateTideKnots
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
@@ -46,9 +45,9 @@ import org.junit.Test
 /**
  * Scrubber §9.1: the tide lead reads the engine-exact height at the selected moment, not the graph's interpolation.
  * A harmonic or fitted model answers on the frame that shows it: when the page opens, through a drag, and when a new
- * week loads under the moment. A subordinate model answers on the frame from its turns once they are found for the
- * loaded window (#247); until then it is asked off the main thread, so its lead shows the interpolation until the
- * answer lands. Off the main thread, the test models answer only once released, so a frame that waits for another
+ * week loads under the moment. A subordinate model answers on the frame from the engine's curve once it is prepared
+ * for the loaded window (#247); until then it is asked off the main thread, so its lead shows the interpolation until
+ * the answer lands. Off the main thread, the test models answer only once released, so a frame that waits for another
  * thread's answer shows the interpolated height.
  */
 class LeadReadingReplacementTest {
@@ -179,7 +178,7 @@ class LeadReadingReplacementTest {
     }
 
     /**
-     * A subordinate station whose turns aren't found is asked off the main thread, so its first frames read the
+     * A subordinate station without a prepared curve is asked off the main thread, so its first frames read the
      * interpolation (#247).
      */
     @Test fun aSubordinateStationIsAskedOffTheMainThread() {
@@ -195,18 +194,16 @@ class LeadReadingReplacementTest {
     }
 
     /**
-     * #247: once a subordinate station's turns are found for the loaded window, a drag reads the engine's exact height on
-     * every frame from them, with the engine itself never asked on the main thread and its off-main answer held back.
+     * #247: once the engine has prepared a subordinate station's curve for the loaded window, a drag reads the exact
+     * height on every frame from it, with the engine's point reading never asked on the main thread and its off-main
+     * answer held back.
      * The station's heights run near 10 m, so they never round like the samples' 1.00 to 1.07 m.
      */
-    @Test fun aSubordinateStationReadsTheExactHeightOnEveryFrameOnceItsTurnsAreFound() {
-        fun reference(scale: Double) = Station(listOf(HarmonicConstituent("M2", 1.2 * scale, 40.0),
-            HarmonicConstituent("K1", 0.4 * scale, 120.0)), 10.0 * scale)
-        val engine = SubordinateTideStation(reference(1.0), 1800.0, -2400.0, HeightOffset.Fixed(0.2, -0.1))
+    @Test fun aSubordinateStationReadsTheExactHeightOnEveryFrameOnceItsCurveIsPrepared() {
+        val reference = Station(listOf(HarmonicConstituent("M2", 1.2, 40.0), HarmonicConstituent("K1", 0.4, 120.0)), 10.0)
+        val engine = SubordinateTideStation(reference, 1800.0, -2400.0, HeightOffset.Fixed(0.2, -0.1))
         fun exactAt(at: Instant) = formatHeightValue(engine.heights(at, at.plusSeconds(1), 1.0).first().heightMetres, false, locale)
-        val model = ChartModel.Tide(subordinate = true, turns = { from, to, known ->
-            SubordinateTideKnots.find(engine, reference(SubordinateTideKnots.REFERENCE_SCALE), true, from, to, known)
-        }) { from, to, step ->
+        val model = ChartModel.Tide(subordinate = true, curve = engine::curve) { from, to, step ->
             if (Looper.myLooper() == Looper.getMainLooper()) askedOnMain.incrementAndGet() else {
                 offMain.await(30, TimeUnit.SECONDS)
                 askedOffMain.incrementAndGet()
@@ -223,7 +220,7 @@ class LeadReadingReplacementTest {
                     })
             }
         }
-        // With the engine's off-main answer held back, only the turns can bring the exact height.
+        // With the engine's off-main answer held back, only the prepared curve can bring the exact height.
         compose.waitUntil(10_000) { lead()?.getOrNull(1) == exactAt(selected) }
         compose.mainClock.autoAdvance = false
         val frames = (1..20).map { minute ->
@@ -234,13 +231,13 @@ class LeadReadingReplacementTest {
         assertEquals("A frame of the drag did not read the exact height", (1..20).map { exactAt(selected.plusSeconds(it * 60L)) },
             frames)
         assertEquals("The engine was asked on the main thread", 0, askedOnMain.get())
-        // Released, the engine answers at most the opening moment, if it was asked before the turns were found, and is
-        // not asked for the drag's last moment, which the turns reach. Nothing on screen shows the worker has moved on,
+        // Released, the engine answers at most the opening moment, if it was asked before the curve was prepared, and is
+        // not asked for the drag's last moment, which the curve covers. Nothing on screen shows the worker has moved on,
         // so the test waits for it to report that last moment, which it handles after any earlier ask.
         offMain.countDown()
         compose.mainClock.autoAdvance = true
         compose.waitUntil(10_000) { worked.lastOrNull() == selected.plusSeconds(20 * 60L) }
-        assertTrue("The engine was asked off the main thread for a moment the turns reach: $askedOffMainAt",
+        assertTrue("The engine was asked off the main thread for a moment the curve covers: $askedOffMainAt",
             askedOffMainAt.size <= 1 && askedOffMainAt.all { it == selected })
     }
 
