@@ -205,6 +205,23 @@ class ChartThresholdLinesTest {
         assertTrue(abs(pixels.curveY() - y(1.0, 1.575)) > 6)
     }
 
+    // Scrubber §12.3: a rotary station's curve is a projection of water that may never cross the axis, so it keeps the
+    // dashed zero line with the threshold on and draws no pair; the hodograph carries the threshold as a circle.
+    @Test fun aRotaryStationKeepsTheZeroLineAndDrawsNoPair() {
+        val station = StationIdentity(StationId("test"), "Test", "", Double.NaN, Double.NaN, StationKind.Current)
+        compose.setContent {
+            density = LocalDensity.current.density
+            Box(Modifier.width(260.dp)) {
+                TimelineCanvas(station, series.copy(rotary = true), emptyList(), selected, selected,
+                    Modifier.testTag("thresholdPlot"), thresholdKnots = 0.5, showSky = false, controlsVisible = false)
+            }
+        }
+        val pixels = capture()
+        assertTrue("Expected the dashed zero line at a rotary station", pixels.zeroLine())
+        assertFalse("Expected no pair at a rotary station", pixels.lineAt(y(-0.5, 1.05)))
+        assertFalse("Expected no pair at a rotary station", pixels.lowerLine())
+    }
+
     private companion object {
         /** `TimelineCanvas`'s strip height without a reach row or text-scale growth. */
         const val STRIP_DP = 413.0

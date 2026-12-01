@@ -136,6 +136,8 @@ class AndroidPredictionRepository(
             val station = currents.harmonic(stationId) ?: bad()
             Triple(StationCapabilities.HARMONIC_CURRENT, EngineAdapter.current(station, span, stepSeconds).copy(
                 hasCrossAxis = (row.optJSONArray("minorConstituents")?.length() ?: 0) > 0 || row.optDouble("minorMeanFlow", 0.0) != 0.0,
+                // slackwater-database's class, carried into the bundle by iOS's generator; the app computes nothing.
+                rotary = row.optBoolean("rotary", false),
             ), ChartModel.Current(station::speeds, station::events))
         } else {
             val station = row.subordinateCurrent(currents.harmonic(ref) ?: bad())

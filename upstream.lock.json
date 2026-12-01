@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "productDocs": {
     "repository": "openwatersio/slackwater-ios",
-    "commit": "8ae73ece04c4b3f3c8ccaa75a6fbf7728b3df6ac"
+    "commit": "d682274c4e9ca06e6f10367d0b87af7db23238cb"
   },
   "sources": {
     "slackwater": {
@@ -15,12 +15,12 @@
     },
     "slackwater-database": {
       "repository": "openwatersio/slackwater-database",
-      "commit": "c2f4862e3afa6ba064171e8f318fd3d9fff3bea8"
+      "commit": "d0260ab4e93be549ffb8b29aa9c6ce0aa49c6709"
     }
   },
   "resources": {
     "repository": "openwatersio/slackwater-ios",
-    "commit": "3746f80c13b37df474ef175b402c136200238d5d",
+    "commit": "d682274c4e9ca06e6f10367d0b87af7db23238cb",
     "assets": [
       {
         "name": "station-index.json",
@@ -30,17 +30,17 @@
       {
         "name": "stations.tcdb",
         "path": "Slackwater/Resources/stations.tcdb",
-        "sha256": "f31cd99d63ef068202a5bd1194bfecdd8ac426192f3fc3eb0fa75242006d5858"
+        "sha256": "3885cd7914b1dfc4685a2fe15810e58179fa90946745e94f6611f3064cc3789c"
       },
       {
         "name": "currents.json",
         "path": "Slackwater/Resources/currents.json",
-        "sha256": "a2cd0f5026175939e74c578f7dc534d92261b1ab5185a3a174a3d88410b6c7c1"
+        "sha256": "cc44720ba66eadab89c330ce2830678f2822f140a3cdbc9f21041419c18b5bdf"
       },
       {
         "name": "currents.tcdb",
         "path": "Slackwater/Resources/currents.tcdb",
-        "sha256": "0aea8465e011eb24b17c52cdbdce94100a6c1db830fd10b99924a9a590aaebe6"
+        "sha256": "40c0197f070d91b4ab0ee16a32a72d087019a1385279bb7526f907198080dfa9"
       },
       {
         "name": "chs-stations.json",

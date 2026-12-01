@@ -35,6 +35,8 @@ data class ChartLead(
     val rate: Double? = null,
     /** Moving water whose set is unknown: no phase word or set, a rotation symbol instead (scrubber §9.2). */
     val rotaryUnknown: Boolean = false,
+    /** A current's full speed in knots, unrounded, wherever [bearing] gives its direction: the hodograph's selected vector. */
+    val knots: Double? = null,
 )
 
 class ChartScene(
@@ -65,11 +67,11 @@ class ChartScene(
 
     /**
      * The speed the detail strip draws its ± threshold pair at, in place of the zero line, or null for the dashed zero
-     * line: a measured current with the slack-window speed on (scrubber §12.3 at slackwater-ios 8ae73ec).
-     * NOTE: The contract keeps the zero line at a rotary station, but current-charts §10 leaves the rotary ratio open,
-     * so no station is classed rotary yet and every measured current draws the pair.
+     * line: a measured current that is not rotary, with the slack-window speed on (scrubber §12.3). A rotary station's
+     * curve is a projection of water that may never cross the axis, so it keeps the zero line and the hodograph carries
+     * its threshold as a circle (current charts §10).
      */
-    val thresholdLines = threshold.takeIf { series is PredictionSeries.Current && it > 0 }
+    val thresholdLines = threshold.takeIf { series is PredictionSeries.Current && !series.rotary && it > 0 }
     val points = when (series) {
         is PredictionSeries.Tide -> series.points.mapIndexed { i, p ->
             ChartPoint(
@@ -234,6 +236,7 @@ class ChartScene(
                     set?.let { angle -> formatSet(angle, degrees) }.orEmpty(),
                     set,
                     rotaryUnknown = unknown,
+                    knots = it.magnitudeKnots.takeIf { _ -> set != null },
                 )
             }
 

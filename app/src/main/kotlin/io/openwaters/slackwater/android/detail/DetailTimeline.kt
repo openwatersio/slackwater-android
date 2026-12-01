@@ -79,7 +79,7 @@ internal class DetailTimeline(
             series = when (series) {
                 is PredictionSeries.Tide -> PredictionSeries.Tide(data.tidePoints, data.tideRates, data.tideEvents)
                 is PredictionSeries.Current -> PredictionSeries.Current(data.currentPoints, data.currentEvents,
-                    data.floodBearing, data.ebbBearing, data.hasCrossAxis)
+                    data.floodBearing, data.ebbBearing, data.hasCrossAxis, data.rotary)
                 is PredictionSeries.Derived -> data.derivedSeries()
             }
             days = data.days

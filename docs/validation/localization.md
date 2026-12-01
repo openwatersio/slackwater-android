@@ -1,8 +1,8 @@
 # Android translation validation
 
-The shared string source is `openwatersio/slackwater-ios` merge commit `8ae73ece04c4b3f3c8ccaa75a6fbf7728b3df6ac` (PR #973), the `productDocs` commit in `upstream.lock.json`. Resources and recipe evidence have their own immutable commits there; the exporter reads the tree with `git show` rather than the checkout's moving HEAD.
+The shared string source is `openwatersio/slackwater-ios` merge commit `d682274c4e9ca06e6f10367d0b87af7db23238cb` (PR #989), the `productDocs` commit in `upstream.lock.json`. Resources and recipe evidence have their own immutable commits there; the exporter reads the tree with `git show` rather than the checkout's moving HEAD.
 
-`scripts/strings-map.json` maps the shared resources, and `scripts/strings-provenance.json` records how many it maps and how many Android-only resources each locale adds. Explicit Canadian French migration overrides in the map retain the wording already used by the app and its PDF tests. The Android-only translation sources include plural and array resources. English wording and existing Canadian French copy are retained; other Android-only translations are new. The generated locale configuration exposes all 16 locales in Android's app language settings.
+`scripts/strings-map.json` maps the shared resources, and `scripts/strings-provenance.json` records how many it maps and how many Android-only resources each locale adds. Explicit Canadian French migration overrides in the map retain the wording already used by the app and its PDF tests. The Android-only translation sources include plural and array resources. English wording and existing Canadian French copy are retained; other Android-only translations are new. The hodograph switch's "Curve" and "Hodograph" are English in every locale until the iOS catalog carries them ([slackwater-ios#990](https://github.com/openwatersio/slackwater-ios/issues/990)). The generated locale configuration exposes all 16 locales in Android's app language settings.
 
 ## Automated checks
 

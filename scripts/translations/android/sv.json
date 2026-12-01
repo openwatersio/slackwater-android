@@ -297,5 +297,7 @@
   "premium_day_unavailable": "Det sparade datumet för din kostnadsfria dag kan inte läsas.",
   "calendar_window_range": "%1$s–%2$s, under %3$s",
   "calendar_window_start": "%1$s, under %2$s",
-  "calendar_no_window": "%1$s, ingen period under %2$s"
+  "calendar_no_window": "%1$s, ingen period under %2$s",
+  "detail_chart_curve": "Curve",
+  "detail_chart_hodograph": "Hodograph"
 }

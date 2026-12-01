@@ -41,6 +41,9 @@ enum class SpeedUnit(internal val stored: String) { KNOTS("kn"), KILOMETRES_PER_
 /** How a current's set reads: a compass point ("SW") or a three-digit true bearing ("225°"). */
 enum class SetFormat(internal val stored: String) { COMPASS("compass"), DEGREES("degrees") }
 
+/** Which view a rotary station's detail draws (current charts §10): one choice for every rotary station. */
+enum class RotaryChart(internal val stored: String) { CURVE("curve"), HODOGRAPH("hodograph") }
+
 data class ReadingPreferences(
     /** Null until the person picks one, so the regional default follows the device locale. */
     val savedHeightUnits: HeightUnits? = null,
@@ -49,6 +52,8 @@ data class ReadingPreferences(
     /** The comfort current: the speed that bounds a slack window. Zero turns the window off. */
     val slackWindowKnots: Double = DEFAULT_SLACK_WINDOW_KNOTS,
     val showSky: Boolean = true,
+    /** Stays stored when Premium lapses; the detail draws the hodograph only while Premium is active. */
+    val rotaryChart: RotaryChart = RotaryChart.CURVE,
 ) {
     fun heightUnits(locale: Locale = Locale.getDefault()): HeightUnits =
         savedHeightUnits ?: if (locale.country == "US") HeightUnits.IMPERIAL else HeightUnits.METRIC
@@ -77,6 +82,7 @@ private val heightUnitsKey = stringPreferencesKey("heightUnits")
 private val speedUnitKey = stringPreferencesKey("speedUnit")
 private val setFormatKey = stringPreferencesKey("setFormat")
 private val slackWindowKey = doublePreferencesKey("slackWindowKnots")
+private val rotaryChartKey = stringPreferencesKey("rotaryChart")
 
 // A value this build cannot read (a newer build's unit, a wrong type) reads as the default
 // and stays on disk until the person picks another.
@@ -90,6 +96,7 @@ private fun Preferences.readPreferences() = ReadingPreferences(
     savedHeightUnits = choice(heightUnitsKey, HeightUnits.entries) { it.stored },
     speedUnit = choice(speedUnitKey, SpeedUnit.entries) { it.stored } ?: SpeedUnit.KNOTS,
     setFormat = choice(setFormatKey, SetFormat.entries) { it.stored } ?: SetFormat.COMPASS,
+    rotaryChart = choice(rotaryChartKey, RotaryChart.entries) { it.stored } ?: RotaryChart.CURVE,
     slackWindowKnots = ReadingPreferences.normalizedSlackWindowKnots(
         value<Double>(slackWindowKey) ?: ReadingPreferences.DEFAULT_SLACK_WINDOW_KNOTS,
     ),
@@ -144,6 +151,17 @@ class ReadingPreferencesStore private constructor(private val data: DataStore<Pr
         alertInputLock.withLock {
             if (!show && !hasPremium()) return@withLock false
             setShowSky(show)
+            true
+        }
+
+    /**
+     * Picks a rotary station's view, false without changing it when the hodograph needs Premium the person doesn't
+     * have. Returning to the curve needs no entitlement read, as restoring the sky doesn't.
+     */
+    suspend fun changeRotaryChart(chart: RotaryChart, hasPremium: suspend () -> Boolean): Boolean =
+        alertInputLock.withLock {
+            if (chart == RotaryChart.HODOGRAPH && !hasPremium()) return@withLock false
+            data.edit { it[rotaryChartKey] = chart.stored }
             true
         }
 

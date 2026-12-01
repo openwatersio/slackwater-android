@@ -70,7 +70,7 @@ private fun opacity(color: Int, alpha: Double) = Color.argb(
     Color.blue(color)
 )
 
-private fun ramp(v: Double, tide: Boolean): Int {
+internal fun ramp(v: Double, tide: Boolean): Int {
     val start = if (tide) 0.6 else 0.5
     val full = if (tide) 1.0 else 3.0
     val orange = if (tide) 1.5 else 8.0

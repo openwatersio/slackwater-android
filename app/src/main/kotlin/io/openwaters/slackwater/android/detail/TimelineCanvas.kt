@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.conflate
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -79,6 +80,12 @@ internal fun TimelineCanvas(
      * nothing new changes nothing on screen, so a test waits on this instead. The worker takes it when it starts.
      */
     onLeadWorked: ((Instant) -> Unit)? = null,
+    /**
+     * Draws a current as its hodograph in place of the strip (current charts §10), with the same lead, commentary and
+     * stops. [hodographInput] is the timeline input for it, given the instant on the path under a tap, in pixels.
+     */
+    hodograph: Boolean = false,
+    hodographInput: ((String, (androidx.compose.ui.geometry.Offset) -> Instant?) -> Modifier)? = null,
 ) {
     val resources = LocalContext.current.resources
     val locale = LocalConfiguration.current.locales[0]
@@ -328,7 +335,48 @@ internal fun TimelineCanvas(
         val unit = density.density
         val leftPx = ceil(-paintLeft * unit).toInt()
         val rightPx = ceil((paintRight - width) * unit).toInt()
-        Canvas(Modifier.fillMaxSize().drawWithContent { clipRect(left = paintLeft * unit,
+        // The rings fit the fastest water loaded at this station so far: a slower week leaves them where they are, and
+        // only a faster one steps them out.
+        var heldPeak by remember(station.id) { mutableDoubleStateOf(0.0) }
+        val loadedPeak = remember(series) { (series as? PredictionSeries.Current)?.points?.maxOfOrNull { it.magnitudeKnots } ?: 0.0 }
+        val peak = max(heldPeak, loadedPeak)
+        SideEffect { heldPeak = peak }
+        // A moment with no vector, such as the edge of the loaded data, keeps the last hodograph rather than dropping
+        // to the strip while the switch still reads Hodograph.
+        var lastShape by remember(station.id) { mutableStateOf<Hodograph?>(null) }
+        val computed = if (hodograph) remember(scene, selected, zone, thresholdKnots, speedUnit, alertMoments, peak) {
+            Hodograph.of(scene, selected, zone, thresholdKnots, speedUnit, alertMoments, peak)
+        } else null
+        SideEffect { if (computed != null) lastShape = computed }
+        // The selected vector draws to the lead's own reading, so the arrow and the words above it agree.
+        val bearing = lead.bearing
+        val knots = lead.knots
+        val shape = (computed ?: lastShape.takeIf { hodograph })?.let {
+            if (bearing == null || knots == null) it
+            else it.withSelected(knots * sin(Math.toRadians(bearing)), knots * cos(Math.toRadians(bearing)))
+        }
+        if (shape != null) {
+            val geometry = HodographGeometry(width, HodographGeometry.TOP + extra, HodographGeometry.BOTTOM + extra, shape.extentKnots)
+            val compass = stringArrayResource(R.array.pdf_compass).let { listOf(it[0], it[4], it[8], it[12]) }
+            val latest by rememberUpdatedState(shape)
+            val hit = { point: androidx.compose.ui.geometry.Offset ->
+                latest.hit(geometry, point.x / unit, point.y / unit)?.at
+            }
+            Canvas(Modifier.fillMaxSize().testTag("detailHodograph").then(modifier)
+                .then(hodographInput?.invoke(description, hit) ?: inputModifier(description))) {
+                drawIntoCanvas { canvas ->
+                    val native = canvas.nativeCanvas
+                    native.save()
+                    native.scale(density.density, density.density)
+                    // The lead's own unit symbols, so a ring reads as the speed above it does.
+                    val symbol = when (speedUnit) {
+                        SpeedUnitKind.KNOTS -> "kn"; SpeedUnitKind.KILOMETRES_PER_HOUR -> "km/h"; SpeedUnitKind.METRES_PER_SECOND -> "m/s"
+                    }
+                    drawHodograph(native, shape, geometry, width, now, zone, locale, clock24, symbol, compass)
+                    native.restore()
+                }
+            }
+        } else Canvas(Modifier.fillMaxSize().drawWithContent { clipRect(left = paintLeft * unit,
             right = size.width + (paintRight - width) * unit) { this@drawWithContent.drawContent() } }
             .then(modifier).then(inputModifier(description))
             // The plot draws in a buffer of its own, widened by the paint extensions so it holds them too. Its halos

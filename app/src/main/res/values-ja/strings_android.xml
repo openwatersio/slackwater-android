@@ -300,4 +300,6 @@
     <string name="calendar_window_range">"%1$s～%2$s、%3$s未満"</string>
     <string name="calendar_window_start">"%1$s、%2$s未満"</string>
     <string name="calendar_no_window">"%1$s、%2$s未満の時間帯なし"</string>
+    <string name="detail_chart_curve">"Curve"</string>
+    <string name="detail_chart_hodograph">"Hodograph"</string>
 </resources>

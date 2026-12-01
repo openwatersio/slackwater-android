@@ -297,5 +297,7 @@
   "premium_day_unavailable": "Your saved free-day date is unreadable.",
   "calendar_window_range": "%1$s–%2$s, under %3$s",
   "calendar_window_start": "%1$s, under %2$s",
-  "calendar_no_window": "%1$s, no window under %2$s"
+  "calendar_no_window": "%1$s, no window under %2$s",
+  "detail_chart_curve": "Curve",
+  "detail_chart_hodograph": "Hodograph"
 }
