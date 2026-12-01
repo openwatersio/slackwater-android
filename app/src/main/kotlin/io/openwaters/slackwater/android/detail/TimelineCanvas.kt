@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import io.openwaters.slackwater.android.core.prediction.ChartModel
 import io.openwaters.slackwater.android.core.prediction.PredictionSeries
-import io.openwaters.slackwater.android.core.prediction.SubordinateTideKnots
+import io.openwaters.slackwater.android.core.prediction.PreparedTide
 import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.core.timeline.*
 import kotlinx.coroutines.Dispatchers
@@ -143,34 +143,35 @@ internal fun TimelineCanvas(
         }
     }
     val sky = remember(bodies, starField) { bodies?.copy(stars = starField?.second.orEmpty()) }
-    // A subordinate tide finds its turns once for the loaded window, off the main thread (scrubber §12.1): first the
-    // day around the selection, so the lead reads from them soon after the page opens or jumps, then the rest of the
-    // window. Each search joins the turns already found and covers only what they don't reach, so a new week costs a
-    // week's search.
+    // A subordinate tide's curve is prepared by the engine once for the loaded window, off the main thread (scrubber
+    // §12.1): first the day around the selection, so the lead reads from it soon after the page opens or jumps, then
+    // the rest of the window. Each preparation joins the curve already prepared and covers only what it doesn't, so a
+    // new week costs a week's preparation, and drops the pieces the window no longer shows.
     val tideModel = chartModel as? ChartModel.Tide
-    var knots by remember(tideModel) { mutableStateOf<SubordinateTideKnots?>(null) }
+    var prepared by remember(tideModel) { mutableStateOf<PreparedTide?>(null) }
     LaunchedEffect(tideModel, first, last) {
         if (tideModel?.subordinate != true || first == null || last == null) return@LaunchedEffect
+        prepared = prepared?.trimmedTo(first, last)
         val near = latestTime.coerceIn(first, last)
-        for ((from, to) in listOf(near.minusSeconds(NEAR_TURNS_SECONDS) to near.plusSeconds(NEAR_TURNS_SECONDS), first to last)) {
-            val known = knots
-            if (known != null && known.reaches(from) && known.reaches(to)) continue
-            withContext(Dispatchers.Default) { tideModel.knots(from, to, known) }?.let { knots = it }
+        for ((from, to) in listOf(near.minusSeconds(NEAR_CURVE_SECONDS) to near.plusSeconds(NEAR_CURVE_SECONDS), first to last)) {
+            val known = prepared
+            if (known != null && known.covers(from) && known.covers(to)) continue
+            withContext(Dispatchers.Default) { tideModel.prepared(from, to, known) }?.let { prepared = it }
         }
     }
     // A harmonic or fitted tide's height at one moment is cheap enough for the frame that shows it, and so is a
-    // subordinate tide's from its turns (#247), so the lead reads the exact height on every frame of a drag, never the
-    // interpolation (scrubber §9.1, §12.1).
-    val framedModel = remember(tideModel, knots) {
-        if (tideModel?.subordinate == true) knots?.let(tideModel::framed) else tideModel
+    // subordinate tide's from its prepared curve (#247), so the lead reads the exact height on every frame of a drag,
+    // never the interpolation (scrubber §9.1, §12.1).
+    val framedModel = remember(tideModel, prepared) {
+        if (tideModel?.subordinate == true) prepared?.let(tideModel::framed) else tideModel
     }
     val framed = remember(scene, selected, framedModel, useFeet, speedUnit, bearingDegrees, locale) {
         scene.lead(selected, useFeet, speedUnit, bearingDegrees, locale, framedModel)
     }
-    // A current is read off the main thread, and so is a subordinate tide at a moment its turns don't reach: before
-    // they are found, or past them. Its reading shows once it lands for the same moment.
+    // A current is read off the main thread, and so is a subordinate tide at a moment its curve doesn't cover: before
+    // it is prepared, or past it. Its reading shows once it lands for the same moment.
     val offMainModel = chartModel?.takeUnless { it === tideModel && !tideModel.subordinate }
-    val latestKnots by rememberUpdatedState(knots)
+    val latestPrepared by rememberUpdatedState(prepared)
     var precise by remember(scene, offMainModel, useFeet, speedUnit, bearingDegrees, locale) {
         mutableStateOf<Pair<Instant, ChartLead>?>(null)
     }
@@ -183,7 +184,7 @@ internal fun TimelineCanvas(
     }
     LaunchedEffect(scene, offMainModel, useFeet, speedUnit, bearingDegrees, locale) {
         if (offMainModel != null) snapshotFlow { latestTime }.conflate().collect { at ->
-            if (latestKnots?.height(at) == null) {
+            if (latestPrepared?.height(at) == null) {
                 val reading = withContext(Dispatchers.Default) {
                     scene.lead(
                         at,
@@ -486,8 +487,8 @@ internal fun TimelineCanvas(
     }
 }
 
-/** How far either side of the selection a subordinate tide's first search for turns reaches. */
-private const val NEAR_TURNS_SECONDS = 12 * 3600L
+/** How far either side of the selection a subordinate tide's first prepared curve reaches. */
+private const val NEAR_CURVE_SECONDS = 12 * 3600L
 
 /** Widens a child past its parent's horizontal padding, so the strip runs to the edges of the page. */
 private fun Modifier.bleed(side: Dp) = if (side == 0.dp) this else layout { measurable, constraints ->

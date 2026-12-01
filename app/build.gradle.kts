@@ -45,6 +45,9 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     androidResources { noCompress += listOf("tcdb", "currents.json") }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    // Checks that run both on the JVM and on a device, each through a small subclass in test and androidTest.
+    sourceSets.getByName("test").kotlin.srcDir("src/sharedTest/kotlin")
+    sourceSets.getByName("androidTest").kotlin.srcDir("src/sharedTest/kotlin")
 }
 dependencies {
     testImplementation(libs.junit)
