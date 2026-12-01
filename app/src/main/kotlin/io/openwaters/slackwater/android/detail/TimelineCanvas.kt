@@ -362,17 +362,25 @@ internal fun TimelineCanvas(
             val hit = { point: androidx.compose.ui.geometry.Offset ->
                 latest.hit(geometry, point.x / unit, point.y / unit)?.at
             }
-            Canvas(Modifier.fillMaxSize().testTag("detailHodograph").then(modifier)
-                .then(hodographInput?.invoke(description, hit) ?: inputModifier(description))) {
+            // The lead's own unit symbols, so a ring reads as the speed above it does.
+            val symbol = when (speedUnit) {
+                SpeedUnitKind.KNOTS -> "kn"; SpeedUnitKind.KILOMETRES_PER_HOUR -> "km/h"; SpeedUnitKind.METRES_PER_SECOND -> "m/s"
+            }
+            val labelLayout = remember(shape, geometry.cx, geometry.cy, geometry.radius, width, zone, locale, clock24,
+                compass, symbol) {
+                val pen = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                layoutHodograph(shape, geometry, width, zone, locale, clock24, compass, symbol) { text, size ->
+                    pen.textSize = size
+                    pen.measureText(text)
+                }
+            }
+            Canvas(Modifier.fillMaxSize().testTag("detailHodograph").semantics { this[HodographLayoutKey] = labelLayout }
+                .then(modifier).then(hodographInput?.invoke(description, hit) ?: inputModifier(description))) {
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
                     native.save()
                     native.scale(density.density, density.density)
-                    // The lead's own unit symbols, so a ring reads as the speed above it does.
-                    val symbol = when (speedUnit) {
-                        SpeedUnitKind.KNOTS -> "kn"; SpeedUnitKind.KILOMETRES_PER_HOUR -> "km/h"; SpeedUnitKind.METRES_PER_SECOND -> "m/s"
-                    }
-                    drawHodograph(native, shape, geometry, width, now, zone, locale, clock24, symbol, compass)
+                    drawHodograph(native, shape, geometry, labelLayout, now, locale, symbol, compass)
                     native.restore()
                 }
             }
