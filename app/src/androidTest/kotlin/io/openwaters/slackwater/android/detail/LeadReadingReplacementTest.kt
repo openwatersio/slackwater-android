@@ -1,7 +1,6 @@
 package io.openwaters.slackwater.android.detail
 
 import android.os.Looper
-import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
@@ -33,6 +32,7 @@ import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
 import io.openwaters.slackwater.android.core.station.formatHeightValue
 import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -60,6 +60,10 @@ class LeadReadingReplacementTest {
     private val offMain = CountDownLatch(1)
     private val askedOnMain = AtomicInteger()
     private val askedOffMain = AtomicInteger()
+    /** The moments a subordinate engine was asked for off the main thread. */
+    private val askedOffMainAt = CopyOnWriteArrayList<Instant>()
+    /** The moments the off-main lead worker has finished with, in order. */
+    private val worked = CopyOnWriteArrayList<Instant>()
 
     @After fun release() = offMain.countDown()
 
@@ -96,7 +100,7 @@ class LeadReadingReplacementTest {
         compose.setContent {
             Box(Modifier.width(260.dp)) {
                 TimelineCanvas(station, series(), emptyList(), moment(), selected, chartModel = model, showSky = false,
-                    controlsVisible = false, inputModifier = { spoken ->
+                    controlsVisible = false, onLeadWorked = { worked += it }, inputModifier = { spoken ->
                         Modifier.testTag("leadTestStrip").semantics { stateDescription = spoken }
                     })
             }
@@ -163,9 +167,8 @@ class LeadReadingReplacementTest {
         var series by mutableStateOf<PredictionSeries>(PredictionSeries.Tide(short, short.map { TideRatePoint(it.time, 0.2) }, emptyList()))
         show({ series }, subordinate = true)
         // The worker reads no samples at the uncovered moment, so it never asks the model and nothing on screen shows it
-        // has finished. Its read takes well under this; a wait too short could only let a blank carry go unseen.
-        compose.waitUntil(10_000) { lead() != null }
-        SystemClock.sleep(500)
+        // has finished. It reports the moment once it has, after keeping or dropping the blank reading.
+        compose.waitUntil(10_000) { selected in worked }
         compose.waitForIdle()
         assertFalse("A moment with no samples showed a value", lead()!!.contains(context.getString(R.string.spoken_metres)))
         compose.mainClock.autoAdvance = false
@@ -207,6 +210,7 @@ class LeadReadingReplacementTest {
             if (Looper.myLooper() == Looper.getMainLooper()) askedOnMain.incrementAndGet() else {
                 offMain.await(30, TimeUnit.SECONDS)
                 askedOffMain.incrementAndGet()
+                askedOffMainAt += from
             }
             engine.heights(from, to, step)
         }
@@ -214,7 +218,7 @@ class LeadReadingReplacementTest {
         compose.setContent {
             Box(Modifier.width(260.dp)) {
                 TimelineCanvas(station, tide(), emptyList(), moment, selected, chartModel = model, showSky = false,
-                    controlsVisible = false, inputModifier = { spoken ->
+                    controlsVisible = false, onLeadWorked = { worked += it }, inputModifier = { spoken ->
                         Modifier.testTag("leadTestStrip").semantics { stateDescription = spoken }
                     })
             }
@@ -232,13 +236,12 @@ class LeadReadingReplacementTest {
         assertEquals("The engine was asked on the main thread", 0, askedOnMain.get())
         // Released, the engine answers at most the opening moment, if it was asked before the turns were found, and is
         // not asked for the drag's last moment, which the turns reach. Nothing on screen shows the worker has moved on,
-        // and its ask takes well under this wait; a wait too short could only let an extra ask go unseen.
+        // so the test waits for it to report that last moment, which it handles after any earlier ask.
         offMain.countDown()
         compose.mainClock.autoAdvance = true
-        compose.waitForIdle()
-        SystemClock.sleep(500)
-        compose.waitForIdle()
-        assertTrue("The engine was asked off the main thread for a moment the turns reach", askedOffMain.get() <= 1)
+        compose.waitUntil(10_000) { worked.lastOrNull() == selected.plusSeconds(20 * 60L) }
+        assertTrue("The engine was asked off the main thread for a moment the turns reach: $askedOffMainAt",
+            askedOffMainAt.size <= 1 && askedOffMainAt.all { it == selected })
     }
 
     /**
@@ -258,7 +261,7 @@ class LeadReadingReplacementTest {
         compose.setContent {
             Box(Modifier.width(260.dp)) {
                 TimelineCanvas(station, series, emptyList(), selected, selected, chartModel = model, showSky = false,
-                    controlsVisible = false, inputModifier = { spoken ->
+                    controlsVisible = false, onLeadWorked = { worked += it }, inputModifier = { spoken ->
                         Modifier.testTag("leadTestStrip").semantics { stateDescription = spoken }
                     })
             }
@@ -275,9 +278,11 @@ class LeadReadingReplacementTest {
             second.countDown()
             compose.mainClock.autoAdvance = true
         }
-        // The model is asked again for the new scene, and its answer reads the same.
-        compose.waitUntil(10_000) { asked.get() > 1 }
+        // The model is asked again for the new scene, and its answer reads the same. The first scene's worker reported
+        // the moment once, so the new scene's answer has landed when it is reported a second time.
+        compose.waitUntil(10_000) { worked.count { it == selected } >= 2 }
         compose.waitForIdle()
+        assertEquals("The model was not asked again for the new scene", 2, asked.get())
         assertEquals(listOf(context.getString(R.string.card_falling), height), lead()?.take(2))
     }
 }

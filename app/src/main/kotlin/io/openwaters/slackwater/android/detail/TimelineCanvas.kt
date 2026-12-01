@@ -73,6 +73,12 @@ internal fun TimelineCanvas(
     inputModifier: (String) -> Modifier = { Modifier },
     /** Where the source's prediction is known to end, which the fog thickens toward (scrubber §12.6). */
     predictionEnd: Instant? = null,
+    /**
+     * For tests: called on the main thread with each moment the off-main lead worker has finished with, whether it read
+     * the model there, left it to the turns, or dropped a reading the selection had moved past. A worker that reads
+     * nothing new changes nothing on screen, so a test waits on this instead. The worker takes it when it starts.
+     */
+    onLeadWorked: ((Instant) -> Unit)? = null,
 ) {
     val resources = LocalContext.current.resources
     val locale = LocalConfiguration.current.locales[0]
@@ -177,21 +183,23 @@ internal fun TimelineCanvas(
     }
     LaunchedEffect(scene, offMainModel, useFeet, speedUnit, bearingDegrees, locale) {
         if (offMainModel != null) snapshotFlow { latestTime }.conflate().collect { at ->
-            if (latestKnots?.height(at) != null) return@collect
-            val reading = withContext(Dispatchers.Default) {
-                scene.lead(
-                    at,
-                    useFeet,
-                    speedUnit,
-                    bearingDegrees,
-                    locale,
-                    offMainModel
-                )
+            if (latestKnots?.height(at) == null) {
+                val reading = withContext(Dispatchers.Default) {
+                    scene.lead(
+                        at,
+                        useFeet,
+                        speedUnit,
+                        bearingDegrees,
+                        locale,
+                        offMainModel
+                    )
+                }
+                if (latestTime == at) {
+                    precise = at to reading
+                    if (offMainModel is ChartModel.Tide && reading.value.isNotEmpty()) exactValue = at to reading.value
+                }
             }
-            if (latestTime == at) {
-                precise = at to reading
-                if (offMainModel is ChartModel.Tide && reading.value.isNotEmpty()) exactValue = at to reading.value
-            }
+            onLeadWorked?.invoke(at)
         }
     }
     val lead = precise?.takeIf { it.first == selected }?.second
