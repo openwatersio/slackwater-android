@@ -13,7 +13,7 @@ import kotlin.math.*
  * Where a hodograph lands in the detail's chart box, in dp: a compass frame centred in the band between [top] and
  * [bottom], its outer ring [extentKnots] from the origin. Tests read the same geometry to find a point to sample.
  */
-internal class HodographGeometry(width: Float, top: Float, bottom: Float, private val extentKnots: Double) {
+internal class HodographGeometry(width: Float, val top: Float, val bottom: Float, private val extentKnots: Double) {
     val radius = min(width / 2 - 34f, (bottom - top) / 2 - 18f).coerceAtLeast(24f)
     val cx = width / 2
     val cy = (top + bottom) / 2

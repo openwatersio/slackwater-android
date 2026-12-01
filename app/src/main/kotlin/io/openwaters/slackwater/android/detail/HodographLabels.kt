@@ -28,10 +28,12 @@ internal data class HodographMark(val x: Float, val y: Float, val radius: Float)
 internal data class HourLabel(val text: String, val x: Float, val y: Float, val box: LabelBox)
 
 /**
- * Where the hodograph's hour labels go, and what they must stay clear of: every mark on the path and every word of the
- * frame. Tests read it from the drawing's semantics.
+ * Where the hodograph's hour labels go, and what they must stay clear of: every mark on the path, the selected vector's
+ * shaft and every word of the frame. Tests read it from the drawing's semantics.
  */
-internal class HodographLayout(val labels: List<HourLabel>, val marks: List<HodographMark>, val frame: List<LabelBox>)
+internal class HodographLayout(
+    val labels: List<HourLabel>, val marks: List<HodographMark>, val frame: List<LabelBox>, val shaft: HodographShaft,
+)
 
 /** The laid-out hour labels and marks of the hodograph drawn in a node. */
 internal val HodographLayoutKey = SemanticsPropertyKey<HodographLayout>("HodographLayout")
@@ -46,6 +48,11 @@ internal object HodographMarks {
     const val TIP = 8f
     const val LABEL_SIZE = 10f
     const val LABEL_OFFSET = 11f
+    /**
+     * How far off its dot a label may sit, nearest first: the far one clears the selected tip's halo when the selection
+     * falls on the hour.
+     */
+    val LABEL_OFFSETS = listOf(LABEL_OFFSET, 19f)
     const val LABEL_HALF_HEIGHT = 7f
     const val RING_LABEL_SIZE = 9f
     const val COMPASS_SIZE = 11f
@@ -53,10 +60,12 @@ internal object HodographMarks {
 
 /**
  * Lays out the whole clock hours along the path (current charts §10). Each label sits [HodographMarks.LABEL_OFFSET] off
- * the path on the side away from the origin, or on the other side when that one would cover a mark, a frame label or an
- * earlier label, and is dropped only when both sides would. One cycle runs past twelve hours, so on a 12-hour clock the
- * hour at both ends can read the same: the hours nearer the selection are placed first, and a number already drawn is
- * not drawn again. [measure] gives a text's width in dp at a size.
+ * the path on the side away from the origin, or on the other side when that one would cover a mark, the selected
+ * vector, a frame word or an earlier label, then a little farther out on either side, and is dropped only when every
+ * place would. A place nearer another hour's dot than its own is refused too, so a label always names the dot beside
+ * it. One cycle runs past twelve hours, so on a 12-hour clock the hour at both ends can read the same: the hours nearer
+ * the selection are placed first, and a number already drawn is not drawn again. [measure] gives a text's width in dp
+ * at a size.
  */
 internal fun layoutHodograph(
     hodograph: Hodograph, g: HodographGeometry, width: Float, zone: ZoneId, locale: Locale, clock24: Boolean,
@@ -72,6 +81,8 @@ internal fun layoutHodograph(
         return LabelBox(x - half, y - size * 0.7f, x + half, y + size * 0.7f)
     }
     val frame = frameWords(hodograph, g, compass, unit, locale).map { centred(it.text, it.x, it.y, it.size) }
+    val shaft = HodographShaft(g.cx, g.cy, g.x(hodograph.selected.east), g.y(hodograph.selected.north))
+    val dots = hodograph.hours.map { g.x(it.east) to g.y(it.north) }
     val hour = DateTimeFormatter.ofPattern(if (clock24) "H" else "h", locale)
     val placed = mutableListOf<HourLabel>()
     for (point in hodograph.hours.sortedBy { Duration.between(it.at, hodograph.selected.at).abs() }) {
@@ -80,18 +91,41 @@ internal fun layoutHodograph(
         val x = g.x(point.east); val y = g.y(point.north)
         val (nx, ny) = outward(hodograph.path, point, g)
         val half = measure(text, HodographMarks.LABEL_SIZE) / 2 + 1f
-        val label = listOf(1f, -1f).map { side ->
-            val lx = x + nx * side * HodographMarks.LABEL_OFFSET
-            val ly = y + ny * side * HodographMarks.LABEL_OFFSET
+        val label = HodographMarks.LABEL_OFFSETS.flatMap { offset -> listOf(1f, -1f).map { side ->
+            val lx = x + nx * side * offset
+            val ly = y + ny * side * offset
             HourLabel(text, lx, ly, LabelBox(lx - half, ly - HodographMarks.LABEL_HALF_HEIGHT, lx + half,
                 ly + HodographMarks.LABEL_HALF_HEIGHT))
-        }.firstOrNull { (_, _, _, box) ->
-            box.left >= 0 && box.right <= width && marks.none { box.touches(it.x, it.y, it.radius) } &&
-                frame.none { box.intersects(it) } && placed.none { box.intersects(it.box) }
+        } }.firstOrNull { label ->
+            val box = label.box
+            val own = hypot(label.x - x, label.y - y)
+            box.left >= 0 && box.right <= width && box.top >= g.top && box.bottom <= g.bottom &&
+                marks.none { box.touches(it.x, it.y, it.radius) } && !box.crosses(shaft) &&
+                frame.none { box.intersects(it) } && placed.none { box.intersects(it.box) } &&
+                // A label nearer another hour's dot than its own would name that dot.
+                dots.none { (dx, dy) -> (dx != x || dy != y) && hypot(label.x - dx, label.y - dy) < own + 2f }
         } ?: continue
         placed += label
     }
-    return HodographLayout(placed, marks, frame)
+    return HodographLayout(placed, marks, frame, shaft)
+}
+
+/** The selected vector's shaft, from the origin to the tip, in dp. */
+internal data class HodographShaft(val x0: Float, val y0: Float, val x1: Float, val y1: Float) {
+    companion object {
+        /** Half the drawn stroke, with its round cap. */
+        const val HALF_WIDTH = 1f
+    }
+}
+
+/** Whether [shaft]'s stroke runs into this box. */
+internal fun LabelBox.crosses(shaft: HodographShaft): Boolean {
+    val length = hypot(shaft.x1 - shaft.x0, shaft.y1 - shaft.y0)
+    val steps = max(1, ceil(length / 0.5f).toInt())
+    return (0..steps).any { i ->
+        val f = i.toFloat() / steps
+        touches(shaft.x0 + (shaft.x1 - shaft.x0) * f, shaft.y0 + (shaft.y1 - shaft.y0) * f, HodographShaft.HALF_WIDTH)
+    }
 }
 
 /** One of the frame's words, centred on [x], [y] in dp at [size]. */

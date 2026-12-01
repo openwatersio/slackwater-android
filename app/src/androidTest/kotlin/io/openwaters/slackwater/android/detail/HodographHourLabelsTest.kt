@@ -20,8 +20,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Rule
@@ -29,9 +29,10 @@ import org.junit.Test
 
 /**
  * The hodograph's hour labels on the mounted chart at the two stations whose captures showed the trouble (#260): every
- * label drawn is a different number and lies clear of every mark, frame word and other label. It reads the labels and
- * marks the drawing laid out from the node's semantics, and checks the marks against the geometry it derives from the
- * laid-out size, so it holds at any density and width CI runs and never samples pixels.
+ * label drawn is a different number, sits nearest its own hour's dot, and lies clear of every mark, the selected vector,
+ * every frame word and every other label. It reads the labels and marks the drawing laid out from the node's semantics,
+ * and checks the marks against the geometry it derives from the laid-out size, so it holds at any density and width CI
+ * runs and never samples pixels.
  */
 class HodographHourLabelsTest {
     @get:Rule val compose = createComposeRule()
@@ -73,19 +74,25 @@ class HodographHourLabelsTest {
                 hypot(it.x - g.x(hodograph.selected.east), it.y - g.y(hodograph.selected.north)) < 1.5f
         })
 
+        assertEquals(g.cx, laid.shaft.x0, 0.01f)
+        assertEquals(g.cy, laid.shaft.y0, 0.01f)
+
         val clock24 = DateFormat.is24HourFormat(context)
-        val hour = DateTimeFormatter.ofPattern(if (clock24) "H" else "h", Locale.getDefault())
-        val numbers = hodograph.hours.map { hour.format(it.at.atZone(zone)) }
+        val locale = context.resources.configuration.locales[0]
+        val hour = DateTimeFormatter.ofPattern(if (clock24) "H" else "h", locale)
         val texts = laid.labels.map { it.text }
         assertTrue("$id drew no hour labels", texts.isNotEmpty())
         assertEquals("$id drew a number twice: $texts", texts.distinct(), texts)
         for ((i, label) in laid.labels.withIndex()) {
-            assertTrue("$id: ${label.text} is no hour on the path ($numbers)", label.text in numbers)
+            // The label names the hour whose dot lies nearest it.
+            val nearest = hodograph.hours.minBy { hypot(g.x(it.east) - label.x, g.y(it.north) - label.y) }
+            assertEquals("$id: ${label.text} sits nearest another hour", hour.format(nearest.at.atZone(zone)), label.text)
             val box = label.box
-            assertTrue("$id: ${label.text} leaves the chart", box.left >= 0 && box.right <= widthDp && box.top >= 0 &&
-                box.bottom <= heightDp)
+            assertTrue("$id: ${label.text} leaves the chart", box.left >= 0 && box.right <= widthDp && box.top >= g.top &&
+                box.bottom <= min(g.bottom, heightDp))
             for (mark in laid.marks) assertFalse("$id: ${label.text} covers the mark at ${mark.x}, ${mark.y}",
                 box.touches(mark.x, mark.y, mark.radius))
+            assertFalse("$id: ${label.text} lies across the selected vector", box.crosses(laid.shaft))
             for (word in laid.frame) assertFalse("$id: ${label.text} covers a frame word", box.intersects(word))
             for (other in laid.labels.drop(i + 1)) assertFalse("$id: ${label.text} covers ${other.text}",
                 box.intersects(other.box))

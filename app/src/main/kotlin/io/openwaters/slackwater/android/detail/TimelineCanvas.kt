@@ -351,9 +351,13 @@ internal fun TimelineCanvas(
         // The selected vector draws to the lead's own reading, so the arrow and the words above it agree.
         val bearing = lead.bearing
         val knots = lead.knots
-        val shape = (computed ?: lastShape.takeIf { hodograph })?.let {
-            if (bearing == null || knots == null) it
-            else it.withSelected(knots * sin(Math.toRadians(bearing)), knots * cos(Math.toRadians(bearing)))
+        // Remembered, so the hour labels laid out for it below are only laid out again when it changes.
+        val source = computed ?: lastShape.takeIf { hodograph }
+        val shape = remember(source, bearing, knots) {
+            source?.let {
+                if (bearing == null || knots == null) it
+                else it.withSelected(knots * sin(Math.toRadians(bearing)), knots * cos(Math.toRadians(bearing)))
+            }
         }
         if (shape != null) {
             val geometry = HodographGeometry(width, HodographGeometry.TOP + extra, HodographGeometry.BOTTOM + extra, shape.extentKnots)
