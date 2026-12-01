@@ -6,8 +6,6 @@ import io.openwaters.slackwater.android.core.timeline.Hodograph
 import io.openwaters.slackwater.android.core.timeline.HodographPoint
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.*
 
@@ -15,7 +13,7 @@ import kotlin.math.*
  * Where a hodograph lands in the detail's chart box, in dp: a compass frame centred in the band between [top] and
  * [bottom], its outer ring [extentKnots] from the origin. Tests read the same geometry to find a point to sample.
  */
-internal class HodographGeometry(width: Float, top: Float, bottom: Float, private val extentKnots: Double) {
+internal class HodographGeometry(width: Float, val top: Float, val bottom: Float, private val extentKnots: Double) {
     val radius = min(width / 2 - 34f, (bottom - top) / 2 - 18f).coerceAtLeast(24f)
     val cx = width / 2
     val cy = (top + bottom) / 2
@@ -42,14 +40,14 @@ private fun alpha(color: Int, a: Double) =
     Color.argb((255 * a.coerceIn(0.0, 1.0)).roundToInt(), Color.red(color), Color.green(color), Color.blue(color))
 
 /**
- * Draws the hodograph (current charts §10) on [c], in dp, [width] wide: rings at whole units of the reader's speed unit,
- * the compass points, the comfort threshold as a circle in the window blue, the path blue inside the circle and on the
- * speed ramp outside it, whole clock hours along it, the strip's stops where they fall, and the selected instant as a
- * vector from the origin. The past fades as it does on the strip.
+ * Draws the hodograph (current charts §10) on [c], in dp: rings at whole units of the reader's speed unit, the compass
+ * points, the comfort threshold as a circle in the window blue, the path blue inside the circle and on the speed ramp
+ * outside it, whole clock hours along it labelled where [layout] puts them, the strip's stops where they fall, and the
+ * selected instant as a vector from the origin. The past fades as it does on the strip.
  */
 internal fun drawHodograph(
-    c: Canvas, hodograph: Hodograph, geometry: HodographGeometry, width: Float, now: Instant, zone: ZoneId,
-    locale: Locale, clock24: Boolean, unit: String, compass: List<String>,
+    c: Canvas, hodograph: Hodograph, geometry: HodographGeometry, layout: HodographLayout, now: Instant,
+    locale: Locale, unit: String, compass: List<String>,
 ) {
     val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; textAlign = Paint.Align.CENTER }
     fun stroke(color: Int, weight: Float) { pen.style = Paint.Style.STROKE; pen.color = color; pen.strokeWidth = weight }
@@ -65,16 +63,12 @@ internal fun drawHodograph(
     for (ring in hodograph.ringStep..hodograph.rings step hodograph.ringStep) {
         val r = (ring.toDouble() / hodograph.rings * g.radius).toFloat()
         stroke(alpha(paper, 0.14), 1f); c.drawCircle(g.cx, g.cy, r, pen)
-        label(String.format(locale, "%d %s", ring, unit), g.cx - r * 0.6f - 2f, g.cy - r * 0.8f, 9f, alpha(paper, 0.55))
     }
     stroke(alpha(paper, 0.14), 1f)
     c.drawLine(g.cx, g.cy - g.radius, g.cx, g.cy + g.radius, pen)
     c.drawLine(g.cx - g.radius, g.cy, g.cx + g.radius, g.cy, pen)
-    val reach = g.radius + 11f
-    label(compass[0], g.cx, g.cy - reach, 11f, alpha(paper, 0.7))
-    label(compass[1], g.cx + reach, g.cy, 11f, alpha(paper, 0.7))
-    label(compass[2], g.cx, g.cy + reach, 11f, alpha(paper, 0.7))
-    label(compass[3], g.cx - reach, g.cy, 11f, alpha(paper, 0.7))
+    for (word in frameWords(hodograph, g, compass, unit, locale)) label(word.text, word.x, word.y, word.size,
+        alpha(paper, if (word.size == HodographMarks.COMPASS_SIZE) 0.7 else 0.55))
     // The comfort threshold, a circle on the origin in the window blue.
     if (hodograph.threshold > 0) {
         val r = (hodograph.threshold / hodograph.extentKnots * g.radius).toFloat()
@@ -108,23 +102,11 @@ internal fun drawHodograph(
             }
         }
     }
-    // Whole clock hours along the path, each labelled outward from the origin, skipping a label that would overlap.
-    val hour = DateTimeFormatter.ofPattern(if (clock24) "H" else "h", locale)
-    val placed = mutableListOf<RectF>()
+    // Whole clock hours along the path, each number once, clear of every mark (layoutHodograph).
     for (mark in hodograph.hours) {
-        val x = g.x(mark.east); val y = g.y(mark.north)
-        fill(alpha(paper, 0.9)); c.drawCircle(x, y, 2.2f, pen)
-        val text = hour.format(mark.at.atZone(zone))
-        val length = hypot(x - g.cx, y - g.cy)
-        val (ux, uy) = if (length < 1f) 0f to -1f else (x - g.cx) / length to (y - g.cy) / length
-        val lx = x + ux * 11f; val ly = y + uy * 11f
-        pen.textSize = 10f
-        val half = pen.measureText(text) / 2 + 1f
-        val box = RectF(lx - half, ly - 7f, lx + half, ly + 7f)
-        if (box.left < 0 || box.right > width || placed.any { RectF.intersects(it, box) }) continue
-        placed += box
-        label(text, lx, ly, 10f, alpha(paper, 0.8))
+        fill(alpha(paper, 0.9)); c.drawCircle(g.x(mark.east), g.y(mark.north), HodographMarks.HOUR, pen)
     }
+    for (hour in layout.labels) label(hour.text, hour.x, hour.y, HodographMarks.LABEL_SIZE, alpha(paper, 0.8))
     // The strip's stops where they fall: window edges on the circle in the window blue, maxima, and go green only for
     // a true slack, the one stop where the vector is zero.
     for (stop in hodograph.stops) {
@@ -134,17 +116,17 @@ internal fun drawHodograph(
             ChartStop.Open, ChartStop.Close -> windowBlue
             else -> paper
         }
-        fill(navy); c.drawCircle(x, y, 5f, pen)
+        fill(navy); c.drawCircle(x, y, HodographMarks.STOP, pen)
         fill(ink); c.drawCircle(x, y, 3.2f, pen)
     }
     // The person's alerts, a ring at each where it falls on the path, as the strip marks each one.
     for (alert in hodograph.alerts) {
-        stroke(alpha(paper, 0.9), 1.5f); c.drawCircle(g.x(alert.east), g.y(alert.north), 7f, pen)
+        stroke(alpha(paper, 0.9), 1.5f); c.drawCircle(g.x(alert.east), g.y(alert.north), HodographMarks.ALERT - 0.75f, pen)
     }
     // The selected instant, a vector from the origin to the path.
     val tip = hodograph.selected
     stroke(paper, 2f); c.drawLine(g.cx, g.cy, g.x(tip.east), g.y(tip.north), pen)
-    fill(alpha(paper, 0.3)); c.drawCircle(g.x(tip.east), g.y(tip.north), 8f, pen)
+    fill(alpha(paper, 0.3)); c.drawCircle(g.x(tip.east), g.y(tip.north), HodographMarks.TIP, pen)
     fill(paper); c.drawCircle(g.x(tip.east), g.y(tip.north), 5f, pen)
 }
 
