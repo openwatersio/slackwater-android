@@ -46,7 +46,7 @@ On December 3, 2026 the product documents were read as one diff from `6457d71` t
 
 This was done by reading the Android code and tests. Nothing was built or run for it, on an emulator or a device. Every test named in this ledger and in the scenario matrix exists at `e5cb922`, whose CI run passed the unit tests and the device tests on the API 26 and API 37 emulators.
 
-Not checked: translated strings beyond the catalog mapping the build verifies; iOS Swift source, except where a result above cites it; the waiting page's wording for each download state; and the iOS operational documents (App Store, TestFlight, release notes), which Android replaces with its own runbooks. On that day slackwater-ios `main` was 49 commits past the pin and had changed `alerts.md`, `appstore-metadata.md`, `current-charts.md`, `detail.md`, `scrubber.md` and `testflight.md`. Those changes are not pinned and not reviewed.
+Not checked: translated strings beyond the catalog mapping the build verifies; iOS Swift source, except where a result above cites it; the waiting page's wording for each download state; and the iOS operational documents (App Store, TestFlight, release notes), which Android replaces with its own runbooks. On that day slackwater-ios `main` was 49 commits past the pin and had changed `alerts.md`, `appstore-metadata.md`, `current-charts.md`, `detail.md`, `scrubber.md` and `testflight.md`. Those changes are not pinned and not reviewed. The prediction engine pin has moved since `e5cb922`, to slackwater `743c2b6` ([#265](https://github.com/openwatersio/slackwater-android/pull/265)); the results above that rest on the engine's window and reading calculations were read at the earlier pin and not read again.
 
 ### Rules adopted from `96567d8`
 
