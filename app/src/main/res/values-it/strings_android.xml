@@ -223,8 +223,8 @@
     <string name="reminder_my_alerts">"I miei avvisi"</string>
     <string name="reminder_reset_height">"Imposta una nuova altezza"</string>
     <string name="reminder_premium_required">"Serve Premium"</string>
-    <string name="reminder_notifications_blocked">"Notifiche bloccate"</string>
-    <string name="reminder_no_scheduled">"Nessun promemoria futuro programmato"</string>
+    <string name="reminder_notifications_blocked">"Le notifiche sono disattivate nelle impostazioni"</string>
+    <string name="reminder_no_scheduled">"Niente in programma"</string>
     <string name="reminder_inexact">"Android potrebbe ritardare l\'invio"</string>
     <string name="reminder_save_premium">"Per salvare un avviso serve Premium."</string>
     <string name="reminder_through">"Programmato fino al %1$s"</string>
@@ -244,8 +244,7 @@
     <string name="card_spoken_approximate">"circa %1$s"</string>
     <string name="data_credits">"Crediti dei dati"</string>
     <string name="reminder_channel">"Promemoria delle stazioni"</string>
-    <string name="notification_window_opens">"Si apre la finestra di stanca"</string>
-    <string name="notification_eclipse_begins">"Inizia l’eclissi"</string>
+    <string name="notification_lead">"tra %1$s"</string>
     <string name="curve_spoken">"Curva di 25 ore: %1$s"</string>
     <string name="curve_spoken_item">"%1$s alle %2$s"</string>
     <string name="map_open">"Mappa"</string>

@@ -227,8 +227,8 @@
     <string name="reminder_my_alerts">"Mo chuid foláireamh"</string>
     <string name="reminder_reset_height">"Socraigh airde nua"</string>
     <string name="reminder_premium_required">"Premium de dhíth"</string>
-    <string name="reminder_notifications_blocked">"Fógraí blocáilte"</string>
-    <string name="reminder_no_scheduled">"Níl aon mheabhrúchán le teacht sceidealaithe"</string>
+    <string name="reminder_notifications_blocked">"Tá na fógraí múchta sna Socruithe"</string>
+    <string name="reminder_no_scheduled">"Faic ag teacht aníos"</string>
     <string name="reminder_inexact">"D\'fhéadfadh Android moill a chur ar sheachadadh"</string>
     <string name="reminder_save_premium">"Tá Premium de dhíth chun foláireamh a shábháil."</string>
     <string name="reminder_through">"Sceidealaithe go dtí %1$s"</string>
@@ -248,8 +248,7 @@
     <string name="card_spoken_approximate">"thart ar %1$s"</string>
     <string name="data_credits">"Admhálacha sonraí"</string>
     <string name="reminder_channel">"Meabhrúcháin stáisiúin"</string>
-    <string name="notification_window_opens">"Tosaíonn tréimhse fáfaill"</string>
-    <string name="notification_eclipse_begins">"Tosaíonn an t-urú"</string>
+    <string name="notification_lead">"i gceann %1$s"</string>
     <string name="curve_spoken">"Cuar 25 uair an chloig: %1$s"</string>
     <string name="curve_spoken_item">"%1$s ag %2$s"</string>
     <string name="map_open">"Léarscáil"</string>

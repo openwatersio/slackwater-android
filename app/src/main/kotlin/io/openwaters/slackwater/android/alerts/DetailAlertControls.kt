@@ -30,11 +30,11 @@ internal fun alertStatus(rule: AlertRule, plan: DeliveryPlan?, premium: Boolean,
     val through = plan?.scheduledThrough?.get(rule.id)
     val state = plan?.states?.get(rule.id)
     return when {
-        rule.heightNeedsReview -> AlertStatus(R.string.reminder_reset_height)
+        rule.heightNeedsReview -> AlertStatus(R.string.reminder_datum_changed)
         rule.slackNeedsReview -> AlertStatus(R.string.reminder_review)
         !rule.enabled -> AlertStatus(R.string.reminder_status_off)
         state == RuleState.UNAVAILABLE -> AlertStatus(R.string.alert_waiting_station)
-        !premium -> AlertStatus(R.string.reminder_premium_required)
+        !premium -> AlertStatus(R.string.reminder_notifications_premium)
         !access.notificationsAllowed -> AlertStatus(R.string.reminder_notifications_blocked)
         state == RuleState.HELD -> AlertStatus(if (rule.windowWasOff) R.string.reminder_review else R.string.reminder_window_off)
         state == RuleState.NO_SLACK -> AlertStatus(R.string.reminder_no_slack)

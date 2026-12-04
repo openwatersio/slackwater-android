@@ -298,6 +298,10 @@
     <string name="station_star">"Favoriet toevoegen"</string>
     <string name="station_unstar">"Favoriet verwijderen"</string>
     <string name="close">"Sluiten"</string>
+    <string name="reminder_datum_changed">"Stel de hoogte opnieuw in: de hoogten op deze plek worden nu gemeten vanaf een andere kaartnul."</string>
+    <string name="reminder_notifications_premium">"Meldingen vereisen Premium"</string>
+    <string name="notification_higher_high">"Hoogste hoogwater"</string>
+    <string name="notification_lower_low">"Laagste laagwater"</string>
     <string name="notification_high">"Hoogwater"</string>
     <string name="notification_low">"Laagwater"</string>
     <string name="curve_spoken_flood">"Vloedstroom"</string>

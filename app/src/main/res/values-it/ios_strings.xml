@@ -298,6 +298,10 @@
     <string name="station_star">"Aggiungi ai preferiti"</string>
     <string name="station_unstar">"Rimuovi dai preferiti"</string>
     <string name="close">"Chiudi"</string>
+    <string name="reminder_datum_changed">"Imposta di nuovo l’altezza: le altezze in questo luogo si misurano ora rispetto a un altro zero idrografico."</string>
+    <string name="reminder_notifications_premium">"Le notifiche richiedono Premium"</string>
+    <string name="notification_higher_high">"Alta marea più alta"</string>
+    <string name="notification_lower_low">"Bassa marea più bassa"</string>
     <string name="notification_high">"Alta marea"</string>
     <string name="notification_low">"Bassa marea"</string>
     <string name="curve_spoken_flood">"Flusso"</string>

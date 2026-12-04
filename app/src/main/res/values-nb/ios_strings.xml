@@ -298,6 +298,10 @@
     <string name="station_star">"Legg til favoritt"</string>
     <string name="station_unstar">"Fjern favoritt"</string>
     <string name="close">"Lukk"</string>
+    <string name="reminder_datum_changed">"Angi høyden på nytt: høydene på dette stedet måles nå fra et annet sjøkartnull."</string>
+    <string name="reminder_notifications_premium">"Varslinger krever Premium"</string>
+    <string name="notification_higher_high">"Høyeste høyvann"</string>
+    <string name="notification_lower_low">"Laveste lavvann"</string>
     <string name="notification_high">"Høyvann"</string>
     <string name="notification_low">"Lavvann"</string>
     <string name="curve_spoken_flood">"Inngående"</string>

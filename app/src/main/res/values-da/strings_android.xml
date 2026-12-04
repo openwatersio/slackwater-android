@@ -221,8 +221,8 @@
     <string name="reminder_my_alerts">"Mine alarmer"</string>
     <string name="reminder_reset_height">"Angiv en ny højde"</string>
     <string name="reminder_premium_required">"Premium kræves"</string>
-    <string name="reminder_notifications_blocked">"Notifikationer blokeret"</string>
-    <string name="reminder_no_scheduled">"Ingen kommende påmindelse planlagt"</string>
+    <string name="reminder_notifications_blocked">"Notifikationer er slået fra i Indstillinger"</string>
+    <string name="reminder_no_scheduled">"Intet på vej"</string>
     <string name="reminder_inexact">"Android kan forsinke leveringen"</string>
     <string name="reminder_save_premium">"Det kræver Premium at gemme en alarm."</string>
     <string name="reminder_through">"Planlagt til og med %1$s"</string>
@@ -242,8 +242,7 @@
     <string name="card_spoken_approximate">"cirka %1$s"</string>
     <string name="data_credits">"Datakilder"</string>
     <string name="reminder_channel">"Stationspåmindelser"</string>
-    <string name="notification_window_opens">"Vinduet med svag strøm begynder"</string>
-    <string name="notification_eclipse_begins">"Formørkelsen begynder"</string>
+    <string name="notification_lead">"om %1$s"</string>
     <string name="curve_spoken">"25-timers kurve: %1$s"</string>
     <string name="curve_spoken_item">"%1$s kl. %2$s"</string>
     <string name="map_open">"Kort"</string>

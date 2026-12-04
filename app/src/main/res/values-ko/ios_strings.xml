@@ -298,6 +298,10 @@
     <string name="station_star">"즐겨찾기 추가"</string>
     <string name="station_unstar">"즐겨찾기 삭제"</string>
     <string name="close">"닫기"</string>
+    <string name="reminder_datum_changed">"높이를 다시 설정하세요. 이 장소의 조위는 이제 다른 해도 기준면을 기준으로 표시됩니다."</string>
+    <string name="reminder_notifications_premium">"알림에는 Premium이 필요합니다"</string>
+    <string name="notification_higher_high">"고고조"</string>
+    <string name="notification_lower_low">"저저조"</string>
     <string name="notification_high">"만조"</string>
     <string name="notification_low">"간조"</string>
     <string name="curve_spoken_flood">"창조"</string>

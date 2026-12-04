@@ -221,8 +221,8 @@
     <string name="reminder_my_alerts">"My alerts"</string>
     <string name="reminder_reset_height">"Set a new height"</string>
     <string name="reminder_premium_required">"Premium required"</string>
-    <string name="reminder_notifications_blocked">"Notifications blocked"</string>
-    <string name="reminder_no_scheduled">"No upcoming reminder scheduled"</string>
+    <string name="reminder_notifications_blocked">"Notifications are off in Settings"</string>
+    <string name="reminder_no_scheduled">"Nothing coming up"</string>
     <string name="reminder_inexact">"Android may delay delivery"</string>
     <string name="reminder_save_premium">"Saving an alert requires Premium."</string>
     <string name="reminder_through">"Scheduled through %1$s"</string>
@@ -242,8 +242,7 @@
     <string name="card_spoken_approximate">"approximately %1$s"</string>
     <string name="data_credits">"Data credits"</string>
     <string name="reminder_channel">"Station reminders"</string>
-    <string name="notification_window_opens">"Slack window opens"</string>
-    <string name="notification_eclipse_begins">"Eclipse begins"</string>
+    <string name="notification_lead">"in %1$s"</string>
     <string name="curve_spoken">"25-hour curve: %1$s"</string>
     <string name="curve_spoken_item">"%1$s at %2$s"</string>
     <string name="map_open">"Map"</string>

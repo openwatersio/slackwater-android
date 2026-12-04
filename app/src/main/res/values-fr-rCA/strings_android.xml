@@ -223,8 +223,8 @@
     <string name="reminder_my_alerts">"Mes alertes"</string>
     <string name="reminder_reset_height">"Saisir une nouvelle hauteur"</string>
     <string name="reminder_premium_required">"Premium requis"</string>
-    <string name="reminder_notifications_blocked">"Notifications bloquées"</string>
-    <string name="reminder_no_scheduled">"Aucun rappel à venir"</string>
+    <string name="reminder_notifications_blocked">"Les notifications sont désactivées dans les réglages"</string>
+    <string name="reminder_no_scheduled">"Rien à venir"</string>
     <string name="reminder_inexact">"Android peut retarder l’envoi"</string>
     <string name="reminder_save_premium">"L’enregistrement d’une alerte nécessite Premium."</string>
     <string name="reminder_through">"Rappels programmés jusqu’au %1$s"</string>
@@ -244,8 +244,7 @@
     <string name="card_spoken_approximate">"environ %1$s"</string>
     <string name="data_credits">"Sources des données"</string>
     <string name="reminder_channel">"Rappels de stations"</string>
-    <string name="notification_window_opens">"La fenêtre d’étale s’ouvre"</string>
-    <string name="notification_eclipse_begins">"L’éclipse commence"</string>
+    <string name="notification_lead">"dans %1$s"</string>
     <string name="curve_spoken">"Courbe de 25 heures : %1$s"</string>
     <string name="curve_spoken_item">"%1$s à %2$s"</string>
     <string name="map_open">"Carte"</string>

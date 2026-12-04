@@ -298,6 +298,10 @@
     <string name="station_star">"お気に入りに追加"</string>
     <string name="station_unstar">"お気に入りから削除"</string>
     <string name="close">"閉じる"</string>
+    <string name="reminder_datum_changed">"高さを設定し直してください。この場所では、潮位の基準となる海図基準面が変わりました。"</string>
+    <string name="reminder_notifications_premium">"通知にはPremiumが必要です"</string>
+    <string name="notification_higher_high">"高高潮"</string>
+    <string name="notification_lower_low">"低低潮"</string>
     <string name="notification_high">"満潮"</string>
     <string name="notification_low">"干潮"</string>
     <string name="curve_spoken_flood">"上げ潮流"</string>

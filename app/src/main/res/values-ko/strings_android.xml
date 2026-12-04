@@ -221,7 +221,7 @@
     <string name="reminder_my_alerts">"내 알림"</string>
     <string name="reminder_reset_height">"새 높이 설정"</string>
     <string name="reminder_premium_required">"Premium 필요"</string>
-    <string name="reminder_notifications_blocked">"알림 차단됨"</string>
+    <string name="reminder_notifications_blocked">"설정에서 알림이 꺼져 있습니다"</string>
     <string name="reminder_no_scheduled">"예정된 알림 없음"</string>
     <string name="reminder_inexact">"Android가 전달을 지연할 수 있음"</string>
     <string name="reminder_save_premium">"알림을 저장하려면 Premium이 필요합니다."</string>
@@ -242,8 +242,7 @@
     <string name="card_spoken_approximate">"약 %1$s"</string>
     <string name="data_credits">"데이터 제공"</string>
     <string name="reminder_channel">"관측소 알림"</string>
-    <string name="notification_window_opens">"정조 시간대가 시작됩니다"</string>
-    <string name="notification_eclipse_begins">"월식이 시작됩니다"</string>
+    <string name="notification_lead">"%1$s 후"</string>
     <string name="curve_spoken">"25시간 곡선: %1$s"</string>
     <string name="curve_spoken_item">"%2$s의 %1$s"</string>
     <string name="map_open">"지도"</string>

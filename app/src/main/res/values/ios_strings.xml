@@ -298,6 +298,10 @@
     <string name="station_star">"Add to favorites"</string>
     <string name="station_unstar">"Remove from favorites"</string>
     <string name="close">"Close"</string>
+    <string name="reminder_datum_changed">"Set the height again: this place now measures from a different chart datum."</string>
+    <string name="reminder_notifications_premium">"Notifications are Premium"</string>
+    <string name="notification_higher_high">"Higher high tide"</string>
+    <string name="notification_lower_low">"Lower low tide"</string>
     <string name="notification_high">"High tide"</string>
     <string name="notification_low">"Low tide"</string>
     <string name="curve_spoken_flood">"flood"</string>

@@ -298,6 +298,10 @@
     <string name="station_star">"Ajouter aux favoris"</string>
     <string name="station_unstar">"Retirer des favoris"</string>
     <string name="close">"Fermer"</string>
+    <string name="reminder_datum_changed">"Réglez de nouveau la hauteur : les hauteurs à cet endroit sont maintenant mesurées à partir d’un autre zéro des cartes."</string>
+    <string name="reminder_notifications_premium">"Les notifications nécessitent Premium"</string>
+    <string name="notification_higher_high">"Pleine mer supérieure"</string>
+    <string name="notification_lower_low">"Basse mer inférieure"</string>
     <string name="notification_high">"Marée haute"</string>
     <string name="notification_low">"Marée basse"</string>
     <string name="curve_spoken_flood">"flot"</string>

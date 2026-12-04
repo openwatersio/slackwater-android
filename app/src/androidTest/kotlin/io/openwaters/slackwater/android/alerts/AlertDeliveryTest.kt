@@ -1,8 +1,12 @@
 package io.openwaters.slackwater.android.alerts
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.res.Configuration
+import android.os.LocaleList
+import io.openwaters.slackwater.android.R
 import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,9 +19,12 @@ import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.data.*
 import java.io.File
 import java.time.Clock
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -53,7 +60,7 @@ class AlertDeliveryTest {
         val plan = deliveryPlan(listOf(rule), listOf(expected), emptyList(), start, paid)
         suspend fun check(candidate: AlertRule? = rule, threshold: Double = 0.5, now: Instant = expected.fire,
                           access: ReminderEntitlement = paid) =
-            verifier.stationFor(expected, candidate, threshold, now, access, plan)
+            verifier.verify(expected, candidate, threshold, now, access, plan)?.station
         assertEquals(station, check())
         assertNull(check(null))
         assertNull(check(rule.copy(enabled = false)))
@@ -102,6 +109,9 @@ class AlertDeliveryTest {
                 while (manager.activeNotifications.none { it.tag == entry.key }) delay(50)
                 manager.activeNotifications.single { it.tag == entry.key }
             }
+            val identity = (BundledStationCatalog(app.assets).resolve(id) as StationResolution.Live).identity
+            val title = posted.notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+            assertEquals("${identity.name} - ${app.getString(R.string.notification_high)}", title)
             val destination = AlertDestination.intent(app, id, entry.event)
             val target = PendingIntent.getActivity(app, 0, destination, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
             assertNotNull(target)
@@ -114,6 +124,80 @@ class AlertDeliveryTest {
             access.update(priorAccess)
             plans.refill(setOf(entry.key), Instant.now(), priorAccess)
             AlarmScheduler.get(app).syncLatest()
+        }
+    }
+
+    @Test fun slackNotificationsShowTheRangeThresholdAndLead() {
+        assertPostedCopy(AlertTrigger.SlackWindowOpens, "Slack window", "14:32–15:10, under 0.5 kn · in 30 min",
+            windowMinutes = 38, leadSeconds = 1800, delaySeconds = 2)
+        assertPostedCopy(AlertTrigger.SlackWindowOpens, "Slack window", "14:32–15:10, under 0.5 kn · in 90 min",
+            windowMinutes = 38, leadSeconds = 5400)
+        assertPostedCopy(AlertTrigger.SlackWindowOpens, "Slack window", "14:32–15:10, under 0.926 km/h",
+            windowMinutes = 38, speedUnit = SpeedUnit.KILOMETRES_PER_HOUR)
+        assertPostedCopy(AlertTrigger.SlackWindowOpens, "Slack window", "14:32–15:10, under 0.051 m/s",
+            windowMinutes = 38, threshold = 0.1, speedUnit = SpeedUnit.METRES_PER_SECOND)
+    }
+
+    @Test fun slackWithoutAWindowOnlyExplainsTheThresholdWhenEnabled() {
+        assertPostedCopy(AlertTrigger.SlackWindowOpens, "Slack", "14:32, no window under 0.5 kn", noWindow = true)
+        assertPostedCopy(AlertTrigger.SlackWindowOpens, "Slack", "14:32", noWindow = true, threshold = 0.0)
+        assertPostedCopy(AlertTrigger.Slack, "Slack", "14:32")
+    }
+
+    @Test fun lateNotificationsLeaveOutTheOriginalLead() {
+        assertPostedCopy(AlertTrigger.SlackWindowOpens, "Slack window", "14:32–15:10, under 0.5 kn",
+            windowMinutes = 38, leadSeconds = 1800, delaySeconds = 45)
+        assertPostedCopy(AlertTrigger.SlackWindowOpens, "Slack window", "14:32–15:10, under 0.5 kn",
+            windowMinutes = 38, leadSeconds = 1800, delaySeconds = 2, rearmed = true)
+    }
+
+    @Test fun otherNotificationTriggersNameTheEventAndKeepTheTideHeight() {
+        assertPostedCopy(AlertTrigger.TideExtreme(true), "High tide", "14:32 · 1.50 m", heightM = 1.5)
+        assertPostedCopy(AlertTrigger.TideExtreme(false), "Low tide", "14:32 · 0.25 m", heightM = 0.25)
+        assertPostedCopy(AlertTrigger.TideExtreme(true, ofDay = true), "Higher high tide", "14:32")
+        assertPostedCopy(AlertTrigger.TideExtreme(false, ofDay = true), "Lower low tide", "14:32")
+        assertPostedCopy(AlertTrigger.TideCrossing(1.5, true), "Rising past 1.50 m", "14:32")
+        assertPostedCopy(AlertTrigger.CurrentPeak(false), "Max ebb", "14:32")
+        assertPostedCopy(AlertTrigger.Eclipse, "Lunar eclipse", "14:32")
+    }
+
+    private fun assertPostedCopy(trigger: AlertTrigger, title: String, body: String, windowMinutes: Long? = null,
+                                 noWindow: Boolean = false, threshold: Double = 0.5, leadSeconds: Long = 0,
+                                 delaySeconds: Long = 0, rearmed: Boolean = false, heightM: Double? = null,
+                                 speedUnit: SpeedUnit = SpeedUnit.KNOTS) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val app = instrumentation.targetContext
+        if (Build.VERSION.SDK_INT >= 33) {
+            instrumentation.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val config = Configuration(app.resources.configuration).apply { setLocales(LocaleList(Locale.UK)) }
+        val context = app.createConfigurationContext(config)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        assertTrue(AlarmScheduler.get(app).access().notificationsAllowed)
+        val zone = ZoneOffset.ofHours(-8)
+        val place = station.copy(name = "Race Passage", timezone = zone.id)
+        val rule = AlertRule(stationId = place.id, trigger = trigger, leadSeconds = leadSeconds)
+        val now = ZonedDateTime.now(zone)
+        val afternoon = now.with(LocalTime.of(14, 32))
+        val event = (if (afternoon > now) afternoon else afternoon.plusDays(1)).toInstant()
+        val reminderTime = event.minusSeconds(leadSeconds)
+        val postingAt = reminderTime.plusSeconds(delaySeconds)
+        val entry = AlertOccurrence(rule.id, event, if (rearmed) postingAt else reminderTime,
+            end = windowMinutes?.let { event.plusSeconds(it * 60) }, noWindow = noWindow, heightM = heightM,
+            originalFire = reminderTime.takeIf { rearmed })
+        try {
+            AlertReceiver().post(context, place, rule, entry, ReadingPreferences(speedUnit = speedUnit), threshold, postingAt)
+            val posted = runBlocking {
+                withTimeout(5000) {
+                    while (manager.activeNotifications.none { it.tag == entry.key }) delay(50)
+                    manager.activeNotifications.single { it.tag == entry.key }.notification.extras
+                }
+            }
+            assertEquals("Race Passage - $title", posted.getCharSequence(Notification.EXTRA_TITLE).toString())
+            val actualBody = posted.getCharSequence(Notification.EXTRA_TEXT).toString()
+            assertEquals(body, if (body.endsWith(" min") && actualBody.endsWith(" mins")) actualBody.dropLast(1) else actualBody)
+        } finally {
+            manager.cancel(entry.key, 1)
         }
     }
 
@@ -219,6 +303,10 @@ class AlertDeliveryTest {
         val nearby = OccurrenceResolver.resolve(rule, predictions, around, zone, sumter.latitude, sumter.longitude, 0.3, opening)
         assertEquals(listOf(opening.minusSeconds(60)), nearby.map { it.event })
         val verifier = AlertDeliveryVerifier(predictions, catalog)
-        assertEquals(sumter, verifier.stationFor(expected, rule, 0.3, opening, paid, plan))
+        val stale = expected.copy(end = opening)
+        val verified = requireNotNull(verifier.verify(stale, rule, 0.3, opening, paid, plan))
+        assertEquals(sumter, verified.station)
+        assertNotEquals(stale.end, expected.end)
+        assertEquals(expected.end, verified.occurrence.end)
     }
 }

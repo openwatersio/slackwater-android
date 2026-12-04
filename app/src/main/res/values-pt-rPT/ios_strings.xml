@@ -298,6 +298,10 @@
     <string name="station_star">"Adicionar favorito"</string>
     <string name="station_unstar">"Remover favorito"</string>
     <string name="close">"Fechar"</string>
+    <string name="reminder_datum_changed">"Defina a altura de novo: as alturas neste local são agora medidas a partir de outro zero hidrográfico."</string>
+    <string name="reminder_notifications_premium">"Notificações são Premium"</string>
+    <string name="notification_higher_high">"Preia-mar superior"</string>
+    <string name="notification_lower_low">"Baixa-mar inferior"</string>
     <string name="notification_high">"Preia-mar"</string>
     <string name="notification_low">"Baixa-mar"</string>
     <string name="curve_spoken_flood">"Enchente"</string>

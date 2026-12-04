@@ -298,6 +298,10 @@
     <string name="station_star">"Cuir ris na h-annsachdan"</string>
     <string name="station_unstar">"Thoir air falbh o na h-annsachdan"</string>
     <string name="close">"Dùin"</string>
+    <string name="reminder_datum_changed">"Suidhich an àirde a-rithist: thathar a’ tomhas nan àirdean an seo a-nis o bhun-ìre cairte eile."</string>
+    <string name="reminder_notifications_premium">"Tha na brathan aig Premium"</string>
+    <string name="notification_higher_high">"Muir-làn as àirde"</string>
+    <string name="notification_lower_low">"Muir-tràigh as ìsle"</string>
     <string name="notification_high">"Muir-làn"</string>
     <string name="notification_low">"Muir-tràigh"</string>
     <string name="curve_spoken_flood">"Lìonadh"</string>
