@@ -16,6 +16,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -45,6 +47,7 @@ import io.openwaters.slackwater.android.core.station.CardReading
 import io.openwaters.slackwater.android.core.station.CurveExtreme
 import io.openwaters.slackwater.android.core.station.SpeedUnitKind
 import io.openwaters.slackwater.android.core.station.StationIdentity
+import io.openwaters.slackwater.android.core.station.StationKind
 import io.openwaters.slackwater.android.core.station.StationSeries
 import io.openwaters.slackwater.android.core.station.provider
 import io.openwaters.slackwater.android.core.station.series
@@ -53,13 +56,19 @@ import io.openwaters.slackwater.android.core.station.formatNauticalMiles
 import io.openwaters.slackwater.android.core.station.formatSet
 import io.openwaters.slackwater.android.core.station.formatSpeedValue
 import io.openwaters.slackwater.android.data.HeightUnits
+import io.openwaters.slackwater.android.data.ModelStore
 import io.openwaters.slackwater.android.data.ReadingPreferences
 import io.openwaters.slackwater.android.data.SetFormat
 import io.openwaters.slackwater.android.data.SpeedUnit
+import io.openwaters.slackwater.android.data.TidePreviewDownloads
 import io.openwaters.slackwater.compassIndex
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 
 // List §6.2 colours. Colour encodes the water's state, never the station type.
 internal val RisingTeal = Color(0xFF2DD4BF)
@@ -204,7 +213,7 @@ internal fun kindLabel(station: StationIdentity): String {
  * caption are one tap target and one spoken element, the caption heard last.
  */
 @Composable
-fun StationCard(
+internal fun StationCard(
     station: StationIdentity,
     distanceKm: Double?,
     now: Instant,
@@ -214,6 +223,7 @@ fun StationCard(
     modifier: Modifier = Modifier,
     actions: List<CustomAccessibilityAction> = emptyList(),
     caption: List<String> = emptyList(),
+    download: @Composable () -> StationDownloadStatus? = { stationDownloadStatus(station, now) },
 ) {
     var data by remember(station.id) { mutableStateOf<CardData?>(null) }
     // Once a station has drawn a curve its card keeps that height while it stays on screen, so a refresh that finds
@@ -221,7 +231,19 @@ fun StationCard(
     var hadCurve by remember(station.id) { mutableStateOf(false) }
     // A changed comfort current rebuilds the curve's windows at once, not on the next tick.
     val threshold = preferences.effectiveThresholdKn(station.id)
-    LaunchedEffect(station.id, now, threshold) {
+    val canadian = station.kind in downloadKinds
+    val revision = if (canadian) {
+        val context = LocalContext.current
+        remember(context, station.id, station.kind) {
+            flow {
+                val id = if (station.kind == StationKind.DerivedGate) {
+                    TidePreviewDownloads.get(context).downloadTarget(station.id)
+                } else station.id
+                emitAll(ModelStore.get(context).revisionFor(id))
+            }.flowOn(Dispatchers.IO)
+        }.collectAsState(0L).value
+    } else 0L
+    LaunchedEffect(station.id, now, threshold, revision) {
         val loaded = load(now, threshold)
         if (loaded.curve != null) hadCurve = true
         data = loaded
@@ -242,19 +264,26 @@ fun StationCard(
     val spokenCurve = curve?.let { spokenCurve(it, zone, locale, imperial, preferences.speedUnit, data?.approximate == true) }
     val distance = distanceKm?.let { stringResource(R.string.list_distance_nm, formatNauticalMiles(it, locale)) }
     val text = reading?.let { readingText(it, preferences) }
-    val notDownloaded = reading == CardReading.NotDownloaded
-    val status = when (reading) {
-        CardReading.NotDownloaded -> stringResource(R.string.card_not_downloaded)
-        CardReading.Unavailable -> stringResource(R.string.card_unavailable)
+    val pending = reading == CardReading.NotDownloaded || data?.missingCoverage == true
+    val status = if (canadian && (pending || data?.partialDownload == true)) download() else null
+    val downloadStatus = when {
+        data?.expired == true && status in expiredFallbacks -> StationDownloadStatus.Expired
+        status == StationDownloadStatus.NotQueued && !pending -> null
+        status == StationDownloadStatus.NotDownloaded && !pending -> null
+        status != null -> status
+        pending -> StationDownloadStatus.NotQueued
         else -> null
     }
     val identity = listOfNotNull(station.name, station.region.ifEmpty { null }, distance).joinToString(", ")
-    val spoken = listOfNotNull(identity, text?.spoken, status, spokenCurve, caption.joinToString(", ").ifEmpty { null })
+    val label = if (downloadStatus != null) downloadStatus.label?.let { stringResource(it) }
+        else if (reading == CardReading.Unavailable) stringResource(R.string.card_unavailable) else null
+    val spokenStatus = downloadStatus?.let { stringResource(it.spoken) } ?: label
+    val spoken = listOfNotNull(identity, text?.spoken, spokenStatus, spokenCurve, caption.joinToString(", ").ifEmpty { null })
         .joinToString(". ")
     // Every card holds the curve's height while it loads, and a waiting Canadian card keeps it with a data-free
     // skeleton, so the list does not jump when data arrives. A station with no curve at all settles once to the
     // shorter card.
-    val showsCurve = data == null || curve != null || notDownloaded || hadCurve
+    val showsCurve = data == null || curve != null || pending || hadCurve
     val target = Modifier
         .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
         .clearAndSetSemantics {
@@ -269,22 +298,27 @@ fun StationCard(
     val loading = data == null
     val approximate = data?.approximate == true
     if (caption.isEmpty()) {
-        CardFace(station, distance, text, status, loading, notDownloaded, showsCurve, curve, zone, approximate,
+        CardFace(station, distance, text, label, downloadStatus, loading, pending, showsCurve, curve, zone, approximate,
             curveValue, modifier.then(faceSize).then(target))
         return
     }
     Column(modifier.fillMaxWidth().then(target), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        CardFace(station, distance, text, status, loading, notDownloaded, showsCurve, curve, zone, approximate,
+        CardFace(station, distance, text, label, downloadStatus, loading, pending, showsCurve, curve, zone, approximate,
             curveValue, faceSize)
         Text(caption.joinToString(" · "), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
+private val downloadKinds = setOf(StationKind.CanadianTide, StationKind.CanadianCurrent, StationKind.DerivedGate)
+private val expiredFallbacks = setOf(null, StationDownloadStatus.Offline, StationDownloadStatus.NotQueued, StationDownloadStatus.NotDownloaded)
+private val blankDownloadCurves = setOf(StationDownloadStatus.Offline, StationDownloadStatus.Expired, StationDownloadStatus.Failed)
+
 /** The card itself: the rounded surface with the identity rows, the reading and the curve. */
 @Composable
 private fun CardFace(
-    station: StationIdentity, distance: String?, text: ReadingText?, status: String?, loading: Boolean, notDownloaded: Boolean,
+    station: StationIdentity, distance: String?, text: ReadingText?, status: String?, downloadStatus: StationDownloadStatus?,
+    loading: Boolean, notDownloaded: Boolean,
     showsCurve: Boolean, curve: CardCurve?, zone: ZoneId, approximate: Boolean, curveValue: (CurveExtreme) -> String?,
     modifier: Modifier,
 ) {
@@ -301,6 +335,9 @@ private fun CardFace(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
+                val statusOnRight = downloadStatus?.inReading == true && text == null
+                val statusColor = if (downloadStatus == StationDownloadStatus.Failed) MaterialTheme.colorScheme.tertiary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 // An unfitted Canadian card shows its identity dimmed, with no reading.
                 Column(Modifier.weight(1f).alpha(if (notDownloaded) 0.82f else 1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(station.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -310,7 +347,10 @@ private fun CardFace(
                         else -> region ?: distance
                     }
                     line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    status?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    if (status != null && !statusOnRight) Text(status, style = MaterialTheme.typography.labelMedium, color = statusColor)
+                }
+                if (status != null && statusOnRight) {
+                    Text(status, Modifier.widthIn(max = 180.dp), style = MaterialTheme.typography.labelMedium, color = statusColor)
                 }
                 if (text != null) {
                     Column(Modifier.widthIn(max = 180.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -328,7 +368,7 @@ private fun CardFace(
                 when {
                     curve != null -> CardCurveCanvas(curve, zone, approximate, curveValue, ink, area)
                     // The skeleton means data is on its way; a curve that has gone leaves its space empty.
-                    loading || notDownloaded -> CardCurveSkeleton(ink, area)
+                    loading || (notDownloaded && downloadStatus !in blankDownloadCurves) -> CardCurveSkeleton(ink, area)
                     else -> Spacer(area)
                 }
             }

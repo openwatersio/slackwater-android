@@ -262,6 +262,16 @@
     <string name="card_flooding">"En flujo"</string>
     <string name="card_ebbing">"En reflujo"</string>
     <string name="card_not_downloaded">"No descargada"</string>
+    <string name="card_download_queued">"En cola"</string>
+    <string name="card_download_retrying">"Reintentando"</string>
+    <string name="card_download_failed">"Fallida"</string>
+    <string name="card_download_spoken">"Descargando — las predicciones canadienses se descargan una vez y después funcionan sin conexión."</string>
+    <string name="card_queued_spoken">"En cola — las predicciones canadienses se descargan una vez y después funcionan sin conexión."</string>
+    <string name="card_retrying_spoken">"Reintentando — Slackwater vuelve a intentarlo automáticamente. Las predicciones canadienses se descargan una vez y después funcionan sin conexión."</string>
+    <string name="card_offline_spoken">"Sin conexión — necesita un momento de señal. Las predicciones canadienses se descargan una vez y después funcionan sin conexión."</string>
+    <string name="card_not_downloaded_spoken">"No descargada — vuelve a conectarte para descargar las predicciones."</string>
+    <string name="card_not_queued_spoken">"Las predicciones no están descargadas."</string>
+    <string name="card_download_failed_spoken">"Estación no disponible."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"pies"</string>

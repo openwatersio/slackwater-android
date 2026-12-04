@@ -262,6 +262,16 @@
     <string name="card_flooding">"A\' lìonadh"</string>
     <string name="card_ebbing">"A\' tràghadh"</string>
     <string name="card_not_downloaded">"Gun luchdadh a-nuas"</string>
+    <string name="card_download_queued">"Sa chiutha"</string>
+    <string name="card_download_retrying">"A\' feuchainn a-rithist"</string>
+    <string name="card_download_failed">"Dh\'fhàillig e"</string>
+    <string name="card_download_spoken">"Ga luchdadh a-nuas — thèid ro-innsean Canadach a luchdadh a-nuas aon turas, an uairsin obraichidh iad far loidhne."</string>
+    <string name="card_queued_spoken">"Sa chiutha — thèid ro-innsean Canadach a luchdadh a-nuas aon turas, an uairsin obraichidh iad far loidhne."</string>
+    <string name="card_retrying_spoken">"A\' feuchainn a-rithist — feuchaidh Slackwater a-rithist leis fhèin. Thèid ro-innsean Canadach a luchdadh a-nuas aon turas, an uairsin obraichidh iad far loidhne."</string>
+    <string name="card_offline_spoken">"Far loidhne — feumaidh e siognail airson greiseag. Thèid ro-innsean Canadach a luchdadh a-nuas aon turas, an uairsin obraichidh iad far loidhne."</string>
+    <string name="card_not_downloaded_spoken">"Gun luchdadh a-nuas — till air loidhne gus ro-innsean a luchdadh a-nuas."</string>
+    <string name="card_not_queued_spoken">"Cha deach na ro-innsean a luchdadh a-nuas."</string>
+    <string name="card_download_failed_spoken">"Chan eil an stèisean ri fhaighinn."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"troighean"</string>

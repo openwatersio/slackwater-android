@@ -152,7 +152,8 @@ internal class TidePreviewDownloads(
             val pending = latest.filterTo(mutableSetOf()) { it !in finished }
             val now = android.os.SystemClock.elapsedRealtime()
             mutableProgress.value = AutomaticProgress(latest.toSet() - skipped, pending,
-                pending.filterTo(mutableSetOf()) { retries.due(automaticReferences[it] ?: it) > now }, latest.toSet().intersect(failed))
+                pending.filterTo(mutableSetOf()) { retries.due(downloadTarget(it)) > now }, latest.toSet().intersect(failed),
+                pending.mapTo(mutableSetOf(), ::downloadTarget))
         }
         val wanted = candidates.onEach { ids ->
             val targets = ids.groupBy { automaticReferences[it] ?: it }
@@ -286,7 +287,19 @@ internal class TidePreviewDownloads(
     private val referencePorts by lazy(referencePortIds)
     private val referenceJobs = mutableSetOf<StationId>()
     private val mutableStates = MutableStateFlow<Map<StationId, TideDownloadState>>(emptyMap())
+    private val cancelledTargets = MutableStateFlow<Set<StationId>>(emptySet())
     val states = mutableStates.asStateFlow()
+
+    fun downloadTarget(id: StationId): StationId = automaticReferences[id] ?: id
+
+    fun stationState(id: StationId, includeAutomaticPending: Boolean = true): Flow<TideDownloadState?> =
+        combine(states, progress, network, cancelledTargets) { rows, automatic, paused, cancelled ->
+            val target = downloadTarget(id)
+            val state = rows[target] ?: TideDownloadState.QUEUED.takeIf {
+                includeAutomaticPending && target !in cancelled && target in automatic?.pendingTargets.orEmpty()
+            }
+            if (state != null && state != TideDownloadState.RETRY) paused ?: state else state
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     init {
         scope.launch {
@@ -295,6 +308,7 @@ internal class TidePreviewDownloads(
                 lock.withLock {
                     // A queued observation may predate an explicit cancel or retry that held this lock.
                     val intent = intents.state.first().getOrThrow()
+                    cancelledTargets.value = intent.cancelled
                     val currents = intent.requested.filter(currentGate)
                     val references = intent.requested.intersect(referencePorts)
                     val requested = intent.previewRequested + currents + references
@@ -333,6 +347,7 @@ internal class TidePreviewDownloads(
     private suspend fun requestStation(id: StationId) {
         val station = liveStation(id) ?: return
         if (currentGate(id)) intents.requestDownloads(listOf(id)) else intents.requestTide(id)
+        cancelledTargets.update { it - id }
         retries.clear(id)
         if (id in automaticJobs || id in referenceJobs || states.value[id] in RESTARTABLE) stop(id)
         if (id !in jobs) start(station, full = true, manual = true)
@@ -344,6 +359,7 @@ internal class TidePreviewDownloads(
         val station = liveStation(id) ?: return
         if (id !in referencePorts) return
         intents.requestDownloads(listOf(id))
+        cancelledTargets.update { it - id }
         retries.clear(id)
         // A manual reference waiting to retry sleeps in its own backoff; an explicit retry restarts it now.
         if (id in automaticJobs || states.value[id] in RESTARTABLE) stop(id)
@@ -353,6 +369,7 @@ internal class TidePreviewDownloads(
     suspend fun cancel(id: StationId) = lock.withLock {
         val general = currentGate(id) || id in referenceJobs || id in referenceRows
         intents.cancelSelection(id, general = general, tide = !general)
+        cancelledTargets.update { it + id }
         retries.clear(id)
         stop(id)
     }
@@ -360,6 +377,7 @@ internal class TidePreviewDownloads(
     suspend fun cancelFromManager(id: StationId) = lock.withLock {
         val current = currentGate(id)
         intents.cancelSelection(id, general = current || id in referencePorts, tide = !current)
+        cancelledTargets.update { it + id }
         retries.clear(id)
         stop(id)
     }
@@ -472,6 +490,7 @@ internal class TidePreviewDownloads(
                             }
                         }
                         if (full) {
+                            activeStatus(id, TideDownloadState.QUEUED)
                             fits.withLock {
                                 activeStatus(id, TideDownloadState.DOWNLOADING)
                                 fit(station, Instant.now(), manual)
@@ -537,6 +556,7 @@ internal data class AutomaticProgress(
     val pending: Set<StationId>,
     val waiting: Set<StationId>,
     val failed: Set<StationId> = emptySet(),
+    val pendingTargets: Set<StationId> = pending,
 )
 
 internal class AutomaticFitRetries {

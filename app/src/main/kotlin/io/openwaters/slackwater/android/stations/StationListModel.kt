@@ -6,6 +6,7 @@ import io.openwaters.slackwater.android.widgets.hasStationWidgets
 import android.content.Context
 import io.openwaters.slackwater.android.core.prediction.PredictionPurpose
 import io.openwaters.slackwater.android.core.prediction.PredictionResult
+import io.openwaters.slackwater.android.core.prediction.StationCapabilities
 import io.openwaters.slackwater.android.core.station.CardCurve
 import io.openwaters.slackwater.android.core.station.CardReading
 import io.openwaters.slackwater.android.core.station.approximate
@@ -30,6 +31,8 @@ import io.openwaters.slackwater.android.data.AndroidPredictionRepository
 import io.openwaters.slackwater.android.data.BundledStationCatalog
 import io.openwaters.slackwater.android.data.ListPreferences
 import io.openwaters.slackwater.android.data.ListPreferencesStore
+import io.openwaters.slackwater.android.data.ModelStore
+import io.openwaters.slackwater.android.data.OnlineWindowStore
 import io.openwaters.slackwater.android.data.ReadingPreferences
 import io.openwaters.slackwater.android.data.ReadingPreferencesStore
 import io.openwaters.slackwater.android.data.UserStateStore
@@ -67,7 +70,14 @@ import io.openwaters.slackwater.android.core.tour.TourCoach
 import kotlinx.coroutines.withContext
 
 /** What a card shows at one moment: the reading on its right and the curve behind it. */
-data class CardData(val reading: CardReading, val curve: CardCurve?, val approximate: Boolean)
+data class CardData(
+    val reading: CardReading,
+    val curve: CardCurve?,
+    val approximate: Boolean,
+    val expired: Boolean = false,
+    val partialDownload: Boolean = false,
+    val missingCoverage: Boolean = expired,
+)
 
 /** The live catalog, loaded once off the main thread. */
 class LoadedCatalog(val stations: List<StationIdentity>) {
@@ -122,6 +132,7 @@ class StationListModel internal constructor(
     private val app = context.applicationContext
     private val catalogSource = BundledStationCatalog(app.assets)
     private val predictions = AndroidPredictionRepository(app)
+    private val onlineWindows by lazy { OnlineWindowStore(ModelStore.get(app)) }
 
     private val _catalog = MutableStateFlow<LoadedCatalog?>(null)
     val catalog: StateFlow<LoadedCatalog?> = _catalog.asStateFlow()
@@ -337,7 +348,15 @@ class StationListModel internal constructor(
                 Log.w("Slackwater", "Curve unavailable for ${id.value}", error)
                 null
             }
-            CardData(cardReading(result, at), curve, result.blockAt(at)?.approximate == true)
+            val block = result.blockAt(at)
+            val reading = cardReading(result, at)
+            val outside = (result as? PredictionResult.Unavailable)?.reason == PredictionResult.Reason.OUTSIDE_COVERAGE
+            val missingCoverage = outside || result is PredictionResult.Disjoint && block == null ||
+                block?.let { at !in it.coverage } == true
+            val expired = missingCoverage && onlineWindows.coverage(id).any { it.end < at }
+            val partialDownload = block?.capabilities == StationCapabilities.TIDE_PREVIEW ||
+                block?.capabilities == StationCapabilities.PROVISIONAL_CURRENT
+            CardData(reading, curve, block?.approximate == true, expired, partialDownload, missingCoverage)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             Log.w("Slackwater", "Reading unavailable for ${id.value}", error)
