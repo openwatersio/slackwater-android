@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s von %2$s entfernt"</string>
     <string name="chooser_you">"dir"</string>
     <string name="chooser_shown">"Angezeigt"</string>
+    <string name="chooser_another">"Wähle eine andere Station für einen anderen Teil des Gewässers."</string>
+    <string name="chooser_closest">"Die nächste Station wird angezeigt. Wähle eine andere Station für einen anderen Teil des Gewässers."</string>
+    <string name="chooser_showing">"%1$s wird angezeigt. Wähle eine andere Station für einen anderen Teil des Gewässers."</string>
     <string name="detail_none">"Keine gemessen"</string>
     <string name="detail_flood_direction">"Flutstromrichtung"</string>
     <string name="detail_ebb_direction">"Ebbstromrichtung"</string>

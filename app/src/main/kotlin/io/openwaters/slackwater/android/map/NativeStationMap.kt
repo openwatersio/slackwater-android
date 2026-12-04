@@ -1,11 +1,16 @@
 package io.openwaters.slackwater.android.map
 
 import android.graphics.RectF
+import android.view.MotionEvent
+import android.view.View
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -17,6 +22,7 @@ import io.openwaters.slackwater.android.core.station.StationId
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
@@ -48,20 +54,35 @@ internal fun NativeStationMap(
     fieldsEnabled: Boolean = true,
     fields: CurrentFieldFeatures? = null,
     showCurrentStations: Boolean = true,
+    frame: List<Coordinate>? = null,
+    onFrame: (List<Offset>) -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val view = remember(context, lifecycle) {
+    val framed = frame != null
+    val view = remember(context, lifecycle, framed) {
         MapLibre.getInstance(context)
         // MapLibre's default loading cover is light, and the app's system bar icons are always light.
         val options = MapLibreMapOptions.createFromAttributes(context).foregroundLoadColor(WaterColors.surface.toArgb())
-        MapView(context, options).also { it.onCreate(null) }
+        if (framed) options.textureMode(true).compassEnabled(false).rotateGesturesEnabled(false)
+            .scrollGesturesEnabled(false).tiltGesturesEnabled(false).zoomGesturesEnabled(false)
+            .doubleTapGesturesEnabled(false).quickZoomGesturesEnabled(false)
+        val mapView = if (framed) object : MapView(context, options) {
+            // Let the chooser scroll from the map's background while preserving attribution's own button.
+            override fun onTouchEvent(event: MotionEvent): Boolean = false
+        } else MapView(context, options)
+        mapView.also {
+            if (framed) it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            it.onCreate(null)
+        }
     }
     var map by remember(view) { mutableStateOf<MapLibreMap?>(null) }
     var layers by remember(view) { mutableStateOf<StationLayers?>(null) }
     val viewport by rememberUpdatedState(onViewport)
     val select by rememberUpdatedState(onSelect)
     val reportStatus by rememberUpdatedState(onBasemapStatus)
+    val reportFrame by rememberUpdatedState(onFrame)
+    var mapSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
     val margin = with(density) { bottomMarginDp.dp.roundToPx() }
     val hitRadius = with(density) { 18.dp.toPx() }
@@ -121,12 +142,12 @@ internal fun NativeStationMap(
                 true
             }
             ready.addOnCameraIdleListener(idle)
-            ready.addOnMapClickListener(tap)
+            if (frame == null) ready.addOnMapClickListener(tap)
             view.post { if (!view.isDestroyed) idle.onCameraIdle() }
             onDispose {
                 if (!view.isDestroyed) {
                     ready.removeOnCameraIdleListener(idle)
-                    ready.removeOnMapClickListener(tap)
+                    if (frame == null) ready.removeOnMapClickListener(tap)
                 }
             }
         }
@@ -171,6 +192,23 @@ internal fun NativeStationMap(
         LaunchedEffect(ready, cameraRequest) {
             cameraTarget?.let { ready.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.latitude, it.longitude), cameraZoom)) }
         }
+        if (!frame.isNullOrEmpty() && mapSize.width > 0 && mapSize.height > 0) {
+            val padding = with(density) { 32.dp.roundToPx() }.coerceAtMost(minOf(mapSize.width, mapSize.height) / 3)
+            LaunchedEffect(ready, frame, mapSize, padding) {
+                ready.setMaxZoomPreference(13.0)
+                val bounds = frameBounds(frame)
+                val update = if (bounds.latitudeSpan == 0.0 && bounds.longitudeSpan == 0.0) {
+                    CameraUpdateFactory.newLatLngZoom(bounds.center, 13.0)
+                } else {
+                    CameraUpdateFactory.newLatLngBounds(bounds, padding)
+                }
+                ready.moveCamera(update)
+                reportFrame(frame.map {
+                    val screen = ready.projection.toScreenLocation(LatLng(it.latitude, it.longitude))
+                    Offset(screen.x, screen.y)
+                })
+            }
+        }
         LaunchedEffect(ready, margin) {
             val ui = ready.uiSettings
             ui.setAttributionMargins(ui.attributionMarginLeft, ui.attributionMarginTop, ui.attributionMarginRight, margin)
@@ -181,7 +219,17 @@ internal fun NativeStationMap(
     LaunchedEffect(layers, showCurrentStations) { layers?.showCurrentStations(showCurrentStations) }
     LaunchedEffect(layers, fields) { layers?.fields?.update(fields) }
     LaunchedEffect(layers, fix) { layers?.updateFix(fix) }
-    AndroidView(factory = { view }, modifier = modifier)
+    AndroidView(factory = { view }, modifier = if (frame == null) modifier else modifier.onSizeChanged { mapSize = it })
 }
 
 private fun wrap(longitude: Double): Double = ((longitude + 180) % 360 + 360) % 360 - 180
+
+private fun frameBounds(points: List<Coordinate>): LatLngBounds {
+    val longitudes = points.map { wrap(it.longitude) }.sorted()
+    // Leave the largest empty stretch of longitude offscreen, including at places that cross the antimeridian.
+    val circle = longitudes + (longitudes.first() + 360.0)
+    val gap = longitudes.indices.maxBy { circle[it + 1] - circle[it] }
+    val wraps = gap != longitudes.lastIndex
+    return LatLngBounds.from(points.maxOf { it.latitude }, circle[gap] + if (wraps) 360.0 else 0.0,
+        points.minOf { it.latitude }, if (wraps) circle[gap + 1] else longitudes.first())
+}

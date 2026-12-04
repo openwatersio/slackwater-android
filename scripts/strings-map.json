@@ -597,6 +597,18 @@
       "english": "Shown"
     },
     {
+      "name": "chooser_another",
+      "key": "Choose another station for a different part of the water."
+    },
+    {
+      "name": "chooser_closest",
+      "key": "Showing the closest station. Choose another station for a different part of the water."
+    },
+    {
+      "name": "chooser_showing",
+      "key": "Showing %@. Choose another station for a different part of the water."
+    },
+    {
       "name": "detail_none",
       "key": "None measured",
       "english": "None measured",

@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s o %2$s"</string>
     <string name="chooser_you">"far a bheil thu"</string>
     <string name="chooser_shown">"Ga shealltainn"</string>
+    <string name="chooser_another">"Tagh stèisean eile airson pàirt eile dhen uisge."</string>
+    <string name="chooser_closest">"A\' sealltainn an stèisein as fhaisge. Tagh stèisean eile airson pàirt eile dhen uisge."</string>
+    <string name="chooser_showing">"A\' sealltainn %1$s. Tagh stèisean eile airson pàirt eile dhen uisge."</string>
     <string name="detail_none">"Cha deach gin a thomhas"</string>
     <string name="detail_flood_direction">"Comhair an lìonaidh"</string>
     <string name="detail_ebb_direction">"Comhair an tràghaidh"</string>

@@ -1,14 +1,20 @@
 package io.openwaters.slackwater.android.stations
 
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import io.openwaters.slackwater.android.R
@@ -17,10 +23,18 @@ import io.openwaters.slackwater.android.openFromFooter
 import io.openwaters.slackwater.android.data.BundledStationCatalog
 import io.openwaters.slackwater.android.data.UserStateStore
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.openwaters.slackwater.android.core.station.LocationFix
+import io.openwaters.slackwater.android.core.station.LocationPermission
 import io.openwaters.slackwater.android.core.station.StationId
+import io.openwaters.slackwater.android.data.ListPreferencesStore
 import io.openwaters.slackwater.android.data.ReadingPreferencesStore
 import java.io.File
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -39,6 +53,113 @@ class StationCardThresholdTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @After fun stopStore() = scope.cancel()
+
+    @Test fun mountedCardsRefreshOnResumeAndOnTheNextMinute() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val places = UserStateStore.open(File(files.root, "resume-places.preferences_pb"), BundledStationCatalog(context.assets), scope)
+        val prefs = ListPreferencesStore.open(File(files.root, "resume-list.preferences_pb"), scope)
+        val location = LocationRepository(object : FixSource {
+            override fun permission() = LocationPermission.NOT_GRANTED
+            override fun lastKnown() = emptyList<LocationFix>()
+            override suspend fun current(): LocationFix? = null
+        })
+        val readings = ReadingPreferencesStore.open(File(files.root, "resume-reading.preferences_pb"), scope)
+        val id = StationId("current:noaa/PUG1527")
+        runBlocking {
+            prefs.markLocationAsked()
+            prefs.markTourSeen()
+            places.setFavorite(id, true)
+        }
+        val model = StationListModel(
+            context, listPreferences = prefs, location = location, scope = scope, places = places, readingStore = readings,
+        )
+        val station = runBlocking {
+            withTimeout(30_000) { model.catalog.filterNotNull().first().byId.getValue(id) }
+        }
+        val owner = object : LifecycleOwner { override val lifecycle = LifecycleRegistry(this) }
+        val now = AtomicReference(Instant.parse("2026-06-01T12:00:00Z"))
+        val clockReads = AtomicInteger()
+        val clock = {
+            clockReads.incrementAndGet()
+            now.get()
+        }
+        val key = "favorite-${id.value}"
+        val listMatcher = SemanticsMatcher("station list contains the favorite") { node ->
+            SemanticsProperties.IndexForKey in node.config && node.config[SemanticsProperties.IndexForKey](key) >= 0
+        }
+        val cardMatcher = hasAnyAncestor(listMatcher) and
+            hasContentDescription(station.name, substring = true) and
+            hasContentDescription(context.getString(R.string.spoken_knots), substring = true, ignoreCase = true)
+        val list = compose.onNode(listMatcher)
+        val card = compose.onNode(cardMatcher)
+        val timeline = compose.onNodeWithTag("detailTimeline")
+        fun reading() = card.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        fun selection() = timeline.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+
+        compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        try {
+            compose.setContent {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val density = LocalDensity.current
+                    val wide = with(density) { Density(minOf(maxWidth.toPx() / 720f, maxHeight.toPx() / 500f), fontScale) }
+                    CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalDensity provides wide) {
+                        SlackwaterTheme { StationsHome(onDownloads = {}, model = model, clock = clock) }
+                    }
+                }
+            }
+            compose.waitUntil(30_000) { compose.onAllNodes(cardMatcher).fetchSemanticsNodes().isNotEmpty() }
+            val initialTop = card.fetchSemanticsNode().boundsInRoot.top
+            list.performScrollToKey(key)
+            val scrolled = card.fetchSemanticsNode()
+            assertTrue("The favorite must move before the resume check", scrolled.boundsInRoot.top < initialTop)
+            card.performClick()
+            compose.waitUntil(30_000) { compose.onAllNodesWithTag("detailTimeline").fetchSemanticsNodes().isNotEmpty() }
+            val home = selection()
+            val later = timeline.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+                .single { it.label == context.getString(R.string.alert_plot_later) }
+            compose.runOnIdle { assertTrue(later.action()) }
+            val selected = selection()
+            assertTrue("The detail must select a time away from now", selected != home)
+            val before = reading()
+
+            compose.mainClock.autoAdvance = false
+            compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+            compose.mainClock.advanceTimeByFrame()
+            val callsWhilePaused = clockReads.get()
+            now.set(Instant.parse("2026-06-02T18:00:00Z"))
+            compose.mainClock.advanceTimeBy(60_000)
+            assertEquals(callsWhilePaused, clockReads.get())
+            assertEquals(before, reading())
+
+            compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+            compose.mainClock.advanceTimeByFrame()
+            val resumedAt = compose.mainClock.currentTime
+            assertEquals(callsWhilePaused + 1, clockReads.get())
+            compose.waitUntil(30_000) {
+                compose.mainClock.advanceTimeByFrame()
+                reading() != before
+            }
+            val afterResume = reading()
+            assertEquals(selected, selection())
+            val resumed = card.fetchSemanticsNode()
+            assertEquals(scrolled.id, resumed.id)
+            assertEquals(scrolled.boundsInRoot.top, resumed.boundsInRoot.top, 1f)
+
+            now.set(now.get().plusSeconds(60))
+            compose.mainClock.advanceTimeBy(resumedAt + 59_000 - compose.mainClock.currentTime)
+            assertEquals(callsWhilePaused + 1, clockReads.get())
+            assertEquals(afterResume, reading())
+            compose.mainClock.advanceTimeBy(1_050)
+            assertEquals(callsWhilePaused + 2, clockReads.get())
+            compose.waitUntil(30_000) {
+                compose.mainClock.advanceTimeByFrame()
+                reading() != afterResume
+            }
+        } finally {
+            compose.mainClock.autoAdvance = true
+            compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.DESTROYED }
+        }
+    }
 
     @Test fun mountedCurrentCardRedrawsItsSlackWindowBeforeTheNextTick() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

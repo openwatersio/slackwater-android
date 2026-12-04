@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s de %2$s"</string>
     <string name="chooser_you">"vous"</string>
     <string name="chooser_shown">"Affiché"</string>
+    <string name="chooser_another">"Choisissez une autre station pour un autre secteur."</string>
+    <string name="chooser_closest">"Affichage de la station la plus proche. Choisissez une autre station pour un autre secteur."</string>
+    <string name="chooser_showing">"Affichage de %1$s. Choisissez une autre station pour un autre secteur."</string>
     <string name="detail_none">"Aucun mesuré"</string>
     <string name="detail_flood_direction">"Direction du flot"</string>
     <string name="detail_ebb_direction">"Direction du jusant"</string>
