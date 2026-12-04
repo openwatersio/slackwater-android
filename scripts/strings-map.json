@@ -886,6 +886,11 @@
       "english": "Solar Eclipse"
     },
     {
+      "name": "schedule_eclipse",
+      "key": "Eclipse",
+      "english": "Eclipse"
+    },
+    {
       "name": "panel_total_eclipse",
       "key": "Total Eclipse",
       "english": "Total Eclipse"
