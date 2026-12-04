@@ -1,0 +1,4 @@
+<resources>
+    <bool name="station_links_by_pattern">true</bool>
+    <bool name="station_links_by_prefix">false</bool>
+</resources>

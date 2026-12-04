@@ -3,8 +3,12 @@ package io.openwaters.slackwater.android
 import io.openwaters.slackwater.android.shortcuts.ShortcutKind
 import io.openwaters.slackwater.android.shortcuts.ShortcutRequest
 import io.openwaters.slackwater.android.shortcuts.ShortcutPublisher
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.CalendarContract
+import io.openwaters.slackwater.android.detail.isWebsiteLink
+import io.openwaters.slackwater.android.detail.openInBrowser
 import io.openwaters.slackwater.android.calendars.CalendarRepository
 import io.openwaters.slackwater.android.premium.PremiumStore
 import io.openwaters.slackwater.android.alerts.AlertDestination
@@ -45,6 +49,8 @@ class MainActivity : ComponentActivity() {
     internal companion object {
         // Instrumented UI tests exercise real native downloads only against their bounded test regions.
         internal var automaticChartDownloads = true
+        // Takes a slackwater.xyz link the app can't open and says whether a browser took it; tests record the link here.
+        internal var browser: (Context, Uri) -> Boolean = ::openInBrowser
     }
 
     private data class DetailDestination(val station: StationId, val event: Instant?)
@@ -72,7 +78,7 @@ class MainActivity : ComponentActivity() {
         handleDestination(intent)
     }
 
-    private fun handleDestination(intent: Intent, restoring: Boolean = false) {
+    private fun handleDestination(intent: Intent, restoring: Boolean = false, created: Boolean = false) {
         if (intent.action == Intent.ACTION_VIEW) {
             val link = intent.data
             linkPending = true
@@ -86,7 +92,13 @@ class MainActivity : ComponentActivity() {
                     val resolved = link?.let { withContext(Dispatchers.IO) { records.destination(it) } }
                     if (epoch != navigationEpoch) return@launch
                     if (resolved == null) {
-                        if (link?.let { io.openwaters.slackwater.android.detail.internalStationId(it) } == null) badLink = true
+                        if (link != null && isWebsiteLink(link) && browser(this@MainActivity, link)) {
+                            // Created only to carry this link: leave nothing over the caller, and no task in Recents
+                            // that would open the browser again. A newer link still resolving keeps the activity.
+                            if (created && generation == linkGeneration) { if (isTaskRoot) finishAndRemoveTask() else finish() }
+                            // An activity that stays must not give the same link away again when it is recreated.
+                            else if (this@MainActivity.intent === intent) setIntent(Intent(this@MainActivity, MainActivity::class.java))
+                        } else if (link?.let { io.openwaters.slackwater.android.detail.internalStationId(it) } == null) badLink = true
                     } else {
                         badLink = false
                         setIntent(intent)
@@ -138,7 +150,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dialogSession = savedInstanceState?.getInt("stationDialogSession") ?: 0
-        handleDestination(intent, restoring = savedInstanceState != null)
+        handleDestination(intent, restoring = savedInstanceState != null, created = true)
         val chartPacks by lazy { io.openwaters.slackwater.android.map.ChartPackManager.get(applicationContext) }
         if (automaticChartDownloads) lifecycleScope.launch {
             lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {

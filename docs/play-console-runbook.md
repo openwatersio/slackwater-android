@@ -19,7 +19,7 @@ Enter these exactly. Each row says where the value is set, which is where to che
 | Subscription product ID `io.openwaters.slackwater.premium.yearly` | `PremiumProducts.YEARLY` in `core/src/main/kotlin/io/openwaters/slackwater/android/core/premium/StorePurchases.kt` |
 | One-time product ID `io.openwaters.slackwater.premium.lifetime` | `PremiumProducts.LIFETIME`, same file |
 | Yearly base plan: auto-renewing, billing period one year | `PlayPremiumStore.offer` in `app/src/main/kotlin/io/openwaters/slackwater/android/premium/PremiumStore.kt` sells only a base plan (no offer ID) whose recurring phase is `P1Y` and renews without end |
-| Station link paths `https://slackwater.xyz/tides/…` and `https://slackwater.xyz/currents/…` | The `MainActivity` intent filter in `app/src/main/AndroidManifest.xml` |
+| Station link paths `https://slackwater.xyz/tides/…` and `https://slackwater.xyz/currents/…` | The `StationLinks` and `StationLinksByPrefix` aliases of `MainActivity` in `app/src/main/AndroidManifest.xml` |
 | App signing certificate SHA-256 `3B:38:62:68:B2:0A:14:DD:38:AA:B6:52:41:9E:6B:70:32:86:3F:9E:09:E1:66:EA:98:50:8C:ED:A3:D8:A8:33` | `src/routes/[.]well-known.assetlinks[.]json.ts` in [slackwater.xyz](https://github.com/openwatersio/slackwater.xyz), served at <https://slackwater.xyz/.well-known/assetlinks.json> |
 | Upload certificate SHA-256 `B4:9D:3A:6A:DC:1A:6D:78:47:35:C4:B2:5C:65:F1:EE:5D:94:66:B8:6E:EB:67:DB:AD:A2:FF:C6:18:CE:C4:58` | The upload key; `keytool -printcert -jarfile app-release.aab` on any `bundle` artifact of the [Play upload workflow](../.github/workflows/release.yml) prints it |
 | Closed testing track `alpha` | Play's API name for the track the Console calls Closed testing; see [Run it by hand](releasing.md#run-it-by-hand) |
@@ -31,9 +31,8 @@ The yearly ID matches iOS. The lifetime ID does not: iOS sells `io.openwaters.sl
 
 These are mismatches or questions the code and the Console can't settle on their own. None of them blocks the Console steps, but each needs an answer before its issue closes.
 
-- **The assetlinks.json fingerprint is unconfirmed.** slackwater.xyz serves `3B:38:…:A8:33`. It is not the upload certificate (`B4:9D:…:C4:58`), so it is not the most common mistake, but nobody has yet compared it with the **App signing key certificate** in the Console. Part 3 step 1 does.
-- **`autoVerify` is off.** The station link filter in `AndroidManifest.xml` has no `android:autoVerify="true"`, so Android does not verify the links and opens them in the browser or a chooser. Turning it on is a one-line app change for its own pull request (part 3 step 3), not Console work.
-- **Country pages on Android 14 and earlier.** The manifest claims every path under `/tides/` and `/currents/`. slackwater.xyz's `dynamic_app_link_components` keep country index pages (such as `/tides/us`) and `/tides/maizuru` on the web, but only Android 15 and later read those rules. On older versions a verified build opens those pages in the app. #13 asks to "claim intended station paths only"; whether the manifest should narrow its paths for older Android is for #13 to decide.
+- **The assetlinks.json fingerprint is unconfirmed.** slackwater.xyz serves `3B:38:…:A8:33`, and Google's Digital Asset Links service links that fingerprint to the package (part 3 step 2). It is not the upload certificate (`B4:9D:…:C4:58`), so it is not the most common mistake, but nobody has yet compared it with the **App signing key certificate** in the Console. Part 3 step 1 does. Until it passes, a build with `autoVerify` on must not reach testers: with a wrong fingerprint verification fails without any error, and links keep opening in the browser.
+- **`/tides/maizuru` differs by Android version.** slackwater.xyz's `dynamic_app_link_components` keep `/tides/maizuru` on the web, so on Android 15 and later that link, which the app itself shares for the Maizuru Coast Guard gauge, opens in the browser. Only Android 15 and later read those rules, and a manifest pattern can't leave out one slug, so on older versions a verified build opens it in the app. Whether the site still needs the exclusion is a question for slackwater.xyz.
 - **Family sharing.** iOS shares the yearly subscription with Family Sharing and not the lifetime purchase. Nothing in the Android code or the parity ledger decides whether Play's family library is on for either product. Leave it off until the owner decides.
 - **Offers and trials.** The code sells only the yearly base plan. A free trial or introductory offer added in the Console would never be shown; the monthly free day is the app's own trial.
 - **No Real-time developer notifications.** There is no Slackwater server, and the app checks purchases on the device only, so there is nothing to receive them. Leave **Monetize with Play → Monetization setup → Real-time developer notifications** empty. A lapse or refund reaches the app the next time it comes to the front.
@@ -148,14 +147,28 @@ Record the Console's fingerprint. Pass when the package name is `io.openwaters.s
 **No phone needed.** Android's verifier reads the file through Google's Digital Asset Links service.
 
 ```sh
-curl -s "https://digitalassetlinks.googleapis.com/v1/statements:check?source.web.site=https://slackwater.xyz&relation=delegate_permission/common.handle_all_urls&target.android_app.package_name=io.openwaters.slackwater.android&target.android_app.certificate.sha256_fingerprint=<fingerprint from 3.1>"
+curl -s "https://digitalassetlinks.googleapis.com/v1/assetlinks:check?source.web.site=https://slackwater.xyz&relation=delegate_permission/common.handle_all_urls&target.android_app.package_name=io.openwaters.slackwater.android&target.android_app.certificate.sha256_fingerprint=<fingerprint from 3.1>"
 ```
 
-Pass when the answer has `"linked": true`. The service caches the file for up to about an hour, so a fingerprint just changed on slackwater.xyz may need a wait.
+Pass when the answer has `"linked": true`; a fingerprint the file doesn't list gets an answer with no `linked` field. The service caches the file for up to about an hour, so a fingerprint just changed on slackwater.xyz may need a wait. To see the statements and path rules Google holds, ask for the list:
 
-### 3.3 Turn on autoVerify
+```sh
+curl -s "https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://slackwater.xyz&relation=delegate_permission/common.handle_all_urls&return_relation_extensions=true"
+```
 
-**No phone needed.** This is an app change in its own pull request, with `Refs #13.`, not Console work: add `android:autoVerify="true"` to the `MainActivity` intent filter that holds the `https` `slackwater.xyz` paths in `app/src/main/AndroidManifest.xml`. Keep the `slackwater://station` filter separate and unverified. Do it after 3.1 passes, so no build verifies against a wrong certificate. The nightly uploads it to internal testing once it merges.
+### 3.3 Check the build carries autoVerify
+
+**No phone needed.** The `https` `slackwater.xyz` filters in `app/src/main/AndroidManifest.xml` carry `android:autoVerify="true"`; the `slackwater://station` filter is separate and unverified. Merge that change only after 3.1 passes, so no build verifies against a wrong certificate. The nightly uploads it to internal testing once it merges; record the version code of the first internal build that has it.
+
+Which pages a verified build takes depends on the Android version:
+
+| Android | Rule | Station pages | Index, country and place pages |
+| --- | --- | --- | --- |
+| 15 and later | slackwater.xyz's `dynamic_app_link_components`, inside what the manifest claims | App | Browser |
+| 12 to 14 | The `StationLinks` alias: a first segment of three characters or more under `/tides/` or `/currents/` | App | Browser |
+| 8 to 11 | The `StationLinksByPrefix` alias: everything under `/tides/` and `/currents/` | App | The app opens, then hands the link to the browser and closes |
+
+On every version the app hands a slackwater.xyz link it can't open, such as a station newer than its bundled catalog, to the browser the same way. It names the browser's package, so a verified build is not handed its own link back, and shows its invalid-link message only when the device has no browser.
 
 ### 3.4 Verify on a Play-signed build
 
@@ -173,7 +186,17 @@ adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.B
 
 Also tap a station link from another app (a note or a message to yourself), and check **Settings → Apps → Slackwater → Open by default**.
 
-Record: the `get-app-links` output, which app each link opened in, the Android version, and the version code. Pass when `get-app-links` shows `slackwater.xyz: verified`, both station links open straight into the station in Slackwater with no chooser, and **Open by default** lists slackwater.xyz as verified. On Android 15 and later, `/tides/us` opens in the browser; on earlier versions record what it does for the country-page open item. A build installed with `adb install` of the debug or a locally signed APK fails verification by design, since neither is signed with the app signing key.
+Record: the `get-app-links` output, which app each link opened in, the Android version, and the version code. Pass when `get-app-links` shows `slackwater.xyz: verified`, both station links open straight into the station in Slackwater with no chooser, **Open by default** lists slackwater.xyz as verified, and `/tides/us` ends in the browser as the table in 3.3 says for the Android version. A build installed with `adb install` of the debug or a locally signed APK fails verification by design, since neither is signed with the app signing key: `get-app-links` lists that build's own signature and an unverified state for slackwater.xyz, and its links open in the browser. The state is the device verifier's own error code; the API 37 Google APIs emulator reports `slackwater.xyz: 1024`.
+
+The commands above need Android 12. The widest claim is on Android 8 to 11, so run the check there too, on a handset or an API 26 to 30 emulator with the signed universal APK:
+
+```sh
+adb shell dumpsys package domain-preferred-apps | grep -A3 "Package: $pkg"
+adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://slackwater.xyz/tides/friday-harbor
+adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://slackwater.xyz/tides/us/
+```
+
+Pass when the status for slackwater.xyz is `always`, the station link opens the station with no chooser, and `/tides/us/` ends on the country page in the browser with no Slackwater entry for it left in Recents.
 
 The Console's **Grow users → Deep links** page also reports which web links the latest release handles and whether its domain verifies; record its status for slackwater.xyz.
 

@@ -1,0 +1,5 @@
+<resources>
+    <!-- Exactly one is true on any device: the manifest's station link aliases switch on these at API 31. -->
+    <bool name="station_links_by_pattern">false</bool>
+    <bool name="station_links_by_prefix">true</bool>
+</resources>
