@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s van %2$s"</string>
     <string name="chooser_you">"jou"</string>
     <string name="chooser_shown">"Getoond"</string>
+    <string name="chooser_another">"Kies een ander station voor een ander deel van het water."</string>
+    <string name="chooser_closest">"Het dichtstbijzijnde station wordt getoond. Kies een ander station voor een ander deel van het water."</string>
+    <string name="chooser_showing">"%1$s wordt getoond. Kies een ander station voor een ander deel van het water."</string>
     <string name="detail_none">"Geen gemeten"</string>
     <string name="detail_flood_direction">"Richting vloedstroom"</string>
     <string name="detail_ebb_direction">"Richting ebstroom"</string>

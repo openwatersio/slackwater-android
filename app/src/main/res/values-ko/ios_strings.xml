@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%2$s에서 %1$s"</string>
     <string name="chooser_you">"내 위치"</string>
     <string name="chooser_shown">"표시됨"</string>
+    <string name="chooser_another">"다른 수역을 보려면 다른 관측소를 선택하세요."</string>
+    <string name="chooser_closest">"가장 가까운 관측소 표시 중. 다른 수역을 보려면 다른 관측소를 선택하세요."</string>
+    <string name="chooser_showing">"%1$s 표시 중. 다른 수역을 보려면 다른 관측소를 선택하세요."</string>
     <string name="detail_none">"측정값 없음"</string>
     <string name="detail_flood_direction">"창조류 방향"</string>
     <string name="detail_ebb_direction">"낙조류 방향"</string>

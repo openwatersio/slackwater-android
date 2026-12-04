@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s från %2$s"</string>
     <string name="chooser_you">"du"</string>
     <string name="chooser_shown">"Visas"</string>
+    <string name="chooser_another">"Välj en annan station för en annan del av vattnet."</string>
+    <string name="chooser_closest">"Visar närmaste stationen. Välj en annan station för en annan del av vattnet."</string>
+    <string name="chooser_showing">"Visar %1$s. Välj en annan station för en annan del av vattnet."</string>
     <string name="detail_none">"Inget uppmätt"</string>
     <string name="detail_flood_direction">"Flodströmmens riktning"</string>
     <string name="detail_ebb_direction">"Ebbströmmens riktning"</string>

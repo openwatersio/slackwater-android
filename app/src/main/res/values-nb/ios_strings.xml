@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s fra %2$s"</string>
     <string name="chooser_you">"deg"</string>
     <string name="chooser_shown">"Vist"</string>
+    <string name="chooser_another">"Velg en annen stasjon for en annen del av farvannet."</string>
+    <string name="chooser_closest">"Viser nærmeste stasjon. Velg en annen stasjon for en annen del av farvannet."</string>
+    <string name="chooser_showing">"Viser %1$s. Velg en annen stasjon for en annen del av farvannet."</string>
     <string name="detail_none">"Ingen målt"</string>
     <string name="detail_flood_direction">"Retning for inngående strøm"</string>
     <string name="detail_ebb_direction">"Retning for utgående strøm"</string>

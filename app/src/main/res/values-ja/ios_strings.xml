@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%2$sから%1$s"</string>
     <string name="chooser_you">"現在地"</string>
     <string name="chooser_shown">"表示中"</string>
+    <string name="chooser_another">"別の水域を見るには、観測所を変更してください。"</string>
+    <string name="chooser_closest">"最寄りの観測所を表示しています。別の水域を見るには、観測所を変更してください。"</string>
+    <string name="chooser_showing">"%1$sを表示中です。別の水域を見るには、観測所を変更してください。"</string>
     <string name="detail_none">"計測値なし"</string>
     <string name="detail_flood_direction">"上げ潮流の流向"</string>
     <string name="detail_ebb_direction">"下げ潮流の流向"</string>

@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s ó %2$s"</string>
     <string name="chooser_you">"do shuíomh"</string>
     <string name="chooser_shown">"Á thaispeáint"</string>
+    <string name="chooser_another">"Roghnaigh stáisiún eile do chuid eile den uisce."</string>
+    <string name="chooser_closest">"Ag taispeáint an stáisiúin is gaire. Roghnaigh stáisiún eile do chuid eile den uisce."</string>
+    <string name="chooser_showing">"Ag taispeáint %1$s. Roghnaigh stáisiún eile do chuid eile den uisce."</string>
     <string name="detail_none">"Gan tomhas"</string>
     <string name="detail_flood_direction">"Treo na tuile"</string>
     <string name="detail_ebb_direction">"Treo na haife"</string>
