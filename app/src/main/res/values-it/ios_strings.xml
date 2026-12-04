@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s da %2$s"</string>
     <string name="chooser_you">"tu"</string>
     <string name="chooser_shown">"Mostrata"</string>
+    <string name="chooser_another">"Scegli un’altra stazione per un’altra zona delle acque."</string>
+    <string name="chooser_closest">"Stazione più vicina mostrata. Scegline un’altra per un’altra zona delle acque."</string>
+    <string name="chooser_showing">"Stazione mostrata: %1$s. Scegline un’altra per un’altra zona delle acque."</string>
     <string name="detail_none">"Nessuna misurata"</string>
     <string name="detail_flood_direction">"Direzione del flusso"</string>
     <string name="detail_ebb_direction">"Direzione del riflusso"</string>

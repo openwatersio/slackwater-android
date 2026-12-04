@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s de %2$s"</string>
     <string name="chooser_you">"si"</string>
     <string name="chooser_shown">"Mostrada"</string>
+    <string name="chooser_another">"Escolha outra estação para outra parte das águas."</string>
+    <string name="chooser_closest">"A mostrar a estação mais próxima. Escolha outra estação para outra zona das águas."</string>
+    <string name="chooser_showing">"A mostrar %1$s. Escolha outra estação para outra zona das águas."</string>
     <string name="detail_none">"Nenhuma medida"</string>
     <string name="detail_flood_direction">"Direção da enchente"</string>
     <string name="detail_ebb_direction">"Direção da vazante"</string>

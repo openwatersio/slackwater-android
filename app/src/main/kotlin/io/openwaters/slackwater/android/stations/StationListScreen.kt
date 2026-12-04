@@ -27,10 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -73,8 +70,6 @@ import io.openwaters.slackwater.android.core.station.RankingAnchor
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationSeries
 import io.openwaters.slackwater.android.core.station.formatCoordinate
-import io.openwaters.slackwater.android.core.station.formatNauticalMiles
-import androidx.compose.ui.platform.LocalConfiguration
 import io.openwaters.slackwater.android.core.station.promptRefused
 import io.openwaters.slackwater.android.data.ReadingPreferences
 import java.time.Instant
@@ -417,28 +412,9 @@ internal fun ReplacementChooser(
     val anchor = state?.sections?.anchor?.coordinate ?: io.openwaters.slackwater.android.core.station.FIRST_RUN_ANCHOR
     var choices by remember(removed) { mutableStateOf<List<RankedStation>>(emptyList()) }
     LaunchedEffect(removed) { choices = model.replacements(removed, anchor) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.removed_choose)) },
-        text = {
-            // Five cards with curves outgrow a phone's dialog.
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.removed_choose_prompt))
-                val locale = LocalConfiguration.current.locales[0]
-                // Without a last-known station the choices are ranked from the list's anchor, which has no name to give.
-                val origin = removed.lastKnown?.name?.takeIf(String::isNotBlank)
-                for (choice in choices) {
-                    val distance = origin?.let {
-                        stringResource(R.string.chooser_distance_from,
-                            stringResource(R.string.list_distance_nm, formatNauticalMiles(choice.distanceKm, locale)), it)
-                    }
-                    StationCard(choice.identity, null, now, preferences, { at, threshold -> model.card(choice.id, at, threshold) }, { onChoose(choice.id) },
-                        Modifier.testTag("replacement-${choice.id.value}"), caption = listOfNotNull(kindLabel(choice.identity), distance))
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
-    )
+    val origin = removed.lastKnown?.name?.takeIf(String::isNotBlank)
+    StationChooser(origin ?: stringResource(R.string.removed_choose), choices, shown = null, distanceOrigin = origin,
+        replacing = true, model = model, preferences = preferences, now = now, onDismiss = onDismiss, onChoose = onChoose)
 }
 
 /**

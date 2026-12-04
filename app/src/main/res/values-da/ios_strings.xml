@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s fra %2$s"</string>
     <string name="chooser_you">"dig"</string>
     <string name="chooser_shown">"Vist"</string>
+    <string name="chooser_another">"Vælg en anden station for en anden del af farvandet."</string>
+    <string name="chooser_closest">"Viser den nærmeste station. Vælg en anden station for en anden del af farvandet."</string>
+    <string name="chooser_showing">"Viser %1$s. Vælg en anden station for en anden del af farvandet."</string>
     <string name="detail_none">"Ingen målt"</string>
     <string name="detail_flood_direction">"Flodstrømmens retning"</string>
     <string name="detail_ebb_direction">"Ebbestrømmens retning"</string>
