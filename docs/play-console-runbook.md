@@ -36,7 +36,6 @@ These are mismatches or questions the code and the Console can't settle on their
 - **Country pages on Android 14 and earlier.** The manifest claims every path under `/tides/` and `/currents/`. slackwater.xyz's `dynamic_app_link_components` keep country index pages (such as `/tides/us`) and `/tides/maizuru` on the web, but only Android 15 and later read those rules. On older versions a verified build opens those pages in the app. #13 asks to "claim intended station paths only"; whether the manifest should narrow its paths for older Android is for #13 to decide.
 - **Family sharing.** iOS shares the yearly subscription with Family Sharing and not the lifetime purchase. Nothing in the Android code or the parity ledger decides whether Play's family library is on for either product. Leave it off until the owner decides.
 - **Offers and trials.** The code sells only the yearly base plan. A free trial or introductory offer added in the Console would never be shown; the monthly free day is the app's own trial.
-- **The listing mentions Premium.** `store/play-listing.json`'s full description says "Choose a yearly subscription or a one-time lifetime purchase", but release builds sell nothing until Premium is turned on for release. The iOS rule is that Premium is disclosed while it is on sale. Settle the closed track's listing copy in #17's listing step.
 - **No Real-time developer notifications.** There is no Slackwater server, and the app checks purchases on the device only, so there is nothing to receive them. Leave **Monetize with Play → Monetization setup → Real-time developer notifications** empty. A lapse or refund reaches the app the next time it comes to the front.
 
 ## Before you start: an emulator that buys through Play
@@ -70,7 +69,7 @@ Decide the yearly and lifetime prices with the owner before creating anything (#
 
 1. Open Slackwater, then **Monetize with Play → Products → Subscriptions → Create subscription**.
 2. **Product ID:** `io.openwaters.slackwater.premium.yearly`. **Name:** Premium Yearly. Product IDs can't be changed or reused, so check it against the table above before saving.
-3. Add the product's names in each app language. The [iOS product names](https://github.com/openwatersio/slackwater-ios/blob/96567d88e93baad6cee27ef533a1e99aa1a2f2a0/docs/appstore-metadata.md#localizations) are the source; Play's language codes differ from App Store Connect's (`es-ES`, `nl-NL`, `da-DK` and so on), and the descriptions mention the Watch and lock screen, which Android doesn't have. Drop those parts rather than translating new copy by hand; see the open listing item above.
+3. Add the product's names in each app language. The [iOS product names](https://github.com/openwatersio/slackwater-ios/blob/96567d88e93baad6cee27ef533a1e99aa1a2f2a0/docs/appstore-metadata.md#localizations) are the source; Play's language codes differ from App Store Connect's (`es-ES`, `nl-NL`, `da-DK` and so on), and the descriptions mention the Watch and lock screen, which Android doesn't have. Drop those parts rather than translating new copy by hand.
 4. **Add base plan.** **Base plan ID:** `yearly`. **Type:** Auto-renewing. **Billing period:** 1 year. Keep grace period and account hold at their defaults, and leave **Resubscribe** on. Set the price from 1.2. Don't add a prepaid base plan or any offer; the code would not sell them.
 5. **Activate** the base plan.
 
@@ -184,13 +183,14 @@ What the emulator can't stand in for: a phone vendor's own link handling and def
 
 **No phone needed** for the Console steps. #17's other remaining items gate this part, and several need a phone: the #9 download checks ([canadian-device-runbook.md](validation/canadian-device-runbook.md)), the #27 accessibility and performance evidence ([device-runbook.md](validation/device-runbook.md)), parts 2 and 3 above or their disposition, and the listing, Data safety and policy checks. Work through #17's checklist first; this part is its last two items.
 
-1. **Choose the candidate.** In **Test and release → Testing → Internal testing → Releases**, pick an ordinary nightly, never one whose name ends in "sells Premium". Record its release name, which holds the version code and commit, such as `26112637 (59b0459)`, and download the signed bundle from that run's `bundle` artifact if it is still kept. Check that Android CI passed on that commit.
+1. **Choose the candidate.** In **Test and release → Testing → Internal testing → Releases**, pick an ordinary nightly, never one whose name ends in "sells Premium". Record its release name, which holds the version code and commit, such as `26112637 (59b0459)`, and download the signed bundle from that run's `bundle` artifact if it is still kept. Check that Android CI passed on that commit, and that the commit has `scripts/check-notices.mjs`: a build from before that check can carry notices that lack a vendored license, as the [release-candidate audit](validation/release-candidate.md#before-promoting-a-build) found.
 2. **Check the closed track.** Open **Test and release → Testing → Closed testing**, then the track (Alpha). Record any draft or staged release. Promoting or uploading replaces the track's releases, so decide what happens to one before going on.
 3. **Check the testers.** On the track's **Testers** tab, the [Slackwater Android testers](https://groups.google.com/g/slackwater-android-testers) group is listed and **Countries / regions** covers where testers are.
-4. **Promote.** Back in internal testing, open the candidate's release and choose **Promote release → Closed testing (Alpha)**. Add release notes in en-US and any other listing language. Review the release and save. (The alternative is `gh workflow run release.yml --ref main -f track=alpha`, which builds the head of `main` as a new candidate, not the one recorded in step 1.)
-5. **Send for review.** Open **Publishing overview** and send the changes for review. If managed publishing is on, publish once review passes.
+4. **Check the listing.** The workflow uploads bundles and never changes the store listing. Open **Grow users → Store presence → Main store listing** and compare the title, short description and full description with `store/play-listing.json`, paragraph by paragraph. A candidate that does not sell Premium takes the paragraph that says Premium is not yet on sale, not the one under `premiumOnSale`. Save any change; it goes for review with the release.
+5. **Promote.** Back in internal testing, open the candidate's release and choose **Promote release → Closed testing (Alpha)**. Add release notes in en-US and any other listing language. Review the release and save. (The alternative is `gh workflow run release.yml --ref main -f track=alpha`, which builds the head of `main` as a new candidate, not the one recorded in step 1.)
+6. **Send for review.** Open **Publishing overview** and send the changes for review. If managed publishing is on, publish once review passes.
 
-Record: the candidate, its commit and version code, what the closed track held before, and the date sent for review. Pass when the closed track shows the release as in review and then available to testers, with the recorded version code.
+Record: the candidate, its commit and version code, the commit of `store/play-listing.json` the listing was checked against, what the closed track held before, and the date sent for review. Pass when the closed track shows the release as in review and then available to testers, with the recorded version code.
 
 ## Part 5. Invite the testers (#123)
 
@@ -204,4 +204,12 @@ Record: the post's link and date, and the opt-in and install result for the test
 
 ## Turning Premium on for release (#12)
 
-**No phone needed.** Once parts 1 and 2 pass and the owner approves the prices, release builds can sell Premium. That is an app change for its own pull request: `premiumEnabled` defaults to `false` for release and benchmark builds in `defaultConfig` in `app/build.gradle.kts`, and selling in release means changing that default. Settle the listing's Premium copy and the Data safety answers for Play Billing in the same release. Until then, keep the closed candidate an ordinary build, as #17 asks.
+**No phone needed.** Once parts 1 and 2 pass and the owner approves the prices, release builds can sell Premium. That is an app change for its own pull request, in several places that have to move together:
+
+- `premiumEnabled` defaults to `false` for release and benchmark builds in `defaultConfig` in `app/build.gradle.kts`.
+- The Play upload workflow passes `-PpremiumEnabled` on every build, `false` unless a run asks for `premium=true`, so the Gradle default alone changes nothing a nightly uploads. It also keeps a build that sells Premium on internal testing and names its release "sells Premium"; both rules go when every build sells it.
+- `store/play-listing.json` swaps its "not yet on sale" paragraph for the one under `premiumOnSale`, which no script does; `scripts/listing.test.mjs` checks only that the description holds one of the two. Change the Console's listing in the same release (part 4 step 4), and settle the Data safety answers for Play Billing; the [release-candidate audit](validation/release-candidate.md#data-safety) lists what changes.
+- The Android workflow's "Verify Premium links are disabled in shipping variants" step, in both build jobs, fails once the release manifest enables `PremiumLinkActivity`.
+- [Contributing](../CONTRIBUTING.md#releasing) and [Run it by hand](releasing.md#run-it-by-hand) both say release builds do not sell Premium.
+
+Until then, keep the closed candidate an ordinary build, as #17 asks.

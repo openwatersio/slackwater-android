@@ -41,6 +41,7 @@ jobs:
       - run: node scripts/sync-upstream.mjs
       - run: test -z "$(git status --porcelain --untracked-files=all -- app/src/main/assets)"
       - run: node scripts/sync-upstream.mjs --check
+      - run: node scripts/check-notices.mjs
       - run: node scripts/export-strings.mjs --check
       - run: ./gradlew :app:checkStudioSources :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
       - name: Verify Premium links are disabled in shipping variants

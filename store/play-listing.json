@@ -31,20 +31,26 @@
         "Sunrise, sunset and twilight, the moon's phase, spring and neap tides explained, and solar and lunar eclipses, for every station.",
         "",
         "ON YOUR HOME SCREEN",
-        "Home screen widgets for the next event and today's curve. Launcher shortcuts for the next low tide, high tide or slack window. On phones, tablets and foldables, in 16 languages.",
+        "A resizable home screen widget shows the next event and the curve. Launcher shortcuts for the next low tide, high tide or slack window. On phones, tablets and foldables, in 16 languages.",
         "",
         "FREE, NO ACCOUNT, NO ADS",
         "Every station and every date is free and stays free. No account, no ads, no tracking, and the app is open source.",
         "",
-        "Slackwater Premium is optional and funds development: alerts before the tides and currents you care about, station calendars, and chart controls. Choose a yearly subscription or a one-time lifetime purchase.",
+        "Alerts, station calendars, printable tables and chart controls are part of Slackwater Premium, which is not yet on sale on Android. Nothing can be bought in this version.",
         "",
         "WHERE THE NUMBERS COME FROM",
-        "Tides for more than 5,000 stations across a hundred countries are built in, from NOAA, the Canadian Hydrographic Service, Norway's Kartverket, Toitū Te Whenua Land Information New Zealand (LINZ), Denmark's DMI, the Japan Coast Guard, the Japan Meteorological Agency and the TICON-4 global tide-gauge catalogue. Currents cover the United States and Canada: more than 2,500 NOAA current stations, plus 23 Canadian passes from the Salish Sea to Haida Gwaii and Cape Breton. Canadian tide stations download their data from the Canadian Hydrographic Service once, then work offline. Seven Canadian current passes use downloaded harmonic models; the other sixteen fetch CHS predictions when you are online and keep the downloaded window for offline use. Where we cannot publish numbers we trust, the station is listed but blank instead of guessed.",
+        "Tides for more than 5,000 stations across a hundred countries and territories are built in, from NOAA, the Canadian Hydrographic Service, Norway's Kartverket, Toitū Te Whenua Land Information New Zealand (LINZ), Denmark's DMI, the Japan Coast Guard, the Japan Meteorological Agency and the TICON-4 global tide-gauge catalogue. Currents cover the United States and Canada: more than 2,500 NOAA current stations, plus 23 Canadian passes from the Salish Sea to Haida Gwaii and Cape Breton. Canadian tide stations download their data from the Canadian Hydrographic Service once, then work offline. Seven Canadian current passes use downloaded harmonic models; the other sixteen fetch CHS predictions when you are online and keep the downloaded window for offline use. Where we cannot publish numbers we trust, the station is listed but blank instead of guessed.",
         "",
         "Predictions are not observations — conditions vary with weather and river flow. Not for navigation.",
         "",
         "Privacy Policy: https://slackwater.xyz/privacy/"
       ]
+    }
+  },
+  "premiumOnSale": {
+    "en-US": {
+      "replacesParagraphStarting": "Alerts, station calendars, printable tables and chart controls are part of Slackwater Premium",
+      "paragraph": "Slackwater Premium is optional and funds development: alerts before the tides and currents you care about, station calendars, printable tables, and chart controls. Choose a yearly subscription or a one-time lifetime purchase."
     }
   }
 }
