@@ -29,6 +29,10 @@ class DetailLinkTest {
         assertEquals("$path/2026-11-06T08:00-08:00", link)
         assertEquals(StationId("noaa/9449880") to Instant.parse("2026-11-06T16:00:00Z"), records.destination(Uri.parse(link)))
         assertNull(records.destination(Uri.parse("$path/not-a-time")))
+        assertEquals(StationId("noaa/9449880") to null, records.destination(Uri.parse("https://slackwater.xyz:443/tides/friday-harbor")))
+        assertTrue(isWebsiteLink(Uri.parse("https://slackwater.xyz:443/tides/us/")))
+        assertFalse(isWebsiteLink(Uri.parse("https://slackwater.xyz.example.com/tides/us/")))
+        assertFalse(isWebsiteLink(Uri.parse("http://slackwater.xyz/tides/us/")))
         assertEquals(StationId("kartverket/AES") to null, records.destination(Uri.parse("https://slackwater.xyz/tides/aalesund")))
         assertEquals(StationId("chs-malibu-rapids") to null, records.destination(Uri.parse("https://slackwater.xyz/currents/malibu-rapids")))
         assertEquals(StationId("current:noaa/CHB9904") to null, records.destination(Uri.parse("https://slackwater.xyz/currents/0-15-nm-wsw-of-pier-no-2")))
@@ -95,14 +99,109 @@ class DetailLinkTest {
             compose.onNodeWithText("Friday Harbor").assertIsDisplayed()
             val value = compose.onNodeWithTag("detailTimeline").fetchSemanticsNode().config[SemanticsProperties.StateDescription]
             assertTrue("Expected station-local 8 AM for a 16:00 UTC link, got $value", value.contains("8:00"))
-            it.onActivity { activity ->
-                val bad = Intent(Intent.ACTION_VIEW, Uri.parse("https://slackwater.xyz/tides/unknown-station"), context, MainActivity::class.java)
-                InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, bad)
+            val unknown = Uri.parse("https://slackwater.xyz/tides/unknown-station")
+            val country = Uri.parse("https://slackwater.xyz/tides/us/")
+            val handed = java.util.concurrent.CopyOnWriteArrayList<Uri>()
+            val browser = MainActivity.browser
+            try {
+                MainActivity.browser = { _, link -> handed += link; true }
+                for (link in listOf(unknown, country)) it.onActivity { activity ->
+                    InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, Intent(Intent.ACTION_VIEW, link, context, MainActivity::class.java))
+                }
+                compose.waitUntil(10_000) { handed.size == 2 }
+                assertEquals(listOf(unknown, country), handed)
+                compose.onNodeWithText("This station link could not be opened.").assertDoesNotExist()
+                compose.onNodeWithText("Friday Harbor").assertIsDisplayed()
+                MainActivity.browser = { _, _ -> false }
+                it.onActivity { activity ->
+                    InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, Intent(Intent.ACTION_VIEW, unknown, context, MainActivity::class.java))
+                }
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("This station link could not be opened.").fetchSemanticsNodes().isNotEmpty() }
+            } finally {
+                MainActivity.browser = browser
             }
-            compose.waitUntil(10_000) { compose.onAllNodesWithText("This station link could not be opened.").fetchSemanticsNodes().isNotEmpty() }
             it.onActivity { activity -> assertEquals(uri, activity.intent.data) }
             compose.onNodeWithText("Close").performClick()
             compose.onNodeWithText("Friday Harbor").assertIsDisplayed()
+        }
+    }
+
+    @Test fun aLaunchWithAPageTheAppCannotOpenGoesToTheBrowserAndLeavesNothingBehind() {
+        val country = Uri.parse("https://slackwater.xyz/currents/ca/bc/")
+        val handed = java.util.concurrent.CopyOnWriteArrayList<Uri>()
+        val browser = MainActivity.browser
+        try {
+            MainActivity.browser = { _, link -> handed += link; true }
+            ActivityScenario.launch<MainActivity>(Intent(Intent.ACTION_VIEW, country, context, MainActivity::class.java)).use {
+                compose.waitUntil(60_000) { it.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+                assertEquals(listOf(country), handed)
+            }
+            // A recreated activity is restored with the same link and still owes the page to the browser.
+            handed.clear()
+            MainActivity.browser = { _, link -> handed += link; false }
+            ActivityScenario.launch<MainActivity>(Intent(Intent.ACTION_VIEW, country, context, MainActivity::class.java)).use {
+                compose.waitUntil(60_000) { handed.size == 1 }
+                it.recreate()
+                compose.waitUntil(60_000) { handed.size == 2 }
+                assertEquals(listOf(country, country), handed)
+            }
+        } finally {
+            MainActivity.browser = browser
+        }
+    }
+
+    @Test fun theManifestClaimsStationPagesAndOnlyAPatternKeepsCountryPagesOut() {
+        fun claimant(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+            .setPackage(context.packageName).resolveActivity(context.packageManager)?.className
+        val byPattern = android.os.Build.VERSION.SDK_INT >= 31
+        val alias = MainActivity::class.java.name.removeSuffix("MainActivity") + if (byPattern) "StationLinks" else "StationLinksByPrefix"
+        for (station in listOf("tides/friday-harbor", "tides/friday-harbor/", "tides/friday-harbor/2026-11-06T08:00-08:00",
+            "tides/gan", "currents/bar", "currents/flat-point")) {
+            assertEquals(station, alias, claimant("https://slackwater.xyz/$station"))
+        }
+        for (page in listOf("tides/", "tides/us", "tides/us/", "tides/us/pa/", "tides/us/wa/friday-harbor/", "currents/", "currents/ca/bc/")) {
+            assertEquals(page, if (byPattern) null else alias, claimant("https://slackwater.xyz/$page"))
+        }
+        for (other in listOf("https://slackwater.xyz/", "https://slackwater.xyz/tides", "https://slackwater.xyz/about",
+            "https://slackwater.xyz/stations/", "http://slackwater.xyz/tides/friday-harbor", "https://example.com/tides/friday-harbor")) {
+            assertNull(other, claimant(other))
+        }
+    }
+
+    @Test fun everyBundledSlugIsLongEnoughForTheManifestPatternToClaim() {
+        val slugs = org.json.JSONObject(context.assets.open("slackwater/slugs.json").bufferedReader().use { it.readText() })
+        for (kind in listOf("tide", "current")) {
+            val current = slugs.getJSONObject(kind).let { group -> group.keys().asSequence().map(group::getString).toList() }
+            val former = slugs.getJSONObject("former").optJSONObject(kind)?.keys()?.asSequence()?.toList().orEmpty()
+            assertEquals(emptyList<String>(), (current + former).filter { it.length < 3 || '/' in it })
+        }
+    }
+
+    @Test fun aLinkLaunchedInItsOwnTaskEndsInTheBrowserNotOnAnEmptyTask() {
+        val country = Uri.parse("https://slackwater.xyz/tides/us/")
+        val browsers = browserIntents(context, country).map { it.`package` }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        context.startActivity(Intent(Intent.ACTION_VIEW, country, context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
+        try {
+            val arrived = device.wait(androidx.test.uiautomator.Until.hasObject(
+                androidx.test.uiautomator.By.pkg(java.util.regex.Pattern.compile(browsers.joinToString("|") { java.util.regex.Pattern.quote(it!!) }))), 60_000)
+            assertTrue("Expected one of $browsers in front, found ${device.currentPackageName}", arrived)
+            // A task left in Recents would hand the page to the browser again when chosen.
+            val tasks = context.getSystemService(android.app.ActivityManager::class.java).appTasks
+            assertEquals(emptyList<Uri?>(), tasks.map { task -> task.taskInfo?.baseIntent?.data }.filter { link -> link == country })
+        } finally {
+            // The browser left in front would cover the next test's activity.
+            device.pressHome()
+        }
+    }
+
+    @Test fun theBrowserGivenAPageIsNeverThisApp() {
+        val intents = browserIntents(context, Uri.parse("https://slackwater.xyz/tides/us/"))
+        assertTrue("Expected the test image's browser", intents.isNotEmpty())
+        for (intent in intents) {
+            assertNotEquals(context.packageName, intent.`package`)
+            assertEquals(intent.`package`, intent.resolveActivity(context.packageManager)?.packageName)
         }
     }
 }

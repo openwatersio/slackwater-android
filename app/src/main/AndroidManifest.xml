@@ -11,6 +11,14 @@
  <uses-permission android:name="android.permission.READ_CALENDAR"/>
  <uses-permission android:name="android.permission.WRITE_CALENDAR"/>
  <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
+ <queries>
+  <!-- Finds the browser that takes a slackwater.xyz link the app can't open. -->
+  <intent>
+   <action android:name="android.intent.action.VIEW"/>
+   <category android:name="android.intent.category.BROWSABLE"/>
+   <data android:scheme="https"/>
+  </intent>
+ </queries>
 <application android:name=".SlackwaterApplication" android:localeConfig="@xml/locales_config" android:label="@string/app_name" android:theme="@style/Theme.Slackwater" android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
   <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup"
       android:exported="false" tools:node="merge">
@@ -61,13 +69,6 @@
     <action android:name="android.intent.action.VIEW"/>
     <category android:name="android.intent.category.DEFAULT"/>
     <category android:name="android.intent.category.BROWSABLE"/>
-    <data android:scheme="https" android:host="slackwater.xyz" android:pathPrefix="/tides/"/>
-    <data android:scheme="https" android:host="slackwater.xyz" android:pathPrefix="/currents/"/>
-   </intent-filter>
-   <intent-filter>
-    <action android:name="android.intent.action.VIEW"/>
-    <category android:name="android.intent.category.DEFAULT"/>
-    <category android:name="android.intent.category.BROWSABLE"/>
     <data android:scheme="slackwater" android:host="station" android:pathPrefix="/"/>
    </intent-filter>
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -77,5 +78,29 @@
     <data android:mimeType="vnd.android.cursor.item/event"/>
    </intent-filter>
   </activity>
+  <!-- Station pages are /tides/<slug> and /currents/<slug>, and a slug has three characters or more; a two-letter first
+       segment is a country page, which stays on the web. Only pathAdvancedPattern can tell them apart, and Android 11
+       and earlier ignore it and would claim every path on the host, so each alias is enabled on one side of API 31. -->
+  <activity-alias android:name=".StationLinks" android:targetActivity=".MainActivity" android:exported="true"
+      android:enabled="@bool/station_links_by_pattern">
+   <intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="https" android:host="slackwater.xyz" android:pathAdvancedPattern="/tides/[^/][^/][^/].*" tools:targetApi="s"/>
+    <data android:scheme="https" android:host="slackwater.xyz" android:pathAdvancedPattern="/currents/[^/][^/][^/].*" tools:targetApi="s"/>
+   </intent-filter>
+  </activity-alias>
+  <!-- A prefix also claims the index and country pages; MainActivity hands those back to the browser. -->
+  <activity-alias android:name=".StationLinksByPrefix" android:targetActivity=".MainActivity" android:exported="true"
+      android:enabled="@bool/station_links_by_prefix">
+   <intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="https" android:host="slackwater.xyz" android:pathPrefix="/tides/"/>
+    <data android:scheme="https" android:host="slackwater.xyz" android:pathPrefix="/currents/"/>
+   </intent-filter>
+  </activity-alias>
  </application>
 </manifest>

@@ -41,7 +41,7 @@ internal class DetailRecords(private val assets: AssetManager) {
             val station = catalog.resolve(id)
             return if (station is StationResolution.Unknown) null else station.id to null
         }
-        if (uri.scheme != "https" || !uri.authority.equals("slackwater.xyz", ignoreCase = true)) return null
+        if (!isWebsiteLink(uri)) return null
         val parts = uri.pathSegments
         if (parts.size !in 2..3) return null
         val tide = when (parts[0]) { "tides" -> true; "currents" -> false; else -> return null }
@@ -81,6 +81,8 @@ internal class DetailRecords(private val assets: AssetManager) {
     }
 }
 
+// The host alone, as the manifest's filters match it: they also deliver a link that names a port.
+internal fun isWebsiteLink(uri: Uri) = uri.scheme == "https" && uri.host.equals("slackwater.xyz", ignoreCase = true)
 
 internal fun internalStationId(uri: Uri): StationId? {
     if (uri.scheme != "slackwater" || uri.authority != "station") return null
