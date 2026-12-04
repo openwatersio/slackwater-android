@@ -34,10 +34,22 @@ internal class OnlineGateDownloads(
     private val retryWake = ConcurrentHashMap<StationId, MutableStateFlow<Long>>()
     /** The one transfer, who waits for it, and which stations pages wait on. See [transferring]. */
     private val transfers = MutableStateFlow(Transfers())
+    private val waiting = MutableStateFlow<Set<WaitingWeek>>(emptySet())
     private val sequence = java.util.concurrent.atomic.AtomicLong()
     /** The stations pages wait on, and those queued for the transfer, for tests that order requests against them. */
     internal val pagesWaitOn: Flow<Set<StationId>> = transfers.map { it.demand.keys }.distinctUntilChanged()
     internal val queuedFor: Flow<List<StationId>> = transfers.map { state -> state.queue.map { it.station } }.distinctUntilChanged()
+    internal fun queuedWeek(id: StationId, day: LocalDate): Flow<Boolean> =
+        combine(transfers, waiting, weekStates) { state, weeks, statuses ->
+            val active = state.active
+            when {
+                active?.station == id && active.day == day -> false
+                state.queue.any { it.station == id && it.day == day } -> true
+                statuses[id to day] == OnlineDownloadState.FAILED ||
+                    statuses[id to day] == OnlineDownloadState.WAITING_TO_RETRY -> false
+                else -> weeks.any { it.station == id && it.day == day }
+            }
+        }.distinctUntilChanged()
     private val prefetchLane = Mutex()
     private val holds = ConcurrentHashMap<StationId, Mutex>()
     private val failedWeeks = ConcurrentHashMap<Pair<StationId, LocalDate>, Failure>()
@@ -110,7 +122,21 @@ internal class OnlineGateDownloads(
     /** [SERVED_RETRY]: the week is served, but the fetch came back short of its span and its retry is still owed. */
     private enum class Attempt { COVERED, UNAVAILABLE, RETRY, SERVED_RETRY }
 
-    private class Ticket(val station: StationId, val background: Boolean, val order: Long)
+    private class Ticket(val station: StationId, val day: LocalDate, val background: Boolean, val order: Long)
+    private class WaitingWeek(val station: StationId, val day: LocalDate)
+
+    private suspend fun <T> withQueuedWeek(id: StationId, day: LocalDate, lane: Mutex, work: suspend () -> T): T {
+        val week = WaitingWeek(id, day)
+        waiting.update { it + week }
+        try {
+            return lane.withLock {
+                waiting.update { it - week }
+                work()
+            }
+        } finally {
+            waiting.update { it - week }
+        }
+    }
 
     /**
      * A station pages wait on. [heading] counts pages on their way to the transfer, from their notice until their
@@ -120,7 +146,7 @@ internal class OnlineGateDownloads(
     private data class Demand(val heading: Int, val joined: Int, val since: Long)
 
     private data class Transfers(
-        val busy: Boolean = false,
+        val active: Ticket? = null,
         val queue: List<Ticket> = emptyList(),
         val demand: Map<StationId, Demand> = emptyMap(),
     ) {
@@ -162,15 +188,15 @@ internal class OnlineGateDownloads(
      * says it is downloading already counts, however the threads that run the requests are scheduled.
      */
     private suspend fun <T> transferring(
-        id: StationId, background: Boolean, queued: () -> Unit, block: suspend () -> T,
+        id: StationId, day: LocalDate, background: Boolean, queued: () -> Unit, block: suspend () -> T,
     ): T {
-        val ticket = Ticket(id, background, sequence.incrementAndGet())
+        val ticket = Ticket(id, day, background, sequence.incrementAndGet())
         transfers.update { it.copy(queue = it.queue + ticket) }
         try {
             queued()
             while (true) {
-                val state = transfers.first { !it.busy && it.next() === ticket }
-                if (transfers.compareAndSet(state, state.copy(busy = true, queue = state.queue - ticket))) break
+                val state = transfers.first { it.active == null && it.next() === ticket }
+                if (transfers.compareAndSet(state, state.copy(active = ticket, queue = state.queue - ticket))) break
             }
         } catch (failure: Throwable) {
             transfers.update { it.copy(queue = it.queue - ticket) }
@@ -179,7 +205,7 @@ internal class OnlineGateDownloads(
         try {
             return block()
         } finally {
-            transfers.update { it.copy(busy = false) }
+            transfers.update { it.copy(active = null) }
         }
     }
 
@@ -245,7 +271,7 @@ internal class OnlineGateDownloads(
             return Attempt.UNAVAILABLE
         }
         try {
-            transferring(id, background, { if (!quiet) status(id, day, OnlineDownloadState.DOWNLOADING) }) {
+            transferring(id, day, background, { if (!quiet) status(id, day, OnlineDownloadState.DOWNLOADING) }) {
                 if (quiet) refreshedDay[id] = day
                 download(station, anchor, clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant())
             }
@@ -337,7 +363,9 @@ internal class OnlineGateDownloads(
             var waiting = false
             // A page counts from its notice, before it waits on the station's hold, until its attempt ends.
             suspend fun held(last: Boolean): Attempt {
-                suspend fun run() = hold.withLock { attempt(station, day, manual, refresh, last, background) }
+                suspend fun run() = withQueuedWeek(id, day, hold) {
+                    attempt(station, day, manual, refresh, last, background)
+                }
                 return if (background) run() else demanding(id) {
                     if (!last && !refresh && hold.isLocked) status(id, day, OnlineDownloadState.DOWNLOADING)
                     run()
@@ -351,7 +379,7 @@ internal class OnlineGateDownloads(
             try {
                 // Background candidates claim their week only after admission. A tap can
                 // claim a week further down the queue while the current transfer finishes.
-                val first = if (background) prefetchLane.withLock { firstAttempt() } else firstAttempt()
+                val first = if (background) withQueuedWeek(id, day, prefetchLane) { firstAttempt() } else firstAttempt()
                 if (first == null) {
                     val shared = requireNotNull(active)
                     val joined = if (background) shared.await() else demanding(id, joined = true) { shared.await() }
@@ -400,7 +428,7 @@ internal class OnlineGateDownloads(
                         result = false
                         return false
                     }
-                    if (background) prefetchLane.withLock { retry() } else retry()
+                    if (background) withQueuedWeek(id, day, prefetchLane) { retry() } else retry()
                 }
                 result = final == Attempt.COVERED
                 return result

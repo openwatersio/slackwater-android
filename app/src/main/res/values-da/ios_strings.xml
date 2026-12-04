@@ -262,6 +262,16 @@
     <string name="card_flooding">"Flodstrøm"</string>
     <string name="card_ebbing">"Ebbestrøm"</string>
     <string name="card_not_downloaded">"Ikke hentet"</string>
+    <string name="card_download_queued">"I kø"</string>
+    <string name="card_download_retrying">"Prøver igen"</string>
+    <string name="card_download_failed">"Mislykkedes"</string>
+    <string name="card_download_spoken">"Henter — canadiske prognoser hentes én gang og fungerer derefter offline."</string>
+    <string name="card_queued_spoken">"I kø — canadiske prognoser hentes én gang og virker derefter offline."</string>
+    <string name="card_retrying_spoken">"Prøver igen — Slackwater prøver automatisk igen. Canadiske prognoser hentes én gang og virker derefter offline."</string>
+    <string name="card_offline_spoken">"Offline — har brug for signal et øjeblik. Canadiske prognoser hentes én gang og virker derefter offline."</string>
+    <string name="card_not_downloaded_spoken">"Ikke hentet — gå online igen for at hente prognoser."</string>
+    <string name="card_not_queued_spoken">"Prognoser er ikke hentet."</string>
+    <string name="card_download_failed_spoken">"Station utilgængelig."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"fod"</string>

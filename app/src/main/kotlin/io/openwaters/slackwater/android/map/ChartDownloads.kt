@@ -30,6 +30,7 @@ import io.openwaters.slackwater.android.core.station.LocationPermission
 import io.openwaters.slackwater.android.core.station.LocationSlot
 import io.openwaters.slackwater.android.core.station.fixCoordinate
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import io.openwaters.slackwater.android.detail.TideDownloadEdits
 import io.openwaters.slackwater.android.data.TidePreviewDownloads
 import io.openwaters.slackwater.android.data.OnlineGateDownloads
@@ -129,10 +130,12 @@ internal fun ChartDownloads(manager: ChartPackManager, close: () -> Unit) {
                 val gateStates by onlineGates.weekStates.collectAsState()
                 for ((week, state) in gateStates.entries.sortedBy { catalog?.byId?.get(it.key.first)?.name ?: it.key.first.value }) {
                     val (id, day) = week
+                    val queued by remember(onlineGates, week) { onlineGates.queuedWeek(id, day) }.collectAsState(false)
                     Text(catalog?.byId?.get(id)?.name ?: id.value)
                     Text(day.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)))
                     when (state) {
-                        OnlineDownloadState.DOWNLOADING -> LinearProgressIndicator()
+                        OnlineDownloadState.DOWNLOADING -> if (queued) Text(stringResource(R.string.card_download_queued))
+                            else LinearProgressIndicator()
                         OnlineDownloadState.OFFLINE -> Text(stringResource(R.string.gate_offline))
                         OnlineDownloadState.WAITING_TO_RETRY, OnlineDownloadState.FAILED ->
                             TextButton(onClick = { model.launchEdit { onlineGates.fetch(id, day, manual = true) } }) {

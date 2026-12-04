@@ -34,6 +34,31 @@ class TidePreviewDownloadsTest {
     private val now = Instant.parse("2026-11-07T00:00:00Z")
     private val points = listOf(TidePoint(now, 2.0), TidePoint(now.plusSeconds(300), 2.5))
 
+    @Test fun visibleDownloadStateGoesOfflineBeforeTheTransferStops() = withQueue { worker, catalog, store, models ->
+        val network = MutableStateFlow<TideDownloadState?>(null)
+        val release = CompletableDeferred<Unit>()
+        val entered = CompletableDeferred<Unit>()
+        val queue = TidePreviewDownloads(worker, store, models, catalog, network,
+            AndroidPredictionRepository(context, models), fit = { _, _, _ -> }) { _, _ ->
+            withContext(NonCancellable) {
+                entered.complete(Unit)
+                release.await()
+            }
+            points
+        }
+        try {
+            queue.activityStarted()
+            queue.request(station)
+            entered.await()
+            assertEquals(TideDownloadState.DOWNLOADING, queue.stationState(station).first())
+            network.value = TideDownloadState.WAITING_FOR_NETWORK
+            assertEquals(TideDownloadState.WAITING_FOR_NETWORK, queue.stationState(station).first())
+            assertEquals(TideDownloadState.DOWNLOADING, queue.states.value[station])
+        } finally {
+            release.complete(Unit)
+        }
+    }
+
     @Test fun transientIntentReadErrorDoesNotEndQueueObservation() = withQueue { worker, catalog, _, models ->
         val reads = AtomicInteger()
         val store = DownloadIntentStore(readOnlyData {
@@ -47,6 +72,25 @@ class TidePreviewDownloadsTest {
         queue.activityStarted()
         queue.states.first { it[station] == TideDownloadState.WAITING_FOR_NETWORK }
         assertTrue(reads.get() >= 4)
+    }
+
+    @Test fun cancellingAReferenceClearsTheQueuedStateOfItsDerivedGate() = withQueue { worker, catalog, store, models ->
+        val gate = StationId("chs-malibu-rapids")
+        val other = StationId("chs-abbotts-harbour")
+        val queue = TidePreviewDownloads(worker, store, models, catalog, MutableStateFlow(null),
+            AndroidPredictionRepository(context, models),
+            referencePortIds = { setOf(station) }, gateReferences = { mapOf(gate to station) },
+            fit = { _, _, _ -> error("The first preview is still downloading") }) { port, _ ->
+            assertEquals(other, port.id)
+            awaitCancellation()
+        }
+        queue.activityStarted()
+        worker.launch { queue.fitWhileStarted(MutableStateFlow(listOf(other, gate))) }
+        queue.states.first { it[other] == TideDownloadState.DOWNLOADING }
+        assertEquals(TideDownloadState.QUEUED, queue.stationState(gate).first())
+        queue.cancel(station)
+        assertNull(queue.stationState(gate).first())
+        assertNull(queue.stationState(station).first())
     }
 
     @Test fun incompatibleIntentCompletesWithOneError() = runBlocking {
@@ -125,7 +169,7 @@ class TidePreviewDownloadsTest {
         val network = MutableStateFlow<TideDownloadState?>(TideDownloadState.DATA_SAVER)
         val calls = AtomicInteger()
         val queue = TidePreviewDownloads(worker, store, models, catalog, network, repository,
-            referencePortIds = { references.keys }, fit = { port, _, _ ->
+            gateReferences = { mapOf(gate to station) }, referencePortIds = { references.keys }, fit = { port, _, _ ->
                 assertEquals(station, port.id)
                 calls.incrementAndGet()
                 models.write(station, ModelKind.TIDE, org.json.JSONObject(
@@ -133,6 +177,7 @@ class TidePreviewDownloadsTest {
             }) { _, _ -> error("A derived gate requires a full reference fit") }
         queue.activityStarted()
         queue.states.first { it[station] == TideDownloadState.DATA_SAVER }
+        assertEquals(TideDownloadState.DATA_SAVER, queue.stationState(gate).first())
         assertEquals(0, calls.get())
         network.value = null
         store.state.first { station !in it.getOrThrow().requested }

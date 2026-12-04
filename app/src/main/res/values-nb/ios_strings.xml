@@ -262,6 +262,16 @@
     <string name="card_flooding">"Inngående strøm"</string>
     <string name="card_ebbing">"Utgående strøm"</string>
     <string name="card_not_downloaded">"Ikke lastet ned"</string>
+    <string name="card_download_queued">"I kø"</string>
+    <string name="card_download_retrying">"Prøver igjen"</string>
+    <string name="card_download_failed">"Mislyktes"</string>
+    <string name="card_download_spoken">"Laster ned — kanadiske prognoser lastes ned én gang og virker deretter frakoblet."</string>
+    <string name="card_queued_spoken">"I kø — kanadiske prognoser lastes ned én gang og virker deretter frakoblet."</string>
+    <string name="card_retrying_spoken">"Prøver igjen — Slackwater prøver på nytt automatisk. Kanadiske prognoser lastes ned én gang og virker deretter frakoblet."</string>
+    <string name="card_offline_spoken">"Frakoblet — trenger signal et øyeblikk. Kanadiske prognoser lastes ned én gang og virker deretter frakoblet."</string>
+    <string name="card_not_downloaded_spoken">"Ikke lastet ned — koble til igjen for å laste ned prognoser."</string>
+    <string name="card_not_queued_spoken">"Prognosene er ikke lastet ned."</string>
+    <string name="card_download_failed_spoken">"Stasjon utilgjengelig."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"fot"</string>

@@ -262,6 +262,16 @@
     <string name="card_flooding">"Ag líonadh"</string>
     <string name="card_ebbing">"Ag trá"</string>
     <string name="card_not_downloaded">"Gan íoslódáil"</string>
+    <string name="card_download_queued">"Sa scuaine"</string>
+    <string name="card_download_retrying">"Ag iarraidh arís"</string>
+    <string name="card_download_failed">"Theip air"</string>
+    <string name="card_download_spoken">"Á íoslódáil — íoslódáiltear tuartha Ceanadacha uair amháin, agus oibríonn siad as líne ina dhiaidh sin."</string>
+    <string name="card_queued_spoken">"Sa scuaine — íoslódáiltear tuartha Ceanadacha uair amháin, ansin oibríonn siad as líne."</string>
+    <string name="card_retrying_spoken">"Ag iarraidh arís — déanann Slackwater iarracht eile leis féin. Íoslódáiltear tuartha Ceanadacha uair amháin, agus oibríonn siad as líne ina dhiaidh sin."</string>
+    <string name="card_offline_spoken">"As líne — teastaíonn comhartha ar feadh nóiméid. Íoslódáiltear tuartha Ceanadacha uair amháin, ansin oibríonn siad as líne."</string>
+    <string name="card_not_downloaded_spoken">"Gan íoslódáil — téigh ar líne arís chun tuartha a íoslódáil."</string>
+    <string name="card_not_queued_spoken">"Níl na tuartha íoslódáilte."</string>
+    <string name="card_download_failed_spoken">"Níl an stáisiún ar fáil."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"troithe"</string>

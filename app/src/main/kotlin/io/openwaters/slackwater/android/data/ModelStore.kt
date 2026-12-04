@@ -16,6 +16,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -82,9 +85,17 @@ class ModelStore internal constructor(
 
     private var sweptTemporaries = false
     private val _revision = MutableStateFlow(0L)
+    private val stationRevisions = ConcurrentHashMap<StationId, Long>()
 
     /** Increases after every replacement or removal that reached disk, for views that show whether a model is stored. */
     val revision: StateFlow<Long> = _revision.asStateFlow()
+
+    internal fun revisionFor(id: StationId) = revision.map { stationRevisions[id] ?: 0L }.distinctUntilChanged()
+
+    private fun publishRevision(id: StationId) {
+        stationRevisions.merge(id, 1L, Long::plus)
+        _revision.update { it + 1 }
+    }
 
     suspend fun read(id: StationId, kind: ModelKind): StoredModel = withContext(Dispatchers.IO) { readFile(id, kind) }
 
@@ -134,7 +145,7 @@ class ModelStore internal constructor(
         require(permitted(id, kind)) { "Catalog does not permit $kind for ${id.value}" }
         prepare()
         invalidateFit(id, kind)
-        replace(fileFor(id, kind), bytes)
+        replace(id, fileFor(id, kind), bytes)
         if (kind in currentKinds) {
             for (other in currentKinds) {
                 if (!permitted(id, other)) removeObsolete(id, other)
@@ -191,7 +202,7 @@ class ModelStore internal constructor(
             if (file.exists()) throw IOException("Cannot remove $file")
             return
         }
-        _revision.update { it + 1 }
+        publishRevision(id)
         syncDirectory()
     }
 
@@ -220,7 +231,7 @@ class ModelStore internal constructor(
         sweptTemporaries = true
     }
 
-    private suspend fun replace(target: File, bytes: ByteArray) {
+    private suspend fun replace(id: StationId, target: File, bytes: ByteArray) {
         val temporary = File(directory, "$TEMPORARY_PREFIX${UUID.randomUUID()}")
         try {
             FileOutputStream(temporary).use { out ->
@@ -234,7 +245,7 @@ class ModelStore internal constructor(
             temporary.delete()
         }
         // Published before anything else can throw, so a caller cancelled from here on still notifies observers.
-        _revision.update { it + 1 }
+        publishRevision(id)
         afterCommit()
         syncDirectory()
     }

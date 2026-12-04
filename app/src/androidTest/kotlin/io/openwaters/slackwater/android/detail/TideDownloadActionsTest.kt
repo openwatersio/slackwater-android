@@ -51,18 +51,18 @@ class TideDownloadActionsTest {
         var cancellations = 0
         compose.setContent {
             androidx.compose.foundation.layout.Column {
-                TideDownloadActions(status.value, { requests++ }, { cancellations++ })
+                TideDownloadActions(status.value, { requests++ }, { cancellations++ }, waitingPage = true)
             }
         }
         fun button(resource: Int) = compose.onNodeWithText(context.getString(resource))
         button(R.string.detail_download).performClick()
         for ((state, label) in listOf(
-            TideDownloadState.QUEUED to R.string.detail_queued,
-            TideDownloadState.WAITING_FOR_NETWORK to R.string.tide_download_network,
+            TideDownloadState.QUEUED to R.string.card_download_queued,
+            TideDownloadState.WAITING_FOR_NETWORK to R.string.gate_offline,
             TideDownloadState.DATA_SAVER to R.string.tide_download_restricted,
             TideDownloadState.DOWNLOADING to R.string.gate_downloading,
             TideDownloadState.RETRY to R.string.gate_failed,
-            TideDownloadState.WAITING_TO_RETRY to R.string.gate_waiting,
+            TideDownloadState.WAITING_TO_RETRY to R.string.card_download_retrying,
         )) {
             compose.runOnIdle { status.value = state }
             button(label).assertExists()
