@@ -34,9 +34,10 @@ Station and bathymetry credits follow slackwater-ios/Slackwater/AboutView.swift 
 
 SOFTWARE LICENSES
 
-Slackwater engine (MIT)
+Slackwater engine and IWLS client (MIT)
 MIT License
 
+Copyright (c) 2026 Open Water Software, LLC
 Copyright (c) 2019 Kevin Miller
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -56,6 +57,42 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Foreman's satellite and shallow-water tables (packages/engine/src/node-corrections/foreman.json,
+and the generated swift/Sources/SlackwaterKit/Resources/catalog.json and
+kotlin/src/main/kotlin/io/openwaters/slackwater/ForemanData.kt built from it) are copied as UTide
+distributes them (https://github.com/wesleybowman/UTide), under the following license.
+
+The MIT License (MIT)
+
+Copyright (c) 2014 Wesley Bowman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+The high and low water tabulation (packages/datums/src/tabulate.ts) is ported from NOAA CO-OPS's Tidal Analysis Datum Calculator
+(https://github.com/NOAA-CO-OPS/CO-OPS-Tidal-Analysis-Datum-Calculator), which carries the following notice.
+
+Software code created by U.S. Government employees is not subject to copyright in the United States (17 U.S.C. §105). The United States/Department of Commerce reserves all rights to seek and obtain copyright protection in countries other than the United States for Software authored in its entirety by the Department of Commerce. To this end, the Department of Commerce hereby grants to Recipient a royalty-free, nonexclusive license to use, copy, and create derivative works of the Software outside of the United States.
 
 
 Almanac (MIT)
@@ -117,7 +154,7 @@ Translation is pinned to Astronomy Engine commit
     SOFTWARE.
 
 
-AndroidX (including DataStore), Compose, Material, Material Design Icons, Okio, Kotlin, atomicfu, Kotlin coroutines, Kotlin serialization, Google FlatBuffers, and Google DataTransport, Firebase Encoders and javax.inject (dependencies of the Play Billing Library) — Apache License 2.0
+AndroidX (including DataStore), Compose, Material, Material Design Icons, Okio, Kotlin, atomicfu, Kotlin coroutines, Kotlin serialization, Google FlatBuffers, Gson, JSpecify, Error Prone annotations, and Google DataTransport, Firebase Encoders and javax.inject (dependencies of the Play Billing Library) — Apache License 2.0
 
 
                                  Apache License
@@ -982,11 +1019,13 @@ Public License instead of this License.  But first, please read
 
 Slackwater database reader
 
-THE FOLLOWING LICENSE INFORMATION COVERS ONLY THE DOCUMENTATION AND ANY CODE
-NOT WITHIN THE "data" DIRECTORY. EACH DATA FILE HAS ITS OWN LICENSE INFORMATION.
+THE FOLLOWING LICENSE INFORMATION COVERS THE DOCUMENTATION, ANY CODE NOT WITHIN
+THE "data" DIRECTORY, AND THE STATION RECORDS WHOSE LICENSE TYPE IS "MIT".
+EVERY OTHER DATA FILE HAS ITS OWN LICENSE INFORMATION.
 
 The MIT License (MIT)
 
+Copyright (c) 2026 Open Water Software, LLC
 Copyright (c) 2019 Kevin Miller
 Copyright (c) 2025 Brandon Keepers
 
