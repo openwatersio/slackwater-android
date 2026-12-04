@@ -312,7 +312,7 @@ private fun SummaryTile(title: String, value: String, caption: String, modifier:
     Card(modifier.then(if (open != null) Modifier.clickable(onClick = open) else Modifier)) {
         val reading: @Composable () -> Unit = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                glyph?.let { Text(it, Modifier.clearAndSetSemantics { }) }
+                glyph?.let { Text(it, Modifier.clearAndSetSemantics { testTag = "summary-glyph-$it" }) }
                 Text(title, style = MaterialTheme.typography.labelLarge)
                 if (open != null) Text("›", Modifier.clearAndSetSemantics { })
             }

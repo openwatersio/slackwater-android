@@ -157,6 +157,7 @@
     <string name="panel_perihelion">"近日点"</string>
     <string name="panel_aphelion">"遠日点"</string>
     <string name="panel_solar_eclipse">"日食"</string>
+    <string name="schedule_eclipse">"食"</string>
     <string name="panel_total_eclipse">"皆既月食"</string>
     <string name="panel_partial_eclipse">"部分月食"</string>
     <string name="panel_penumbra">"半影月食"</string>

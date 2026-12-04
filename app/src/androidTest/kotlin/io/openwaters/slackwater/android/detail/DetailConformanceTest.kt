@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.CurrentEventKind
 import io.openwaters.slackwater.android.core.prediction.*
@@ -38,6 +39,20 @@ class DetailConformanceTest {
             arran.onlineExplanation(context, SpeedUnit.KNOTS))
         assertTrue(beazley.onlineExplanation(context, SpeedUnit.KNOTS).endsWith(
             context.getString(io.openwaters.slackwater.android.R.string.gate_near_bar)))
+    }
+
+    @Test fun mountedStationDateRowOpensTheProductionPicker() {
+        val noonAtTheStation = Instant.parse("2026-11-07T20:00:00Z")
+        compose.setContent {
+            StationDetailScreen(StationListModel.get(context), StationId("noaa/9449880"), now,
+                noonAtTheStation, {}, {}, recordVisit = false)
+        }
+        val chart = hasTestTag("detailTimeline")
+        compose.waitUntil(60_000) { compose.onAllNodes(chart).fetchSemanticsNodes().size == 1 }
+        compose.onNode(chart).performScrollTo().performTouchInput {
+            click(Offset(centerX, height - 50.dp.toPx()))
+        }
+        compose.onNodeWithText("Choose a date").assertIsDisplayed()
     }
 
     @Test fun tidePage() = scene("tide", "noaa/9449880")

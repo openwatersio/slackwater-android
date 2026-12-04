@@ -157,6 +157,7 @@
     <string name="panel_perihelion">"Perihel"</string>
     <string name="panel_aphelion">"Aphel"</string>
     <string name="panel_solar_eclipse">"Sonnenfinsternis"</string>
+    <string name="schedule_eclipse">"Finsternis"</string>
     <string name="panel_total_eclipse">"Totale Mondfinsternis"</string>
     <string name="panel_partial_eclipse">"Partielle Mondfinsternis"</string>
     <string name="panel_penumbra">"Halbschattenfinsternis"</string>
