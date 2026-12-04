@@ -1,24 +1,35 @@
 package io.openwaters.slackwater.android.detail
 
+import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
+import io.openwaters.slackwater.android.WaterColors
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationSeries
 import io.openwaters.slackwater.android.core.station.provider
 import io.openwaters.slackwater.android.core.station.coordinate
 import io.openwaters.slackwater.android.core.station.place
+import io.openwaters.slackwater.android.core.station.rankByDistance
 import io.openwaters.slackwater.android.core.station.series
 import io.openwaters.slackwater.android.data.UserStateStore
 import io.openwaters.slackwater.android.stations.RemovedStation
 import io.openwaters.slackwater.android.stations.ReplacementChooser
+import io.openwaters.slackwater.android.stations.StationChooser
 import io.openwaters.slackwater.android.stations.StationListModel
 import io.openwaters.slackwater.android.stations.kindLabel
 import java.time.Instant
@@ -50,6 +61,22 @@ class NearbyProviderTest {
     private fun spoken(tag: String): String {
         compose.waitUntil(60_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
         return compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+    }
+
+    private fun revealChooserCard(tag: String) {
+        spoken(tag)
+        compose.onNodeWithTag(tag).performScrollTo()
+    }
+
+    private fun revealChooserPin(id: String): SemanticsNodeInteraction {
+        val tag = "chooser-pin-$id"
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size == 1 }
+        return compose.onNodeWithTag(tag).also {
+            val scrolls = hasTestTag(tag) and hasAnyAncestor(hasTestTag("chooser-choices"))
+            if (compose.onAllNodes(scrolls).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNodeWithTag("chooser-map").performScrollTo()
+            }
+        }
     }
 
     /** What [neighbour]'s card says on [id]'s page, Nearby open. */
@@ -121,16 +148,137 @@ class NearbyProviderTest {
     /** Both gauges are listed, each by provider, and the one on screen is marked Shown. */
     @Test fun theOtherLocationsChooserNamesEachGaugeByProvider() {
         openChooser(jma)
+        revealChooserCard("chooser-station-$ticon")
         val other = spoken("chooser-station-$ticon")
         assertTrue(other, Regex("\\. Tide · TICON-4${fromYou()}$").containsMatchIn(other))
+        revealChooserCard("chooser-station-$jma")
         val shown = spoken("chooser-station-$jma")
         assertTrue(shown, Regex("\\. Tide · JMA, Shown${fromYou()}$").containsMatchIn(shown))
     }
 
     @Test fun theOtherLocationsChooserNamesTheJmaGaugeFromTicon() {
         openChooser(ticon)
+        revealChooserCard("chooser-station-$jma")
         val other = spoken("chooser-station-$jma")
         assertTrue(other, Regex("\\. Tide · JMA${fromYou()}$").containsMatchIn(other))
+    }
+
+    @Test fun otherLocationsPinsRingAndRevealTheCardWithoutPickingIt() {
+        val opened = mutableListOf<StationId>()
+        openChooser(jma, opened)
+        val ticonPin = revealChooserPin(ticon)
+        val jmaPin = compose.onNodeWithTag("chooser-pin-$jma")
+        jmaPin.assertIsSelected()
+        ticonPin.assertIsNotSelected()
+        val east = jmaPin.fetchSemanticsNode().boundsInRoot.center
+        val west = ticonPin.fetchSemanticsNode().boundsInRoot.center
+        assertTrue("JMA is east and north of TICON", east.x > west.x && east.y < west.y)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            assertTrue(pinRingPixels(jmaPin) > pinRingPixels(ticonPin))
+        }
+        val ticonLabel = ticonPin.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        assertTrue(ticonLabel, ticonLabel.startsWith("Maizuru, Nishimaizuru, Tide · TICON-4"))
+        ticonPin.performTouchInput { click() }
+        compose.onNodeWithTag("chooser-station-$ticon").assertIsDisplayed().assertIsSelected()
+        revealChooserPin(ticon)
+        ticonPin.assertIsSelected()
+        jmaPin.assertIsNotSelected()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            assertTrue(pinRingPixels(ticonPin) > pinRingPixels(jmaPin))
+        }
+        assertEquals(emptyList<StationId>(), opened)
+    }
+
+    @Test fun chooserExplainsWhetherAKnownFixMadeTheShownGaugeClosest() {
+        awaitCatalog()
+        val nearest = station(jma)
+        val other = station(ticon)
+        val choices = rankByDistance(listOf(nearest, other), nearest.coordinate)
+        val preferences = model.readingPreferences.value
+        var shown by mutableStateOf<StationId?>(null)
+        var distanceOrigin by mutableStateOf<String?>(null)
+        compose.setContent {
+            StationChooser("Maizuru", choices, shown, distanceOrigin, model = model, preferences = preferences,
+                now = Instant.parse("2026-01-15T03:00:00Z"), onDismiss = {}, onChoose = {})
+        }
+        compose.onNodeWithText("Choose another station for a different part of the water.").assertIsDisplayed()
+        compose.runOnIdle { shown = nearest.id }
+        compose.onNodeWithText("Showing Maizuru, Kyoto. Choose another station for a different part of the water.").assertIsDisplayed()
+        compose.runOnIdle { distanceOrigin = "you" }
+        compose.onNodeWithText("Showing the closest station. Choose another station for a different part of the water.").assertIsDisplayed()
+        compose.runOnIdle { shown = other.id }
+        compose.onNodeWithText("Showing Maizuru, Nishimaizuru. Choose another station for a different part of the water.").assertIsDisplayed()
+    }
+
+    @Test fun chooserFramesStationsAcrossTheAntimeridianTogether() {
+        awaitCatalog()
+        val west = station(jma).copy(longitude = 179.9)
+        val east = station(ticon).copy(longitude = -179.9, latitude = west.latitude)
+        val choices = rankByDistance(listOf(west, east), west.coordinate)
+        val preferences = model.readingPreferences.value
+        compose.setContent {
+            StationChooser("Maizuru", choices, west.id, null, model = model, preferences = preferences,
+                now = Instant.parse("2026-01-15T03:00:00Z"), onDismiss = {}, onChoose = {})
+        }
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("chooser-pin-$ticon").fetchSemanticsNodes().size == 1 }
+        val westPin = compose.onNodeWithTag("chooser-pin-$jma").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val eastPin = compose.onNodeWithTag("chooser-pin-$ticon").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("The points frame across the dateline without overlapping", westPin.right < eastPin.left)
+    }
+
+    @Test fun overlappingReplacementPinsCanBothBeTapped() {
+        awaitCatalog()
+        val first = station(jma)
+        val second = station(ticon).copy(latitude = first.latitude, longitude = first.longitude)
+        val choices = rankByDistance(listOf(first, second), first.coordinate)
+        val preferences = model.readingPreferences.value
+        compose.setContent {
+            StationChooser("Maizuru", choices, first.id, null, model = model, preferences = preferences,
+                now = Instant.parse("2026-01-15T03:00:00Z"), onDismiss = {}, onChoose = {})
+        }
+        val firstPin = compose.onNodeWithTag("chooser-pin-$jma")
+        val secondPin = revealChooserPin(ticon)
+        secondPin.performTouchInput { click() }
+        secondPin.assertIsSelected()
+        revealChooserPin(jma).performTouchInput { click() }
+        firstPin.assertIsSelected()
+    }
+
+    @Test fun aPinBringsAnOffscreenCardIntoViewInTheCompactLayout() {
+        awaitCatalog()
+        val first = station(jma)
+        val other = station(ticon)
+        val between = (1..3).map { index ->
+            first.copy(id = StationId("fixture/maizuru-$index"), latitude = first.latitude + index * .003)
+        }
+        val choices = rankByDistance(listOf(first, other) + between, first.coordinate)
+        val preferences = model.readingPreferences.value
+        val chosen = mutableListOf<StationId>()
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2.5f)) {
+                StationChooser("Maizuru", choices, first.id, "you", model = model, preferences = preferences,
+                    now = Instant.parse("2026-01-15T03:00:00Z"), onDismiss = {}, onChoose = { chosen += it })
+            }
+        }
+        val header = compose.onNode(hasText("Maizuru") and hasAnyAncestor(hasTestTag("chooser-choices")))
+        header.assertIsDisplayed()
+        revealChooserPin(ticon)
+        compose.onNodeWithTag("chooser-map").performTouchInput { swipeUp() }
+        header.assertIsNotDisplayed()
+        val pin = revealChooserPin(ticon)
+        val card = compose.onNodeWithTag("chooser-station-$ticon")
+        card.assertIsNotDisplayed()
+        pin.performClick()
+        card.assertIsDisplayed().assertIsSelected()
+        assertEquals(emptyList<StationId>(), chosen)
+        card.performClick()
+        assertEquals(listOf(other.id), chosen)
+    }
+
+    private fun pinRingPixels(node: SemanticsNodeInteraction): Int {
+        val pixels = node.captureToImage().toPixelMap()
+        val middle = pixels.width / 2
+        return (middle until pixels.width).count { x -> pixels[x, pixels.height / 2] == WaterColors.primary }
     }
 
     /**
@@ -143,7 +291,7 @@ class NearbyProviderTest {
         try {
             val opened = mutableListOf<StationId>()
             openChooser(jma, opened)
-            compose.waitUntil(60_000) { compose.onAllNodesWithTag("chooser-station-$ticon").fetchSemanticsNodes().isNotEmpty() }
+            revealChooserCard("chooser-station-$ticon")
             compose.onNodeWithTag("chooser-station-$ticon").performClick()
             compose.waitUntil(10_000) { opened.isNotEmpty() }
             assertEquals(listOf(StationId(ticon)), opened)
@@ -161,7 +309,7 @@ class NearbyProviderTest {
         try {
             val opened = mutableListOf<StationId>()
             openChooser(jma, opened)
-            compose.waitUntil(60_000) { compose.onAllNodesWithTag("chooser-station-$jma").fetchSemanticsNodes().isNotEmpty() }
+            revealChooserCard("chooser-station-$jma")
             compose.onNodeWithTag("chooser-station-$jma").performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithTag("chooser-station-$jma").fetchSemanticsNodes().isEmpty() }
             assertEquals(emptyList<StationId>(), opened)
@@ -181,7 +329,13 @@ class NearbyProviderTest {
             ReplacementChooser(RemovedStation(gone.id, gone, withdrawnByChs = false), model, preferences,
                 Instant.now(), onDismiss = {}, onChoose = { chosen += it })
         }
+        compose.onNodeWithText("Old Maizuru").assertIsDisplayed()
+        compose.onNodeWithText("Choose a replacement near the removed station.").assertIsDisplayed()
+        revealChooserCard("replacement-$jma")
         assertTrue(spoken("replacement-$jma"), spoken("replacement-$jma").endsWith(". Tide · JMA, 0.0 nm from Old Maizuru"))
+        val otherPin = revealChooserPin(ticon)
+        otherPin.performClick().assertIsSelected()
+        assertEquals(emptyList<StationId>(), chosen)
         val other = spoken("replacement-$ticon")
         assertTrue(other, Regex("\\. Tide · TICON-4, \\d\\.\\d nm from Old Maizuru$").containsMatchIn(other))
         // The card and its caption are one target: a tap picks that station.
@@ -198,6 +352,8 @@ class NearbyProviderTest {
             ReplacementChooser(RemovedStation(gone.id, gone, withdrawnByChs = false), model, preferences,
                 Instant.now(), onDismiss = {}, onChoose = {})
         }
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("chooser-pin-$ticon").fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithTag("chooser-pin-$ticon").performClick()
         assertTrue(spoken("replacement-$ticon"), spoken("replacement-$ticon").endsWith(". Tide · TICON-4"))
     }
 
@@ -209,12 +365,18 @@ class NearbyProviderTest {
             ReplacementChooser(RemovedStation(StationId("jma/removed"), null, withdrawnByChs = false), model,
                 preferences, Instant.now(), onDismiss = {}, onChoose = {})
         }
-        val replacement = SemanticsMatcher("a replacement card") {
-            it.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("replacement-") == true
+        val pins = SemanticsMatcher("a chooser pin") {
+            it.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("chooser-pin-") == true
         }
-        compose.waitUntil(60_000) { compose.onAllNodes(replacement).fetchSemanticsNodes().isNotEmpty() }
-        for (card in compose.onAllNodes(replacement).fetchSemanticsNodes()) {
-            val said = card.config[SemanticsProperties.ContentDescription].joinToString()
+        compose.waitUntil(60_000) { compose.onAllNodes(pins).fetchSemanticsNodes().size == 5 }
+        val choices = compose.onAllNodes(pins).fetchSemanticsNodes()
+        assertEquals(5, choices.size)
+        for (pin in choices) {
+            val pinLabel = pin.config[SemanticsProperties.ContentDescription].single()
+            assertTrue(pinLabel, " nm from " !in pinLabel)
+            val id = pin.config[SemanticsProperties.TestTag].removePrefix("chooser-pin-")
+            revealChooserCard("replacement-$id")
+            val said = spoken("replacement-$id")
             assertTrue(said, " nm from " !in said && Regex("\\. (Tide|Current) · [^,.]+$").containsMatchIn(said))
         }
     }

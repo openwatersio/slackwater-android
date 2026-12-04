@@ -115,25 +115,16 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
             // so a new fix never moves a row under a tap. Distances are only given from a fix: from the last-opened
             // place they would read as from the person (list §6).
             val sections = listState?.sections
-            val origin = sections?.anchor?.coordinate ?: FIRST_RUN_ANCHOR
-            val fromYou = sections?.showsDistances == true
+            val anchor = remember(station, others) { sections?.anchor }
+            val origin = anchor?.coordinate ?: FIRST_RUN_ANCHOR
             val matches = remember(station, others) { rankByDistance(others.map { it.identity } + station, origin) }
-            val locale = LocalConfiguration.current.locales[0]
-            val you = stringResource(R.string.chooser_you)
-            val shownNote = stringResource(R.string.chooser_shown)
-            AlertDialog(onDismissRequest = { chooser = false }, title = { Text(station.name) }, text = {
-                androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) { items(matches.size, key = { matches[it].id.value }) { index ->
-                    val match = matches[index]
-                    val item = match.identity
-                    val distance = if (fromYou) stringResource(R.string.chooser_distance_from,
-                        stringResource(R.string.list_distance_nm, formatNauticalMiles(match.distanceKm, locale)), you) else null
-                    // Choosing the shown station keeps it as this place's choice and stays on its page.
-                    StationCard(item, null, now, prefs, { at, threshold -> model.card(item.id, at, threshold) },
-                        { model.launchEdit { model.places.chooseStation(item.id) }; chooser = false; if (item.id != station.id) open(item.id) },
-                        Modifier.testTag("chooser-station-${item.id.value}"),
-                        caption = listOfNotNull(kindLabel(item), shownNote.takeIf { item.id == station.id }, distance))
-                } }
-            }, confirmButton = { TextButton(onClick = { chooser = false }) { Text(stringResource(R.string.close)) } })
+            StationChooser(station.name, matches, shown = station.id,
+                distanceOrigin = if (anchor is RankingAnchor.Fix) stringResource(R.string.chooser_you) else null,
+                model = model, preferences = prefs, now = now, onDismiss = { chooser = false }) { id ->
+                model.launchEdit { model.places.chooseStation(id) }
+                chooser = false
+                if (id != station.id) open(id)
+            }
         }
     }
 }

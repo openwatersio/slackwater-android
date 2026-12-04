@@ -106,6 +106,9 @@
     <string name="chooser_distance_from">"%1$s kohteesta %2$s"</string>
     <string name="chooser_you">"sinä"</string>
     <string name="chooser_shown">"Näytetään"</string>
+    <string name="chooser_another">"Valitse toinen asema nähdäksesi eri vesialueen."</string>
+    <string name="chooser_closest">"Näytetään lähin asema. Valitse toinen asema nähdäksesi eri vesialueen."</string>
+    <string name="chooser_showing">"Näytetään %1$s. Valitse toinen asema nähdäksesi eri vesialueen."</string>
     <string name="detail_none">"Ei mittauksia"</string>
     <string name="detail_flood_direction">"Nousuvirtauksen suunta"</string>
     <string name="detail_ebb_direction">"Laskuvirtauksen suunta"</string>
