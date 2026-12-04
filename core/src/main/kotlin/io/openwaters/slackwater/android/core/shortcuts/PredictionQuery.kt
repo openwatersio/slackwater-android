@@ -66,13 +66,8 @@ suspend fun queryPrediction(
     val curve = result.series as? PredictionSeries.Current ?: return QueryAnswer.Unavailable
     val threshold = settings.effectiveThresholdKn(station.id)
     if (threshold == 0.0) return QueryAnswer.Off
-    val slackSpan = TimeSpan(from.minus(windowMargin), if (date == null) until else until.plus(windowMargin))
-    val aroundSlacks = curve.events.asSequence()
-        .filter { it.kind == CurrentEventKind.SLACK && it.time in slackSpan }
-        .mapNotNull { slackWindowAround(curve.points, it.time, threshold) }
-        .sortedBy { it.start }.toList()
-    val windows = mergeWindows(aroundSlacks)
-        .filter { it.end > from && it.start < until }
+    val windows = slackRuns(curve.points, curve.events, threshold)
+        .filter { it.start < it.end && it.end > from && it.start < until }
         .map {
             QueryWindow(it.start.takeIf { time -> time > curve.points.first().time },
                 it.end.takeIf { time -> time < curve.points.last().time }, maxOf(it.start, from))

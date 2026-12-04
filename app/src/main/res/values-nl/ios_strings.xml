@@ -160,6 +160,7 @@
     <string name="panel_perihelion">"Perihelium"</string>
     <string name="panel_aphelion">"Aphelium"</string>
     <string name="panel_solar_eclipse">"Zonsverduistering"</string>
+    <string name="schedule_eclipse">"Verduistering"</string>
     <string name="panel_total_eclipse">"Totale maansverduistering"</string>
     <string name="panel_partial_eclipse">"Gedeeltelijke maansverduistering"</string>
     <string name="panel_penumbra">"Bijschaduwverduistering"</string>

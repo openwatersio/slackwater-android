@@ -26,8 +26,9 @@ class SummaryConformanceTest {
     private val prefs = ReadingPreferences()
     private lateinit var timeline: DetailTimeline
 
-    private fun mount(series: PredictionSeries, kind: StationKind, mode: TimelineMode, provisional: Boolean = false) {
-        val station = StationIdentity(StationId("fixture"), "Fixture Pass", "", 49.1, -123.2, kind, timezone = zone.id)
+    private fun mount(series: PredictionSeries, kind: StationKind, mode: TimelineMode, provisional: Boolean = false,
+                      stationId: StationId = StationId("fixture")) {
+        val station = StationIdentity(stationId, "Fixture Pass", "", 49.1, -123.2, kind, timezone = zone.id)
         val repository = object : PredictionRepository {
             override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) =
                 PredictionResult.Ready(id, span, "fixture", StationCapabilities.HARMONIC_CURRENT, series)
@@ -115,6 +116,65 @@ class SummaryConformanceTest {
         compose.onNodeWithText("Against this station’s own ends").assertDoesNotExist()
         compose.onNodeWithText("Bigger than all but", substring = true).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(times[9], timeline.state.selected) }
+    }
+
+    private fun rankedSwings(): PredictionSeries.Tide {
+        val heights = (1..20).runningFold(0.0) { previous, end ->
+            val swing = when (end) {
+                2 -> -5.0
+                6 -> -6.0
+                8 -> -3.0
+                12 -> -4.0
+                else -> if (end % 2 == 0) -1.0 else 2.0
+            }
+            previous + swing
+        }
+        val events = heights.mapIndexed { index, height ->
+            val time = now.plusSeconds((index - 11L) * 21_600 - 60)
+            TideExtreme(time, height, if (index % 2 == 0) ExtremeKind.LOW else ExtremeKind.HIGH)
+        }
+        return PredictionSeries.Tide(emptyList(), emptyList(), events)
+    }
+
+    @Test fun mostlySeasonalCaptionAndCalendarTakePrecedenceOverAMarkedSwing() {
+        mountSeasonal("ticon/mackinaw_city_mi-9075080-usa-noaa", "Mostly seasonal")
+    }
+
+    @Test fun partlySeasonalCaptionAndCalendarTakePrecedenceOverAMarkedSwing() {
+        mountSeasonal("kartverket/SIE", "Partly seasonal")
+    }
+
+    private fun mountSeasonal(station: String, caption: String) {
+        mount(rankedSwings(), StationKind.Tide, TimelineMode.CONTINUOUS, stationId = StationId(station))
+        waitForRange(caption)
+        compose.onNode(hasText("Range") and hasText(caption)).performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Bigger than all but 2 of this fortnight’s 20 swings.").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("OK").performClick()
+        waitForRange(caption)
+        compose.onNodeWithTag("summary-glyph-▦", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("summary-glyph-↕", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test fun rangeMarksTheTopTenthAndTheBiggestButLeavesAnOrdinarySwingPlain() {
+        val series = rankedSwings()
+        mount(series, StationKind.CanadianTide, TimelineMode.CONTINUOUS)
+        waitForRange("Beyond normal here")
+        compose.onNodeWithTag("summary-glyph-↕", useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnIdle { timeline.direct(series.events[5].time) }
+        waitForRange("The fortnight’s biggest")
+        compose.onNodeWithTag("summary-glyph-↕", useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnIdle { timeline.direct(series.events[7].time) }
+        waitForRange("high to low")
+        compose.onNodeWithTag("summary-glyph-↕", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("summary-glyph-▦", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    private fun waitForRange(caption: String) {
+        val range = hasText("Range") and hasText(caption) and hasClickAction()
+        compose.waitUntil(10_000) { compose.onAllNodes(range).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(range).assertIsDisplayed()
     }
 
     @Test fun moonJumpClosesTheSheetAndGoesToTheNightOfTheNextFullMoon() {

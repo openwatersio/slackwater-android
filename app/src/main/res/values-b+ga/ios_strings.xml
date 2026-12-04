@@ -160,6 +160,7 @@
     <string name="panel_perihelion">"Garphointe don ghrian"</string>
     <string name="panel_aphelion">"Cianphointe ón ngrian"</string>
     <string name="panel_solar_eclipse">"Éiclips na Gréine"</string>
+    <string name="schedule_eclipse">"Éiclips"</string>
     <string name="panel_total_eclipse">"Lánéiclips"</string>
     <string name="panel_partial_eclipse">"Páirtéiclips"</string>
     <string name="panel_penumbra">"Éiclips leathscáile"</string>

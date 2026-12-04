@@ -160,6 +160,7 @@
     <string name="panel_perihelion">"Perihelium"</string>
     <string name="panel_aphelion">"Aphelium"</string>
     <string name="panel_solar_eclipse">"Solformørkelse"</string>
+    <string name="schedule_eclipse">"Formørkelse"</string>
     <string name="panel_total_eclipse">"Total formørkelse"</string>
     <string name="panel_partial_eclipse">"Delvis formørkelse"</string>
     <string name="panel_penumbra">"Halvskyggeformørkelse"</string>

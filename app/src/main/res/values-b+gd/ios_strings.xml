@@ -160,6 +160,7 @@
     <string name="panel_perihelion">"Puing as fhaisge air a’ ghrèin"</string>
     <string name="panel_aphelion">"Puing as fhaide bhon ghrèin"</string>
     <string name="panel_solar_eclipse">"Dùbhradh na grèine"</string>
+    <string name="schedule_eclipse">"Dùbhradh"</string>
     <string name="panel_total_eclipse">"Làn-dùbhradh"</string>
     <string name="panel_partial_eclipse">"Leth-dhùbhradh"</string>
     <string name="panel_penumbra">"Dùbhradh leth-sgàileach"</string>

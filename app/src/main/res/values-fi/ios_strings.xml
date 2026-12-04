@@ -160,6 +160,7 @@
     <string name="panel_perihelion">"Periheli"</string>
     <string name="panel_aphelion">"Apheli"</string>
     <string name="panel_solar_eclipse">"Auringonpimennys"</string>
+    <string name="schedule_eclipse">"Pimennys"</string>
     <string name="panel_total_eclipse">"Täydellinen kuunpimennys"</string>
     <string name="panel_partial_eclipse">"Osittainen kuunpimennys"</string>
     <string name="panel_penumbra">"Puolivarjopimennys"</string>
