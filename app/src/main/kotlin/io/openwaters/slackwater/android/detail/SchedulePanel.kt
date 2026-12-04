@@ -216,7 +216,7 @@ private fun ScheduleEventRow(entry: PrintEntry, format: PrintTableFormat, active
         PrintEventKind.MAX_EBB, PrintEventKind.MIN_EBB -> (if (entry.setDegrees == null) "•" else "↑") to Color(0xFFE8A33D)
         PrintEventKind.SLACK -> "≈" to Color(0xFFB6C6CE)
         PrintEventKind.SOLAR_ECLIPSE -> "☀" to Color(0xFF6B2A18)
-        PrintEventKind.LUNAR_ECLIPSE -> "☾" to Color(0xFF635079)
+        PrintEventKind.LUNAR_ECLIPSE -> "🌘" to Color(0xFF6B2A18)
     }
     val eclipse = entry.peak != null
     Row(Modifier.fillMaxWidth().testTag("schedule-event-${entry.time}").heightIn(min = 48.dp)
@@ -232,6 +232,7 @@ private fun ScheduleEventRow(entry: PrintEntry, format: PrintTableFormat, active
         val kind = when (entry.kind) {
             PrintEventKind.MAX_FLOOD -> stringResource(R.string.panel_flood)
             PrintEventKind.MAX_EBB -> stringResource(R.string.panel_ebb)
+            PrintEventKind.LUNAR_ECLIPSE -> stringResource(R.string.schedule_eclipse)
             else -> format.name(entry.kind)
         }
         val label = listOfNotNull(bearing, kind).joinToString(" ").uppercase(LocalConfiguration.current.locales[0])

@@ -157,6 +157,7 @@
     <string name="panel_perihelion">"Perihelium"</string>
     <string name="panel_aphelion">"Aphelium"</string>
     <string name="panel_solar_eclipse">"Solförmörkelse"</string>
+    <string name="schedule_eclipse">"Förmörkelse"</string>
     <string name="panel_total_eclipse">"Total förmörkelse"</string>
     <string name="panel_partial_eclipse">"Partiell förmörkelse"</string>
     <string name="panel_penumbra">"Halvskuggförmörkelse"</string>
