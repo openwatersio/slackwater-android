@@ -91,7 +91,7 @@ internal fun QueryAnswerView(station: StationIdentity, answer: QueryAnswer, pref
                 answer.windows.map {
                     if (it.start != null && it.end != null) requireNotNull(it.start) to requireNotNull(it.end)
                     else it.highlight to it.highlight
-                }, formatter, stringResource(R.string.alert_plot_current), prefs.effectiveThresholdKn(station.id))
+                }, formatter, stringResource(R.string.alert_plot_current))
         }
     }
 }
@@ -105,13 +105,13 @@ private fun waitLabel(start: Instant, end: Instant, locale: Locale): String {
 
 @Composable
 private fun AnswerCurve(samples: List<Pair<Instant, Double>>, highlights: List<Pair<Instant, Instant>>, formatter: DateTimeFormatter,
-                        description: String, threshold: Double? = null) {
+                        description: String) {
     if (samples.size < 2) return
     val start = samples.first().first.toEpochMilli()
     val span = samples.last().first.toEpochMilli() - start
     if (span <= 0) return
-    val low = minOf(-(threshold ?: 0.0), samples.minOf { it.second })
-    val high = maxOf(threshold ?: 0.0, samples.maxOf { it.second })
+    val low = minOf(0.0, samples.minOf { it.second })
+    val high = maxOf(0.0, samples.maxOf { it.second })
     val range = (high - low).takeIf { it > 0 } ?: 1.0
     val ink = MaterialTheme.colorScheme.primary
     val marker = MaterialTheme.colorScheme.tertiary
@@ -120,9 +120,6 @@ private fun AnswerCurve(samples: List<Pair<Instant, Double>>, highlights: List<P
         fun x(time: Instant) = size.width * ((time.toEpochMilli() - start).toDouble() / span).toFloat()
         fun y(value: Double) = 4.dp.toPx() + (size.height - 8.dp.toPx()) * ((high - value) / range).toFloat()
         drawLine(axis, Offset(0f, y(0.0)), Offset(size.width, y(0.0)))
-        threshold?.let {
-            for (limit in listOf(-it, it)) drawLine(axis, Offset(0f, y(limit)), Offset(size.width, y(limit)), 1.dp.toPx())
-        }
         val path = Path()
         samples.forEachIndexed { i, (time, value) ->
             if (i == 0) path.moveTo(x(time), y(value)) else path.lineTo(x(time), y(value))
