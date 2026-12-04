@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.openwaters.slackwater.CurrentEvent
@@ -49,9 +50,20 @@ class ScheduleConformanceTest {
         row(repeat).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(repeat, timeline.state.selected) }
         row(repeat).assertIsSelected()
-        compose.onNodeWithTag("schedule-day-${day.plusDays(1)}").performScrollTo().performClick()
-        row(tomorrow).assertExists()
-        row(first).assertDoesNotExist()
+        val nextDay = compose.onNodeWithTag("schedule-day-${day.plusDays(1)}").performScrollTo()
+        row(tomorrow).assertDoesNotExist()
+        compose.mainClock.autoAdvance = false
+        try {
+            nextDay.performSemanticsAction(SemanticsActions.OnClick)
+            compose.mainClock.advanceTimeByFrame()
+            row(first).assertDoesNotExist()
+            val footer = compose.onNodeWithTag("printable-tables-row")
+            val firstBounds = row(tomorrow).getUnclippedBoundsInRoot()
+            val firstFooter = footer.getUnclippedBoundsInRoot().top
+            compose.mainClock.advanceTimeBy(400)
+            assertEquals(firstBounds, row(tomorrow).getUnclippedBoundsInRoot())
+            assertEquals(firstFooter, footer.getUnclippedBoundsInRoot().top)
+        } finally { compose.mainClock.autoAdvance = true }
         compose.onNodeWithTag("schedule-day-${day.plusDays(1)}").performClick()
         row(tomorrow).assertDoesNotExist()
     }
