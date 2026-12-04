@@ -157,6 +157,7 @@
     <string name="panel_perihelion">"Perihelion"</string>
     <string name="panel_aphelion">"Aphelion"</string>
     <string name="panel_solar_eclipse">"Solar Eclipse"</string>
+    <string name="schedule_eclipse">"Eclipse"</string>
     <string name="panel_total_eclipse">"Total Eclipse"</string>
     <string name="panel_partial_eclipse">"Partial Eclipse"</string>
     <string name="panel_penumbra">"Penumbral Eclipse"</string>

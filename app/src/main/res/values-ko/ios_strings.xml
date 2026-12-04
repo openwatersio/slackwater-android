@@ -157,6 +157,7 @@
     <string name="panel_perihelion">"근일점"</string>
     <string name="panel_aphelion">"원일점"</string>
     <string name="panel_solar_eclipse">"일식"</string>
+    <string name="schedule_eclipse">"식"</string>
     <string name="panel_total_eclipse">"개기월식"</string>
     <string name="panel_partial_eclipse">"부분월식"</string>
     <string name="panel_penumbra">"반영월식"</string>

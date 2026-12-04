@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
@@ -490,59 +491,62 @@ internal fun TimelineCanvas(
         if (controlsVisible) {
             val away = !io.openwaters.slackwater.android.core.timeline.isNearSessionNow(selected, now)
             val pillTop = (112f + extra).dp
-            if (stop != null) {
-                val duration = Duration.between(selected, stop.at).toMinutes().coerceAtLeast(0)
-                val countdown =
-                    if (duration < 60) "${duration}m" else "${duration / 60}h ${duration % 60}m"
-                val prefix =
-                    if (approximate && stop.stop != ChartStop.Sunrise && stop.stop != ChartStop.Sunset) "~" else ""
-                val pillInk = if (stop.stop == ChartStop.Rise || stop.stop == ChartStop.Fall) {
-                    val i = scene.points.binarySearchBy(stop.at) { it.at }
-                    Color(warningInk(scene.points.getOrNull(i)?.strength ?: 0.6, sky))
-                } else Color.White
-                val text = listOf(
-                    prefix + resources.getString(stop.stop.resource()),
-                    stop.stop.glyph,
-                    countdown
-                ).filter { it.isNotBlank() }.joinToString(" ")
-                // The pill is compact; its label names the whole event and reads the duration in full,
-                // "Minimum ebb current in 4 hours, 36 minutes" (scrubber §10).
-                val spoken = resources.getString(when (stop.stop) {
-                    ChartStop.High -> R.string.spoken_high
-                    ChartStop.Low -> R.string.spoken_low
-                    ChartStop.Rise -> R.string.spoken_rise
-                    ChartStop.Fall -> R.string.spoken_fall
-                    ChartStop.Slack -> R.string.spoken_slack
-                    ChartStop.Flood -> R.string.spoken_max_flood
-                    ChartStop.Ebb -> R.string.spoken_max_ebb
-                    ChartStop.MinFlood -> R.string.spoken_min_flood
-                    ChartStop.MinEbb -> R.string.spoken_min_ebb
-                    ChartStop.Close -> R.string.chart_closes
-                    ChartStop.Open, ChartStop.Sunrise, ChartStop.Sunset -> stop.stop.resource()
-                })
-                val spokenDuration = spokenDuration(duration, locale)
-                Box(Modifier.align(Alignment.TopCenter).padding(top = pillTop)) {
-                    ChartPill(
-                        text,
-                        resources.getString(R.string.chart_in, spoken, spokenDuration),
-                        Modifier.testTag("detailCommentary")
-                            .widthIn(max = if (away) (width.dp - 152.dp).coerceAtLeast(64.dp) else width.dp - 16.dp),
-                        pillInk
-                    ) { onTarget(stop.at) }
-                }
-            }
-            if (away) Box(
-                Modifier.align(if (selected > now) Alignment.TopStart else Alignment.TopEnd)
-                    .padding(top = pillTop, start = 8.dp, end = 8.dp)
-            ) {
-                val word = resources.getString(R.string.chart_now)
-                ChartPill(
-                    if (selected > now) "‹ $word" else "$word ›",
-                    resources.getString(R.string.chart_return),
-                    Modifier.testTag("detailNow"),
-                    onClick = onNow
-                )
-            }
+            ChartPillRow(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = pillTop, start = 8.dp, end = 8.dp),
+                nowOnLeft = selected > now,
+                hasCommentary = stop != null,
+                commentary = {
+                    if (stop != null) {
+                        val duration = Duration.between(selected, stop.at).toMinutes().coerceAtLeast(0)
+                        val countdown =
+                            if (duration < 60) "${duration}m" else "${duration / 60}h ${duration % 60}m"
+                        val prefix =
+                            if (approximate && stop.stop != ChartStop.Sunrise && stop.stop != ChartStop.Sunset) "~" else ""
+                        val pillInk = if (stop.stop == ChartStop.Rise || stop.stop == ChartStop.Fall) {
+                            val i = scene.points.binarySearchBy(stop.at) { it.at }
+                            Color(warningInk(scene.points.getOrNull(i)?.strength ?: 0.6, sky))
+                        } else Color.White
+                        val text = listOf(
+                            prefix + resources.getString(stop.stop.resource()),
+                            stop.stop.glyph,
+                            countdown
+                        ).filter { it.isNotBlank() }.joinToString(" ")
+                        // The pill is compact; its label names the whole event and reads the duration in full,
+                        // "Minimum ebb current in 4 hours, 36 minutes" (scrubber §10).
+                        val spoken = resources.getString(when (stop.stop) {
+                            ChartStop.High -> R.string.spoken_high
+                            ChartStop.Low -> R.string.spoken_low
+                            ChartStop.Rise -> R.string.spoken_rise
+                            ChartStop.Fall -> R.string.spoken_fall
+                            ChartStop.Slack -> R.string.spoken_slack
+                            ChartStop.Flood -> R.string.spoken_max_flood
+                            ChartStop.Ebb -> R.string.spoken_max_ebb
+                            ChartStop.MinFlood -> R.string.spoken_min_flood
+                            ChartStop.MinEbb -> R.string.spoken_min_ebb
+                            ChartStop.Close -> R.string.chart_closes
+                            ChartStop.Open, ChartStop.Sunrise, ChartStop.Sunset -> stop.stop.resource()
+                        })
+                        val spokenDuration = spokenDuration(duration, locale)
+                        ChartPill(
+                            text,
+                            resources.getString(R.string.chart_in, spoken, spokenDuration),
+                            Modifier.testTag("detailCommentary"),
+                            pillInk,
+                        ) { onTarget(stop.at) }
+                    }
+                },
+                now = {
+                    if (away) {
+                        val word = resources.getString(R.string.chart_now)
+                        ChartPill(
+                            if (selected > now) "‹ $word" else "$word ›",
+                            resources.getString(R.string.chart_return),
+                            Modifier.testTag("detailNow"),
+                            onClick = onNow,
+                        )
+                    }
+                },
+            )
         }
     }
 }
@@ -558,6 +562,44 @@ private fun Modifier.bleed(side: Dp) = if (side == 0.dp) this else layout { meas
         maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth,
     ))
     layout((placeable.width - extra).coerceAtLeast(0), placeable.height) { placeable.place(-side.roundToPx(), 0) }
+}
+
+@Composable
+private fun ChartPillRow(
+    modifier: Modifier,
+    nowOnLeft: Boolean,
+    hasCommentary: Boolean,
+    commentary: @Composable () -> Unit,
+    now: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    // Scrubber §10 caps the pills at the first accessibility size while the reading keeps scaling.
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+        Layout(
+            content = {
+                Box { commentary() }
+                Box { now() }
+            },
+            modifier = modifier,
+        ) { children, constraints ->
+            val width = constraints.maxWidth
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val gap = 4.dp.roundToPx()
+            val nowLimit = if (hasCommentary) width / 2 else width
+            val jump = children[1].measure(loose.copy(maxWidth = nowLimit))
+            val edge = if (jump.width > 0) jump.width + gap else 0
+            val event = children[0].measure(loose.copy(maxWidth = (width - edge).coerceAtLeast(0)))
+            val height = maxOf(event.height, jump.height)
+            // Keep the commentary centered unless the Now pill needs part of that space.
+            val center = (width - event.width) / 2
+            val x = if (nowOnLeft) maxOf(center, edge) else minOf(center, width - edge - event.width)
+            layout(width, height) {
+                event.place(x, (height - event.height) / 2)
+                // The time axis always advances to the right, including in RTL.
+                jump.place(if (nowOnLeft) 0 else width - jump.width, (height - jump.height) / 2)
+            }
+        }
+    }
 }
 
 @Composable

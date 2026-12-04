@@ -157,6 +157,7 @@
     <string name="panel_perihelion">"Périhélie"</string>
     <string name="panel_aphelion">"Aphélie"</string>
     <string name="panel_solar_eclipse">"Éclipse solaire"</string>
+    <string name="schedule_eclipse">"Éclipse"</string>
     <string name="panel_total_eclipse">"Éclipse totale"</string>
     <string name="panel_partial_eclipse">"Éclipse partielle"</string>
     <string name="panel_penumbra">"Éclipse pénombrale"</string>
