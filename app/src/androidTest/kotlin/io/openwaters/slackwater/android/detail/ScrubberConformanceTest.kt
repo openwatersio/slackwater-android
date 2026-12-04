@@ -25,6 +25,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 class ScrubberConformanceTest {
@@ -133,6 +134,45 @@ class ScrubberConformanceTest {
             val samples = (replacement.series as PredictionSeries.Tide).points
             assertTrue(samples.first().time < destination && samples.last().time > destination)
         } finally { replacement.close() }
+    }
+
+    @Test fun dateRowOpensThePickerAndSunriseTapMovesToItsExactInstant() {
+        val day = LocalDate.of(2026, 11, 6)
+        val noon = day.atTime(12, 0).atZone(zone).toInstant()
+        val sunrise = noon.minusSeconds(6 * 3600)
+        val sunset = noon.plusSeconds(6 * 3600)
+        val days = listOf(TimelineDay(day, sunrise = sunrise, sunset = sunset))
+        val identity = station.copy(timezone = zone.id)
+        val series = PredictionSeries.Current(emptyList(), emptyList(), null, null)
+        val controller = TimelineController(noon, zone, TimelineWindow.fixed(day, zone), 0.0,
+            TimelineMode.CONTINUOUS, initialSelection = noon, reduceMotion = true)
+        val repository = object : PredictionRepository {
+            override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose): PredictionResult =
+                error("The fixture has all its data")
+        }
+        val detail = DetailTimeline(controller, null, repository, identity, zone, series, days)
+        var pickedDay: LocalDate? = null
+        compose.setContent {
+            var picker by remember { mutableStateOf<LocalDate?>(null) }
+            TimelineCanvas(identity, series, days, detail.state.selected, noon, controlsVisible = false,
+                inputModifier = { value -> Modifier.detailTimelineInput(detail, value, onPickDay = { picker = it }) })
+            picker?.let { date ->
+                DetailDatePicker(date, onPick = {
+                    pickedDay = it
+                    picker = null
+                }, onDismiss = { picker = null })
+            }
+        }
+
+        strip.performTouchInput { click(Offset(centerX, height - 32.dp.toPx())) }
+        compose.onNodeWithText("Choose a date").assertIsDisplayed()
+        compose.onNodeWithText("Show").performClick()
+        compose.runOnIdle { assertEquals(day, pickedDay) }
+
+        val sunOffset = ((noon.epochSecond - sunrise.epochSecond) / TimelineWindow.SECONDS_PER_DP).toFloat().dp
+        strip.performTouchInput { click(Offset(centerX - sunOffset.toPx(), height - 32.dp.toPx())) }
+        compose.runOnIdle { assertEquals(sunrise, detail.state.selected) }
+        compose.onNodeWithText("Choose a date").assertDoesNotExist()
     }
 
     @Test fun previewStopsAtHardDataEdgesAndHasNoAlertActionOrPressHandoff() {

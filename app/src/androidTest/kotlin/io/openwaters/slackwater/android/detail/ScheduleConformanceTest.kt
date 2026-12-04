@@ -1,12 +1,17 @@
 package io.openwaters.slackwater.android.detail
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.CurrentEvent
 import io.openwaters.slackwater.TidePoint
 import io.openwaters.slackwater.CurrentEventKind
@@ -15,6 +20,7 @@ import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.core.timeline.*
 import io.openwaters.slackwater.android.data.ReadingPreferences
 import java.time.*
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -95,4 +101,32 @@ class ScheduleConformanceTest {
         compose.onNodeWithText("Next week").assertDoesNotExist()
     }
 
+    @Test fun visibleEclipsesUseTheScheduleLabels() {
+        val lunar = station.copy(kind = StationKind.Tide, latitude = 39.74, longitude = -104.99,
+            timezone = "America/Denver")
+        val solar = station.copy(kind = StationKind.Tide, latitude = 32.78, longitude = -96.8,
+            timezone = "America/Chicago")
+        val emptyTides = object : PredictionRepository {
+            override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) =
+                PredictionResult.Ready(id, span, "NOAA", StationCapabilities.HARMONIC_TIDE,
+                    PredictionSeries.Tide(emptyList(), emptyList(), emptyList()))
+        }
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = Configuration(base.resources.configuration).apply { setLocale(Locale.US) }
+        val english = base.createConfigurationContext(config)
+        compose.setContent {
+            CompositionLocalProvider(LocalContext provides english, LocalConfiguration provides config) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SchedulePanel(lunar, Instant.parse("2025-03-13T19:00:00Z"), emptyTides, ReadingPreferences(), 0)
+                    SchedulePanel(solar, Instant.parse("2024-04-08T13:00:00Z"), emptyTides, ReadingPreferences(), 0)
+                }
+            }
+        }
+        compose.waitUntil(30_000) {
+            listOf("ECLIPSE", "SOLAR ECLIPSE").all {
+                compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        compose.onNodeWithText("LUNAR ECLIPSE").assertDoesNotExist()
+    }
 }
