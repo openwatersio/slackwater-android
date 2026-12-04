@@ -347,7 +347,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
             }
         }
         if (station.kind == StationKind.CanadianTide || cap == StationCapabilities.PROVISIONAL_CURRENT) {
-            TideDownloadControls(station.id, StationListModel.get(LocalContext.current))
+            TideDownloadControls(station.id, StationListModel.get(LocalContext.current), includeAutomaticPending = cap != StationCapabilities.FITTED_TIDE)
         }
         if (timeline.mode == TimelineMode.ONLINE) {
             val today = state.now.atZone(timeline.zone).toLocalDate()
@@ -385,14 +385,8 @@ private fun MissingPredictions(station: StationIdentity, metadata: DetailMetadat
     if (station.kind == StationKind.CanadianTide || (station.kind == StationKind.CanadianCurrent && metadata?.gate?.allowsFinalFit(station.id) == true)) {
         TideDownloadControls(station.id, model)
     } else if (metadata != null && station.kind == StationKind.DerivedGate) {
-        val store = model.places.downloads
-        val intent by store.state.collectAsState(null)
-        val requestedId = metadata.pairedTide ?: return
-        val queue = TidePreviewDownloads.get(LocalContext.current)
-        val queued = intent?.getOrNull()?.requested?.contains(requestedId) == true
-        Button(enabled = !queued, onClick = { model.launchEdit { queue.requestReference(requestedId) } }) {
-            Text(stringResource(if (queued) R.string.detail_queued else R.string.detail_download))
-        }
+        val reference = metadata.pairedTide ?: return
+        TideDownloadControls(station.id, model, reference)
     }
 }
 

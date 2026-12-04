@@ -258,6 +258,16 @@
     <string name="card_flooding">"Vloedstroom"</string>
     <string name="card_ebbing">"Ebstroom"</string>
     <string name="card_not_downloaded">"Niet gedownload"</string>
+    <string name="card_download_queued">"In wachtrij"</string>
+    <string name="card_download_retrying">"Opnieuw proberen"</string>
+    <string name="card_download_failed">"Mislukt"</string>
+    <string name="card_download_spoken">"Downloaden — Canadese voorspellingen worden één keer gedownload en werken daarna offline."</string>
+    <string name="card_queued_spoken">"In wachtrij — Canadese voorspellingen worden één keer gedownload en werken daarna offline."</string>
+    <string name="card_retrying_spoken">"Opnieuw proberen — Slackwater probeert het vanzelf opnieuw. Canadese voorspellingen worden één keer gedownload en werken daarna offline."</string>
+    <string name="card_offline_spoken">"Offline — even verbinding nodig. Canadese voorspellingen worden één keer gedownload en werken daarna offline."</string>
+    <string name="card_not_downloaded_spoken">"Niet gedownload — ga weer online om voorspellingen te downloaden."</string>
+    <string name="card_not_queued_spoken">"Voorspellingen zijn niet gedownload."</string>
+    <string name="card_download_failed_spoken">"Station niet beschikbaar."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"voet"</string>

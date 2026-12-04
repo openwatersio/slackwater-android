@@ -258,6 +258,16 @@
     <string name="card_flooding">"上げ潮流"</string>
     <string name="card_ebbing">"下げ潮流"</string>
     <string name="card_not_downloaded">"未ダウンロード"</string>
+    <string name="card_download_queued">"順番待ち"</string>
+    <string name="card_download_retrying">"再試行中"</string>
+    <string name="card_download_failed">"失敗"</string>
+    <string name="card_download_spoken">"ダウンロード中 — カナダの予測は一度ダウンロードすると、オフラインで利用できます。"</string>
+    <string name="card_queued_spoken">"順番待ち — カナダの予測は一度ダウンロードすると、オフラインで利用できます。"</string>
+    <string name="card_retrying_spoken">"再試行中 — Slackwaterが自動で再試行します。カナダの予測は一度ダウンロードすると、オフラインで利用できます。"</string>
+    <string name="card_offline_spoken">"オフライン — 接続が必要です。カナダの予測は一度ダウンロードすると、オフラインで利用できます。"</string>
+    <string name="card_not_downloaded_spoken">"未ダウンロード — 接続して予測をダウンロードしてください。"</string>
+    <string name="card_not_queued_spoken">"予測をダウンロードしていません。"</string>
+    <string name="card_download_failed_spoken">"観測所を利用できません。"</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"フィート"</string>

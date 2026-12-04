@@ -258,6 +258,16 @@
     <string name="card_flooding">"Flooding"</string>
     <string name="card_ebbing">"Ebbing"</string>
     <string name="card_not_downloaded">"Not downloaded"</string>
+    <string name="card_download_queued">"Queued"</string>
+    <string name="card_download_retrying">"Retrying"</string>
+    <string name="card_download_failed">"Failed"</string>
+    <string name="card_download_spoken">"Downloading — Canadian predictions download once, then work offline."</string>
+    <string name="card_queued_spoken">"Queued — Canadian predictions download once, then work offline."</string>
+    <string name="card_retrying_spoken">"Retrying — Slackwater tries again on its own. Canadian predictions download once, then work offline."</string>
+    <string name="card_offline_spoken">"Offline — needs a moment of signal. Canadian predictions download once, then work offline."</string>
+    <string name="card_not_downloaded_spoken">"Not downloaded — get back online to download predictions."</string>
+    <string name="card_not_queued_spoken">"Predictions are not downloaded."</string>
+    <string name="card_download_failed_spoken">"Station unavailable."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"feet"</string>

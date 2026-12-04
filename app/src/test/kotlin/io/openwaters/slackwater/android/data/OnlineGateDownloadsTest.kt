@@ -147,6 +147,65 @@ class OnlineGateDownloadsTest {
         }
     }
 
+    @Test fun waitingPrefetchReportsTheQueuedWeekBeforeItGetsATransferTicket() = runBlocking {
+        val test = Ordered()
+        val downloads = test.downloads
+        val first = launch { downloads.prefetch(listOf(gate.id)) }
+        val queued = launch {
+            test.firstStarted.await()
+            downloads.prefetch(listOf(test.second.id))
+        }
+        try {
+            withTimeout(5_000) { downloads.queuedWeek(test.second.id, day).first { it } }
+            assertFalse(downloads.queuedWeek(test.second.id, day.plusDays(1)).first())
+            assertFalse(test.second.id in downloads.queuedFor.first())
+        } finally {
+            test.release.complete(Unit)
+        }
+        joinAll(first, queued)
+        assertFalse(downloads.queuedWeek(test.second.id, day).first())
+    }
+
+    @Test fun duplicatePrefetchDoesNotHideAnActiveOrFailedPageDownload() = runBlocking {
+        val opened = gate.copy(id = StationId("opened"))
+        val laneHeld = CompletableDeferred<Unit>()
+        val releaseLane = CompletableDeferred<Unit>()
+        val openedStarted = CompletableDeferred<Unit>()
+        val failOpened = CompletableDeferred<Unit>()
+        val saved = java.util.concurrent.atomic.AtomicBoolean(false)
+        val downloads = OnlineGateDownloads({ id -> if (id == gate.id) gate else opened }, { id ->
+            if (id == gate.id && saved.get()) {
+                laneHeld.complete(Unit)
+                releaseLane.await()
+                listOf(full)
+            } else emptyList()
+        }, { station, _, _ ->
+            if (station.id == gate.id) saved.set(true) else {
+                openedStarted.complete(Unit)
+                failOpened.await()
+                throw IwlsException.Permanent("Incomplete window")
+            }
+        }, network, saver, { now })
+        val first = launch { downloads.prefetch(listOf(gate.id)) }
+        try {
+            withTimeout(5_000) { laneHeld.await() }
+            val queued = launch { downloads.prefetch(listOf(opened.id)) }
+            withTimeout(5_000) { downloads.queuedWeek(opened.id, day).first { it } }
+            val page = async { downloads.fetch(opened.id, day) }
+            withTimeout(5_000) { openedStarted.await() }
+            assertFalse(downloads.queuedWeek(opened.id, day).first())
+            failOpened.complete(Unit)
+            assertFalse(withTimeout(5_000) { page.await() })
+            assertEquals(OnlineDownloadState.FAILED, downloads.weekStates.value[opened.id to day])
+            assertFalse(downloads.queuedWeek(opened.id, day).first())
+            queued.cancelAndJoin()
+        } finally {
+            failOpened.complete(Unit)
+            releaseLane.complete(Unit)
+        }
+        first.join()
+    }
+
     // A page says it is downloading a moment before it waits for the transfer. A prefetch the lane admits in that
     // moment must still go behind it: the test releases the held transfer from inside the page's own notice, on the
     // page's thread, and holds that thread there until the next prefetch has said it is downloading too.

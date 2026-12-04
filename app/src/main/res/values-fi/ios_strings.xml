@@ -258,6 +258,16 @@
     <string name="card_flooding">"Nousuvirtaus käynnissä"</string>
     <string name="card_ebbing">"Laskuvirtaus käynnissä"</string>
     <string name="card_not_downloaded">"Ei ladattu"</string>
+    <string name="card_download_queued">"Jonossa"</string>
+    <string name="card_download_retrying">"Yritetään uudelleen"</string>
+    <string name="card_download_failed">"Epäonnistui"</string>
+    <string name="card_download_spoken">"Ladataan — Kanadan ennusteet ladataan kerran, minkä jälkeen ne toimivat ilman verkkoyhteyttä."</string>
+    <string name="card_queued_spoken">"Jonossa — Kanadan ennusteet ladataan kerran, minkä jälkeen ne toimivat ilman verkkoyhteyttä."</string>
+    <string name="card_retrying_spoken">"Yritetään uudelleen — Slackwater yrittää automaattisesti uudelleen. Kanadan ennusteet ladataan kerran, minkä jälkeen ne toimivat ilman verkkoyhteyttä."</string>
+    <string name="card_offline_spoken">"Ei verkkoyhteyttä — tarvitsee hetken yhteyden. Kanadan ennusteet ladataan kerran, minkä jälkeen ne toimivat ilman verkkoyhteyttä."</string>
+    <string name="card_not_downloaded_spoken">"Ei ladattu — yhdistä verkkoon ladataksesi ennusteet."</string>
+    <string name="card_not_queued_spoken">"Ennusteita ei ole ladattu."</string>
+    <string name="card_download_failed_spoken">"Asema ei ole käytettävissä."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"jalat"</string>

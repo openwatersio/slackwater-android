@@ -258,6 +258,16 @@
     <string name="card_flooding">"Flutstrom"</string>
     <string name="card_ebbing">"Ebbstrom"</string>
     <string name="card_not_downloaded">"Nicht geladen"</string>
+    <string name="card_download_queued">"In Warteschlange"</string>
+    <string name="card_download_retrying">"Erneuter Versuch"</string>
+    <string name="card_download_failed">"Fehlgeschlagen"</string>
+    <string name="card_download_spoken">"Wird geladen — kanadische Vorhersagen werden einmal geladen und funktionieren dann offline."</string>
+    <string name="card_queued_spoken">"In Warteschlange — kanadische Vorhersagen werden einmal geladen und funktionieren dann offline."</string>
+    <string name="card_retrying_spoken">"Erneuter Versuch — Slackwater versucht es selbstständig erneut. Kanadische Vorhersagen werden einmal geladen und funktionieren dann offline."</string>
+    <string name="card_offline_spoken">"Offline — braucht kurz eine Verbindung. Kanadische Vorhersagen werden einmal geladen und funktionieren dann offline."</string>
+    <string name="card_not_downloaded_spoken">"Nicht geladen — verbinde dich wieder, um Vorhersagen zu laden."</string>
+    <string name="card_not_queued_spoken">"Vorhersagen sind nicht geladen."</string>
+    <string name="card_download_failed_spoken">"Station nicht verfügbar."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"Fuß"</string>

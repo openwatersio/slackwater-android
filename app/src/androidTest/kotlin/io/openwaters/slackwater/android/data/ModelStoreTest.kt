@@ -21,6 +21,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,6 +41,17 @@ class ModelStoreTest {
         JSONObject().put("offset", offset).put("constituents", JSONArray(List(constituents) { "C$it" }))
 
     private fun StoredModel.ready() = (this as? StoredModel.Ready ?: throw AssertionError("expected a model, got $this"))
+
+    @Test fun stationRevisionOnlyAdvancesForWritesToThatStation() = withStore { store, _ ->
+        val revision = store.revisionFor(millBay)
+        assertEquals(0L, revision.first())
+        store.write(StationId("chs-other"), ModelKind.TIDE, model(2.0))
+        assertEquals(0L, revision.first())
+        store.write(millBay, ModelKind.TIDE, model(2.0))
+        assertEquals(1L, revision.first())
+        store.remove(millBay, ModelKind.TIDE)
+        assertEquals(2L, revision.first())
+    }
 
     @Test fun legacyTideFitKeepsItsPredictionAndNewFitsUseTheCurrentBasis() = withStore { store, directory ->
         val at = Instant.parse("2026-06-01T00:00:00Z")

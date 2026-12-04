@@ -258,6 +258,16 @@
     <string name="card_flooding">"창조 중"</string>
     <string name="card_ebbing">"낙조 중"</string>
     <string name="card_not_downloaded">"다운로드 안 됨"</string>
+    <string name="card_download_queued">"대기열에 있음"</string>
+    <string name="card_download_retrying">"다시 시도 중"</string>
+    <string name="card_download_failed">"실패"</string>
+    <string name="card_download_spoken">"다운로드 중 — 캐나다 예측은 한 번 다운로드하면 오프라인으로 사용할 수 있습니다."</string>
+    <string name="card_queued_spoken">"대기열에 있음 — 캐나다 예측은 한 번 다운로드하면 오프라인으로 사용할 수 있습니다."</string>
+    <string name="card_retrying_spoken">"다시 시도 중 — Slackwater가 자동으로 다시 시도합니다. 캐나다 예측은 한 번 다운로드하면 오프라인으로 사용할 수 있습니다."</string>
+    <string name="card_offline_spoken">"오프라인 — 잠시 연결이 필요합니다. 캐나다 예측은 한 번 다운로드하면 오프라인으로 사용할 수 있습니다."</string>
+    <string name="card_not_downloaded_spoken">"다운로드 안 됨 — 인터넷에 연결하여 예측을 다운로드하세요."</string>
+    <string name="card_not_queued_spoken">"예측이 다운로드되지 않았습니다."</string>
+    <string name="card_download_failed_spoken">"관측소 사용 불가."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"피트"</string>

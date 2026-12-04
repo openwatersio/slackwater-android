@@ -258,6 +258,16 @@
     <string name="card_flooding">"Em enchente"</string>
     <string name="card_ebbing">"Em vazante"</string>
     <string name="card_not_downloaded">"Não baixado"</string>
+    <string name="card_download_queued">"Na fila"</string>
+    <string name="card_download_retrying">"Tentando novamente"</string>
+    <string name="card_download_failed">"Falhou"</string>
+    <string name="card_download_spoken">"Baixando — as previsões canadenses são baixadas uma vez e depois funcionam offline."</string>
+    <string name="card_queued_spoken">"Na fila — as previsões canadenses são baixadas uma vez e depois funcionam offline."</string>
+    <string name="card_retrying_spoken">"Tentando novamente — Slackwater tenta de novo automaticamente. As previsões canadenses são baixadas uma vez e depois funcionam offline."</string>
+    <string name="card_offline_spoken">"Offline — precisa de um momento de sinal. As previsões canadenses são baixadas uma vez e depois funcionam offline."</string>
+    <string name="card_not_downloaded_spoken">"Não baixado — conecte-se novamente para baixar previsões."</string>
+    <string name="card_not_queued_spoken">"As previsões não foram baixadas."</string>
+    <string name="card_download_failed_spoken">"Estação indisponível."</string>
     <string name="card_value_unit">"%1$s %2$s"</string>
     <string name="card_state_set">"%1$s %2$s"</string>
     <string name="spoken_feet">"pés"</string>

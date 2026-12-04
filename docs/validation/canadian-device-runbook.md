@@ -87,7 +87,7 @@ On the emulator the provisional model landed 25 seconds after the page opened an
 Malibu Rapids takes its slack times from Point Atkinson's tide with fixed lags, so it needs Point Atkinson's fitted model and nothing of its own.
 
 1. Open Malibu Rapids. The page reads "No saved predictions are available for this station." with **Download for offline use**.
-2. Tap it. The button reads "Download requested" and stays disabled.
+2. Tap it. The waiting page shows the reference tide's status, such as "Queued" or "Downloading".
 3. Wait for `chs-point-atkinson.tide.json` in `state`. The page then shows the strip with "Shape only", "No speed" and "Point Atkinson tides". Take a screenshot.
 
 Record the write time of `chs-point-atkinson.tide.json`, and whether a `chs-point-atkinson.tide-preview.json` was written.
@@ -121,7 +121,7 @@ Pass when completed work survives each interruption: the provisional model reads
 ### 1f. Network loss
 
 1. Start a download as in 1e, with the watch running.
-2. While weeks are still arriving, run `scripts/canadian-device.sh net offline`. The page reads "Waiting for a network connection".
+2. While weeks are still arriving, run `scripts/canadian-device.sh net offline`. The station page reads "Waiting for signal". A pending station card reads "Not downloaded" and TalkBack explains that it needs signal.
 3. After a minute, run `scripts/canadian-device.sh net online`. Record how long the download takes to start again.
 4. Repeat with the phone on both Wi-Fi and mobile data, turning Wi-Fi off in Quick Settings mid-download so the phone hands over to cellular.
 

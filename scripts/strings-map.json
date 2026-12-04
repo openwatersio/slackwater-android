@@ -1487,6 +1487,46 @@
       "english": "Not downloaded"
     },
     {
+      "name": "card_download_queued",
+      "key": "Queued"
+    },
+    {
+      "name": "card_download_retrying",
+      "key": "Retrying"
+    },
+    {
+      "name": "card_download_failed",
+      "key": "Failed"
+    },
+    {
+      "name": "card_download_spoken",
+      "key": "Downloading — Canadian predictions download once, then work offline."
+    },
+    {
+      "name": "card_queued_spoken",
+      "key": "Queued — Canadian predictions download once, then work offline."
+    },
+    {
+      "name": "card_retrying_spoken",
+      "key": "Retrying — Slackwater tries again on its own. Canadian predictions download once, then work offline."
+    },
+    {
+      "name": "card_offline_spoken",
+      "key": "Offline — needs a moment of signal. Canadian predictions download once, then work offline."
+    },
+    {
+      "name": "card_not_downloaded_spoken",
+      "key": "Not downloaded — get back online to download predictions."
+    },
+    {
+      "name": "card_not_queued_spoken",
+      "key": "Predictions are not downloaded."
+    },
+    {
+      "name": "card_download_failed_spoken",
+      "key": "Station unavailable."
+    },
+    {
       "name": "card_value_unit",
       "key": "%@ %@",
       "english": "%1$s %2$s"

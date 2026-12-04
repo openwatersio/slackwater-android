@@ -13,6 +13,8 @@ import io.openwaters.slackwater.android.core.prediction.TimeSpan
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.timeline.TimelineWindow
 import io.openwaters.slackwater.android.data.*
+import io.openwaters.slackwater.android.stations.StationDownloadStatus
+import io.openwaters.slackwater.android.stations.onlineDownloadStatus
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -105,27 +107,31 @@ internal fun OnlineGateStatus(downloads: OnlineGateDownloads, id: StationId, day
     val through = savedThrough(onlineCoverage(id, revision), today, zone, ends[id])
     val state = states[id to day]
     val open = LocalOpenDownloads.current
+    val queued by remember(downloads, id, day) { downloads.queuedWeek(id, day) }.collectAsState(false)
+    val status = onlineDownloadStatus(state, queued, online)
+    val isActive = status == StationDownloadStatus.Downloading || status == StationDownloadStatus.Queued
     val (title, action) = when {
-        state == OnlineDownloadState.FAILED -> R.string.gate_failed to R.string.gate_retry
-        !online || state == OnlineDownloadState.OFFLINE -> R.string.gate_offline to R.string.gate_connect
-        state == OnlineDownloadState.DOWNLOADING -> R.string.gate_downloading to R.string.gate_all_downloads
-        state == OnlineDownloadState.WAITING_TO_RETRY -> R.string.gate_waiting to R.string.gate_retry_now
+        status == StationDownloadStatus.Failed -> R.string.gate_failed to R.string.gate_retry
+        !online || status == StationDownloadStatus.Offline -> R.string.gate_offline to R.string.gate_connect
+        isActive -> requireNotNull(status.label) to R.string.gate_all_downloads
+        status == StationDownloadStatus.Retrying -> R.string.gate_waiting to R.string.gate_retry_now
         through != null && through < today -> R.string.gate_expired to R.string.gate_download
         else -> R.string.detail_download to R.string.gate_download
     }
     Card {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            if (title == R.string.gate_downloading) LinearProgressIndicator() else {
+            if (status == StationDownloadStatus.Downloading) LinearProgressIndicator()
+            if (!isActive) {
                 Text(stringResource(R.string.detail_no_week) + " " + day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
                 explanation()
                 Text(stringResource(if (online) R.string.gate_expectation else R.string.gate_expectation_offline))
-                if (state == OnlineDownloadState.WAITING_TO_RETRY) Text(stringResource(R.string.gate_retry_expectation))
+                if (status == StationDownloadStatus.Retrying) Text(stringResource(R.string.gate_retry_expectation))
                 if (title != R.string.gate_expired) OnlineValidity(through, today)
             }
             Row {
-                TextButton(enabled = online && (state != OnlineDownloadState.DOWNLOADING || open != null), onClick = {
-                    if (state == OnlineDownloadState.DOWNLOADING) open?.invoke() else retry()
+                TextButton(enabled = online && (!isActive || open != null), onClick = {
+                    if (isActive) open?.invoke() else retry()
                 }) { Text(stringResource(action)) }
                 TextButton(onClick = now) { Text(stringResource(R.string.chart_return)) }
             }
