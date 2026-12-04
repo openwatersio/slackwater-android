@@ -1617,6 +1617,22 @@
       "english": "Close"
     },
     {
+      "name": "reminder_datum_changed",
+      "key": "Set the height again: this place now measures from a different chart datum."
+    },
+    {
+      "name": "reminder_notifications_premium",
+      "key": "Notifications are Premium"
+    },
+    {
+      "name": "notification_higher_high",
+      "key": "Higher high tide"
+    },
+    {
+      "name": "notification_lower_low",
+      "key": "Lower low tide"
+    },
+    {
       "name": "notification_high",
       "key": "High tide",
       "english": "High tide"

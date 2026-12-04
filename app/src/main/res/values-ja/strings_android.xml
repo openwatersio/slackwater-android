@@ -221,8 +221,8 @@
     <string name="reminder_my_alerts">"自分の通知"</string>
     <string name="reminder_reset_height">"新しい潮位を設定"</string>
     <string name="reminder_premium_required">"Premiumが必要"</string>
-    <string name="reminder_notifications_blocked">"通知がブロックされています"</string>
-    <string name="reminder_no_scheduled">"今後の通知は予定されていません"</string>
+    <string name="reminder_notifications_blocked">"設定で通知がオフになっています"</string>
+    <string name="reminder_no_scheduled">"今後の予定はありません"</string>
     <string name="reminder_inexact">"Androidが通知を遅らせる場合があります"</string>
     <string name="reminder_save_premium">"通知を保存するにはPremiumが必要です。"</string>
     <string name="reminder_through">"%1$sまで予定済み"</string>
@@ -242,8 +242,7 @@
     <string name="card_spoken_approximate">"約%1$s"</string>
     <string name="data_credits">"データの提供元"</string>
     <string name="reminder_channel">"観測点のリマインダー"</string>
-    <string name="notification_window_opens">"潮止まり時間帯が始まります"</string>
-    <string name="notification_eclipse_begins">"月食が始まります"</string>
+    <string name="notification_lead">"%1$s後"</string>
     <string name="curve_spoken">"25時間の曲線：%1$s"</string>
     <string name="curve_spoken_item">"%2$sの%1$s"</string>
     <string name="map_open">"地図"</string>

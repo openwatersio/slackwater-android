@@ -221,8 +221,8 @@
     <string name="reminder_my_alerts">"Omat hälytykset"</string>
     <string name="reminder_reset_height">"Aseta uusi korkeus"</string>
     <string name="reminder_premium_required">"Premium vaaditaan"</string>
-    <string name="reminder_notifications_blocked">"Ilmoitukset estetty"</string>
-    <string name="reminder_no_scheduled">"Ei tulevaa ajastettua muistutusta"</string>
+    <string name="reminder_notifications_blocked">"Ilmoitukset ovat pois käytöstä asetuksissa"</string>
+    <string name="reminder_no_scheduled">"Ei mitään tulossa"</string>
     <string name="reminder_inexact">"Android saattaa viivästyttää toimitusta"</string>
     <string name="reminder_save_premium">"Hälytyksen tallentaminen vaatii Premiumin."</string>
     <string name="reminder_through">"Ajastettu päivään %1$s asti"</string>
@@ -242,8 +242,7 @@
     <string name="card_spoken_approximate">"noin %1$s"</string>
     <string name="data_credits">"Tietolähteet"</string>
     <string name="reminder_channel">"Asemamuistutukset"</string>
-    <string name="notification_window_opens">"Heikon virtauksen jakso alkaa"</string>
-    <string name="notification_eclipse_begins">"Pimennys alkaa"</string>
+    <string name="notification_lead">"%1$s kuluttua"</string>
     <string name="curve_spoken">"25 tunnin käyrä: %1$s"</string>
     <string name="curve_spoken_item">"%1$s klo %2$s"</string>
     <string name="map_open">"Kartta"</string>

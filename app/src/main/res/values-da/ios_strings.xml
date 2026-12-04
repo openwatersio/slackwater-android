@@ -284,6 +284,10 @@
     <string name="station_star">"Tilføj favorit"</string>
     <string name="station_unstar">"Fjern favorit"</string>
     <string name="close">"Luk"</string>
+    <string name="reminder_datum_changed">"Angiv højden igen: højderne her måles nu fra en anden søkortreference."</string>
+    <string name="reminder_notifications_premium">"Notifikationer kræver Premium"</string>
+    <string name="notification_higher_high">"Højeste højvande"</string>
+    <string name="notification_lower_low">"Laveste lavvande"</string>
     <string name="notification_high">"Højvande"</string>
     <string name="notification_low">"Lavvande"</string>
     <string name="curve_spoken_flood">"Flod"</string>

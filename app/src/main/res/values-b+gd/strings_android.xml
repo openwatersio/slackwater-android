@@ -225,8 +225,8 @@
     <string name="reminder_my_alerts">"Na rabhaidhean agam"</string>
     <string name="reminder_reset_height">"Suidhich àirde ùr"</string>
     <string name="reminder_premium_required">"Tha Premium a dhìth"</string>
-    <string name="reminder_notifications_blocked">"Brathan air am bacadh"</string>
-    <string name="reminder_no_scheduled">"Chan eil cuimhneachan ri thighinn air a chlàradh"</string>
+    <string name="reminder_notifications_blocked">"Tha brathan dheth sna roghainnean"</string>
+    <string name="reminder_no_scheduled">"Chan eil dad ri thighinn"</string>
     <string name="reminder_inexact">"Faodaidh Android dàil a chur air lìbhrigeadh"</string>
     <string name="reminder_save_premium">"Tha Premium a dhìth gus rabhadh a shàbhaladh."</string>
     <string name="reminder_through">"Air a chlàradh gu %1$s"</string>
@@ -246,8 +246,7 @@
     <string name="card_spoken_approximate">"mu %1$s"</string>
     <string name="data_credits">"Buidheachas airson dàta"</string>
     <string name="reminder_channel">"Cuimhneachain stèisein"</string>
-    <string name="notification_window_opens">"Tha tràth marbh-shruth a’ tòiseachadh"</string>
-    <string name="notification_eclipse_begins">"Tha an dubhar a’ tòiseachadh"</string>
+    <string name="notification_lead">"ann an %1$s"</string>
     <string name="curve_spoken">"Lùb 25 uairean: %1$s"</string>
     <string name="curve_spoken_item">"%1$s aig %2$s"</string>
     <string name="map_open">"Mapa"</string>

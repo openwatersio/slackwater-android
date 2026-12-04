@@ -284,6 +284,10 @@
     <string name="station_star">"Favorit hinzufügen"</string>
     <string name="station_unstar">"Favorit entfernen"</string>
     <string name="close">"Schließen"</string>
+    <string name="reminder_datum_changed">"Höhe neu festlegen: Die Höhen an diesem Ort beziehen sich jetzt auf ein anderes Seekartennull."</string>
+    <string name="reminder_notifications_premium">"Mitteilungen erfordern Premium"</string>
+    <string name="notification_higher_high">"Höheres Hochwasser"</string>
+    <string name="notification_lower_low">"Niedrigeres Niedrigwasser"</string>
     <string name="notification_high">"Hochwasser"</string>
     <string name="notification_low">"Niedrigwasser"</string>
     <string name="curve_spoken_flood">"Flutstrom"</string>

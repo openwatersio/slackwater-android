@@ -284,6 +284,10 @@
     <string name="station_star">"Añadir a favoritos"</string>
     <string name="station_unstar">"Quitar de favoritos"</string>
     <string name="close">"Cerrar"</string>
+    <string name="reminder_datum_changed">"Vuelve a fijar la altura: las alturas de este lugar se miden ahora desde otro cero hidrográfico."</string>
+    <string name="reminder_notifications_premium">"Las notificaciones requieren Premium"</string>
+    <string name="notification_higher_high">"Pleamar más alta"</string>
+    <string name="notification_lower_low">"Bajamar más baja"</string>
     <string name="notification_high">"Pleamar"</string>
     <string name="notification_low">"Bajamar"</string>
     <string name="curve_spoken_flood">"Flujo"</string>

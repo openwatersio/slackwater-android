@@ -221,8 +221,8 @@
     <string name="reminder_my_alerts">"Meine Alarme"</string>
     <string name="reminder_reset_height">"Neue Höhe festlegen"</string>
     <string name="reminder_premium_required">"Premium erforderlich"</string>
-    <string name="reminder_notifications_blocked">"Benachrichtigungen blockiert"</string>
-    <string name="reminder_no_scheduled">"Keine bevorstehende Erinnerung geplant"</string>
+    <string name="reminder_notifications_blocked">"Benachrichtigungen sind in den Einstellungen deaktiviert"</string>
+    <string name="reminder_no_scheduled">"Nichts steht an"</string>
     <string name="reminder_inexact">"Android kann die Zustellung verzögern"</string>
     <string name="reminder_save_premium">"Das Speichern eines Alarms erfordert Premium."</string>
     <string name="reminder_through">"Geplant bis einschließlich %1$s"</string>
@@ -242,8 +242,7 @@
     <string name="card_spoken_approximate">"ungefähr %1$s"</string>
     <string name="data_credits">"Datenquellen"</string>
     <string name="reminder_channel">"Stationserinnerungen"</string>
-    <string name="notification_window_opens">"Stauwasserfenster öffnet sich"</string>
-    <string name="notification_eclipse_begins">"Finsternis beginnt"</string>
+    <string name="notification_lead">"in %1$s"</string>
     <string name="curve_spoken">"25-Stunden-Kurve: %1$s"</string>
     <string name="curve_spoken_item">"%1$s um %2$s"</string>
     <string name="map_open">"Karte"</string>

@@ -221,8 +221,8 @@
     <string name="reminder_my_alerts">"Mina larm"</string>
     <string name="reminder_reset_height">"Ange en ny höjd"</string>
     <string name="reminder_premium_required">"Premium krävs"</string>
-    <string name="reminder_notifications_blocked">"Aviseringar blockerade"</string>
-    <string name="reminder_no_scheduled">"Ingen kommande påminnelse schemalagd"</string>
+    <string name="reminder_notifications_blocked">"Notiser är avstängda i Inställningar"</string>
+    <string name="reminder_no_scheduled">"Inget på gång"</string>
     <string name="reminder_inexact">"Android kan fördröja leveransen"</string>
     <string name="reminder_save_premium">"Det krävs Premium för att spara ett larm."</string>
     <string name="reminder_through">"Schemalagt till och med %1$s"</string>
@@ -242,8 +242,7 @@
     <string name="card_spoken_approximate">"ungefär %1$s"</string>
     <string name="data_credits">"Datakällor"</string>
     <string name="reminder_channel">"Stationspåminnelser"</string>
-    <string name="notification_window_opens">"Perioden med svag ström börjar"</string>
-    <string name="notification_eclipse_begins">"Förmörkelsen börjar"</string>
+    <string name="notification_lead">"om %1$s"</string>
     <string name="curve_spoken">"25-timmarskurva: %1$s"</string>
     <string name="curve_spoken_item">"%1$s kl. %2$s"</string>
     <string name="map_open">"Karta"</string>

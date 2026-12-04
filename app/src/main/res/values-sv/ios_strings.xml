@@ -284,6 +284,10 @@
     <string name="station_star">"Lägg till favorit"</string>
     <string name="station_unstar">"Ta bort favorit"</string>
     <string name="close">"Stäng"</string>
+    <string name="reminder_datum_changed">"Ange höjden igen: höjderna på den här platsen mäts nu från en annan sjökortsreferensnivå."</string>
+    <string name="reminder_notifications_premium">"Notiser kräver Premium"</string>
+    <string name="notification_higher_high">"Högsta högvatten"</string>
+    <string name="notification_lower_low">"Lägsta lågvatten"</string>
     <string name="notification_high">"Högvatten"</string>
     <string name="notification_low">"Lågvatten"</string>
     <string name="curve_spoken_flood">"Flod"</string>

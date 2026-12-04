@@ -30,12 +30,12 @@ class AlertStatusTest {
 
     @Test fun statusesFollowTheContractsOrder() {
         val held = plan(rule to RuleState.HELD)
-        assertEquals(R.string.reminder_reset_height, status(rule.copy(heightNeedsReview = true, slackNeedsReview = true), held))
+        assertEquals(R.string.reminder_datum_changed, status(rule.copy(heightNeedsReview = true, slackNeedsReview = true), held))
         assertEquals(R.string.reminder_status_off, status(rule.copy(enabled = false), held))
         val waiting = plan(rule to RuleState.UNAVAILABLE)
         assertEquals(R.string.reminder_status_off, status(rule.copy(enabled = false), waiting))
         assertEquals(R.string.alert_waiting_station, status(rule, waiting, premium = false))
-        assertEquals(R.string.reminder_premium_required, status(rule, held, premium = false))
+        assertEquals(R.string.reminder_notifications_premium, status(rule, held, premium = false))
         assertEquals(R.string.reminder_notifications_blocked, status(rule, held, access = allowed.copy(notificationsAllowed = false)))
         assertEquals(R.string.reminder_no_scheduled, status(rule, plan()))
         val through = alertStatus(rule, plan(through = now.plusSeconds(60)), true, allowed)

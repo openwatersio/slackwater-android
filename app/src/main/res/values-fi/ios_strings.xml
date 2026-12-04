@@ -284,6 +284,10 @@
     <string name="station_star">"Lisää suosikki"</string>
     <string name="station_unstar">"Poista suosikki"</string>
     <string name="close">"Sulje"</string>
+    <string name="reminder_datum_changed">"Aseta korkeus uudelleen: tämän paikan korkeudet mitataan nyt eri merikartan vertailutasosta."</string>
+    <string name="reminder_notifications_premium">"Ilmoitukset vaativat Premiumin"</string>
+    <string name="notification_higher_high">"Ylempi ylävesi"</string>
+    <string name="notification_lower_low">"Alempi alavesi"</string>
     <string name="notification_high">"Ylävesi"</string>
     <string name="notification_low">"Alavesi"</string>
     <string name="curve_spoken_flood">"Nousuvirtaus"</string>

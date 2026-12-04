@@ -284,6 +284,10 @@
     <string name="station_star">"Cuir le ceanáin"</string>
     <string name="station_unstar">"Bain as ceanáin"</string>
     <string name="close">"Dún"</string>
+    <string name="reminder_datum_changed">"Socraigh an airde arís: tomhaistear na hairdí anseo anois ó thagra cairte eile."</string>
+    <string name="reminder_notifications_premium">"Tá fógraí ar fáil le Premium"</string>
+    <string name="notification_higher_high">"Lán mara is airde"</string>
+    <string name="notification_lower_low">"Lag trá is ísle"</string>
     <string name="notification_high">"Lán mara"</string>
     <string name="notification_low">"Lag trá"</string>
     <string name="curve_spoken_flood">"Tuile"</string>

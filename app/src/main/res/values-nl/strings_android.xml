@@ -221,8 +221,8 @@
     <string name="reminder_my_alerts">"Mijn meldingen"</string>
     <string name="reminder_reset_height">"Nieuwe hoogte instellen"</string>
     <string name="reminder_premium_required">"Premium vereist"</string>
-    <string name="reminder_notifications_blocked">"Meldingen geblokkeerd"</string>
-    <string name="reminder_no_scheduled">"Geen komende herinnering gepland"</string>
+    <string name="reminder_notifications_blocked">"Meldingen staan uit in Instellingen"</string>
+    <string name="reminder_no_scheduled">"Er komt niets aan"</string>
     <string name="reminder_inexact">"Android kan de bezorging vertragen"</string>
     <string name="reminder_save_premium">"Voor het opslaan van een melding is Premium vereist."</string>
     <string name="reminder_through">"Gepland tot %1$s"</string>
@@ -242,8 +242,7 @@
     <string name="card_spoken_approximate">"ongeveer %1$s"</string>
     <string name="data_credits">"Bronvermelding van gegevens"</string>
     <string name="reminder_channel">"Stationsherinneringen"</string>
-    <string name="notification_window_opens">"Het kenteringsvenster begint"</string>
-    <string name="notification_eclipse_begins">"De verduistering begint"</string>
+    <string name="notification_lead">"over %1$s"</string>
     <string name="curve_spoken">"25-uurscurve: %1$s"</string>
     <string name="curve_spoken_item">"%1$s om %2$s"</string>
     <string name="map_open">"Kaart"</string>
