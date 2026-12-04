@@ -17,6 +17,7 @@ class PredictionQueryTest {
     private fun answer(
         kind: QueryKind, date: LocalDate? = null, threshold: Double = 0.5,
         capability: StationCapabilities = if (kind == QueryKind.SLACK) StationCapabilities.FINAL_CURRENT else StationCapabilities.HARMONIC_TIDE,
+        station: StationIdentity = this.station,
         series: (TimeSpan) -> PredictionSeries,
     ): QueryAnswer {
         val repository = object : PredictionRepository {
@@ -81,12 +82,52 @@ class PredictionQueryTest {
         assertEquals(QueryWindow(null, midnight.plusSeconds(600), midnight), answer.windows.single())
     }
 
-    @Test fun undatedSearchRequiresTheSlackInstantWithinTheHorizon() {
+    @Test fun sameDirectionLullCanAnswerWithoutSlack() {
+        val lull = now.plusSeconds(1200)
+        val curve = current(listOf(CurrentPoint(now, 0.75),
+            CurrentPoint(lull, 0.25), CurrentPoint(lull.plusSeconds(1200), 0.75)))
+        val answer = answer(QueryKind.SLACK) { curve } as QueryAnswer.Windows
+        assertEquals(QueryWindow(now.plusSeconds(600), now.plusSeconds(1800), now.plusSeconds(600)),
+            answer.windows.single())
+    }
+
+    @Test fun crossAxisFlowUsesTheFullSpeedForWindowBoundariesWithoutSlack() {
+        val lull = now.plusSeconds(1200)
+        val curve = current(listOf(CurrentPoint(now, 0.1, 0.75, 90.0),
+            CurrentPoint(lull, 0.1, 0.25, 90.0), CurrentPoint(lull.plusSeconds(1200), 0.1, 0.75, 90.0)))
+        val answer = answer(QueryKind.SLACK) { curve } as QueryAnswer.Windows
+        val window = answer.windows.single()
+        assertEquals(600_000.0, Duration.between(now, window.start).toMillis().toDouble(), 1.0)
+        assertEquals(1_800_000.0, Duration.between(now, window.end).toMillis().toDouble(), 1.0)
+    }
+
+    @Test fun undatedSearchIncludesWindowsOpeningBeforeTheHorizonEvenWithoutSlackInsideIt() {
         val limit = now.plusSeconds(48 * 3600)
         val slack = limit.plusSeconds(300)
         val curve = current(listOf(CurrentPoint(slack.minusSeconds(1200), 1.0),
             CurrentPoint(slack, 0.0), CurrentPoint(slack.plusSeconds(1200), -1.0)), slack)
-        assertEquals(QueryAnswer.None, answer(QueryKind.SLACK) { curve })
+        val answer = answer(QueryKind.SLACK) { curve } as QueryAnswer.Windows
+        assertEquals(QueryWindow(limit.minusSeconds(300), limit.plusSeconds(900), limit.minusSeconds(300)),
+            answer.windows.single())
+    }
+
+    @Test fun anOnlinePeakKeepsItsBearingWhenMeasuringTheNextWindow() {
+        val gate = station.copy(kind = StationKind.CanadianCurrent)
+        val answer = answer(QueryKind.SLACK, capability = StationCapabilities.ONLINE_CURRENT, station = gate) { span ->
+            val peak = now.plusSeconds(900)
+            val points = generateSequence(span.start) { time -> time.plusSeconds(900).takeIf { it <= span.end } }
+                .map { time -> when {
+                    time < peak -> CurrentPoint(time, 0.55, 0.55, 0.0)
+                    time == peak -> CurrentPoint(time, 0.6, 0.6, 0.0)
+                    else -> CurrentPoint(time, 0.0, 0.6, 90.0)
+                } }.toList()
+            val result = BoundedPredictions.current(gate.id, span, points, 0.0, 180.0) as PredictionResult.Ready
+            assertEquals(span, result.coverage)
+            result.series
+        } as QueryAnswer.Windows
+        val window = answer.windows.single()
+        assertEquals(1069.376, Duration.between(now, window.start).toMillis() / 1000.0, 0.01)
+        assertEquals(1630.624, Duration.between(now, window.end).toMillis() / 1000.0, 0.01)
     }
 
     @Test fun noWindowInHorizonIsDistinctFromOffAndUnsupported() {
@@ -98,5 +139,15 @@ class PredictionQueryTest {
         for (unsupported in listOf(StationCapabilities.PROVISIONAL_CURRENT, StationCapabilities.DERIVED_TIMING)) {
             assertEquals(QueryAnswer.Unavailable, answer(QueryKind.SLACK, capability = unsupported) { curve })
         }
+    }
+
+    @Test fun aSlackWithoutAWindowDoesNotHideTheNextComfortWindow() {
+        val slack = now.plusSeconds(300)
+        val curve = current(listOf(CurrentPoint(now, 0.75), CurrentPoint(slack, 0.75),
+            CurrentPoint(now.plusSeconds(1200), 0.75), CurrentPoint(now.plusSeconds(2400), 0.25),
+            CurrentPoint(now.plusSeconds(3600), 0.75)), slack)
+        val answer = answer(QueryKind.SLACK) { curve } as QueryAnswer.Windows
+        assertEquals(QueryWindow(now.plusSeconds(1800), now.plusSeconds(3000), now.plusSeconds(1800)),
+            answer.windows.single())
     }
 }
