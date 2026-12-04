@@ -41,7 +41,7 @@ On December 3, 2026 the product documents were read as one diff from `6457d71` t
 - Detail §4's full-width strip under the status bar and side insets matches (`ChartBleedTest`).
 - The station choosers lack iOS's map and explanation line ([#264](https://github.com/openwatersio/slackwater-android/issues/264)), and a waiting station's card lacks its download state ([#270](https://github.com/openwatersio/slackwater-android/issues/270)).
 - The preceding-recipe difference and the nodal corrections are in the Canadian rows below.
-- List §14 gains scenario 26, which does not apply to Android, and scrubber §17 gains scenarios 23 to 25, which have device tests. No scenario title changed. The [scenario matrix](validation/accessibility.md) names the tests for every scenario and says what each leaves unchecked; the scenarios with no automated test are list 17, 18, 24 and 25, detail 10, 13, 16, 17 and 30, and scrubber 10, 20 and 26, and each keeps its pending device check.
+- List §14 gains scenario 26, which does not apply to Android, and scrubber §17 gains scenarios 23 to 25, which have device tests. No scenario title changed. The [scenario matrix](validation/accessibility.md) names the tests for every scenario and says what each leaves unchecked.
 - The App Store listing's station counts moved; the Play listing says "more than 5,000 stations" and needs no change.
 
 This was done by reading the Android code and tests. Nothing was built or run for it, on an emulator or a device. Every test named in this ledger and in the scenario matrix exists at `e5cb922`, whose CI run passed the unit tests and the device tests on the API 26 and API 37 emulators.

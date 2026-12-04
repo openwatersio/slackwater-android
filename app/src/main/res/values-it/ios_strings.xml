@@ -157,6 +157,7 @@
     <string name="panel_perihelion">"Perielio"</string>
     <string name="panel_aphelion">"Afelio"</string>
     <string name="panel_solar_eclipse">"Eclissi solare"</string>
+    <string name="schedule_eclipse">"Eclissi"</string>
     <string name="panel_total_eclipse">"Eclissi totale"</string>
     <string name="panel_partial_eclipse">"Eclissi parziale"</string>
     <string name="panel_penumbra">"Eclissi penombrale"</string>
