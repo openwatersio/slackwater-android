@@ -11,13 +11,13 @@ This audit covers the parts of [#17](https://github.com/openwatersio/slackwater-
 
 ## Before promoting a build
 
-The notices in every build uploaded so far, the signed bundle above included, lack UTide's MIT license for Foreman's tables, the engine's NOAA notice and Open Water Software's copyright lines. The closed candidate has to be a nightly built from a commit that holds the notice text this audit checked. Such a commit has `scripts/check-notices.mjs`, and Android CI runs it.
+The notices in every build uploaded so far, the signed bundle above included, lack UTide's MIT license for Foreman's tables, the engine's NOAA notice and Open Water Software's copyright lines. The closed candidate has to be a nightly built from a commit that holds the notice text this audit checked. Such a commit has `scripts/check-notices.mjs`, and Android CI runs it. Confirm the candidate includes the adaptive launcher icon and use its matching Play graphics as described in the [Play Console runbook](../play-console-runbook.md#part-4-closed-testing-release-17).
 
 ## What needs a decision
 
-Each of these is the owner's call. None is settled by this audit.
+The items below record the audit findings. Open items still need the owner's decision.
 
-1. **The build has no launcher icon.** The manifest sets no `android:icon` and `app/src/main/res` has no `mipmap` folder, so testers see Android's default icon. Lint reports it as `MissingApplicationIcon`. `store/graphics/icon-512.png` is the listing icon; its art runs edge to edge, so an adaptive icon needs a foreground and background drawn for it.
+1. **Launcher icon (resolved in source).** The candidate used Android's default icon. The app manifest selects the moon-and-waves adaptive icon. The matching listing graphics are ready for [manual Play Console upload](../play-console-runbook.md#part-4-closed-testing-release-17).
 2. **Offline map downloads and OpenFreeMap's terms.** The [terms of service](https://openfreemap.org/tos/), last updated November 24, 2026, say "Your app may let users download areas for offline use if each download is" "at most 3,000 tiles and at most 50 MB", "made with at most 4 parallel requests" and "sent with a unique User-Agent identifying your app", and that larger areas "can be saved as several separate downloads, each started by the user and each within these limits". The app downloads chart packs automatically, up to `CHART_TILE_LIMIT` tile locations (`ChartTileBudget.kt`), and MapLibre's HTTP client allows 20 requests per host (`HttpRequestImpl` in `android-sdk-opengl` 13.7.1). The [chart pack validation](chart-packs.md#production-footprint) measured one location's packs at 2,632 tile paths and 202,707,599 summed region bytes. The User-Agent does name the app: MapLibre sends the app's name, version and package ahead of its own. The terms give `info@openfreemap.org` for "anything else". Recommendation: write to OpenFreeMap before the closed release and describe what the app downloads. The iOS app loads its map resources from Open Waters, per the privacy policy.
 3. **The privacy policy does not cover the Android app.** <https://slackwater.xyz/privacy/>, effective December 3, 2026, opens with "This policy covers the Slackwater iOS app and slackwater.xyz." It says the app requests "map resources from Open Waters"; the Android app requests them from OpenFreeMap, which serves through Cloudflare. It names StoreKit and iCloud and has no words for Play Billing or Android's settings. Play asks for a privacy policy link "on your store listing and within your app" ([Prepare your app for review](https://support.google.com/googleplay/android-developer/answer/9859455)), and the listing and the About dialog both link this one. The change belongs in [slackwater.xyz](https://github.com/openwatersio/slackwater.xyz).
 4. **The support page names only Apple devices.** <https://slackwater.xyz/support/> says "Slackwater runs on iPhone and iPad with iOS or iPadOS 26 or later, and Apple Watch". It is the listing's support URL and the app's Help link.
@@ -47,7 +47,7 @@ The local bundle is unsigned: this machine has no upload key, and `jarsigner -ve
 
 The lint warnings that bear on the release:
 
-- `MissingApplicationIcon`: decision 1.
+- `MissingApplicationIcon` in the audited candidate (resolved by the launcher icon above).
 - `MissingPermission` at `AlarmScheduler.kt:184`: `setExactAndAllowWhileIdle` without an exact-alarm permission. The call sits behind `canScheduleExactAlarms()` and catches `SecurityException`; see [Exact alarms](#exact-alarms).
 - `AppLinkWarning`: the station link filter has no `autoVerify`, which [#13](https://github.com/openwatersio/slackwater-android/issues/13) owns.
 - `DataExtractionRules`: `allowBackup` is `false`, and no `fullBackupContent` is set for Android 11 and earlier.
