@@ -24,6 +24,10 @@ class BundledStationCatalog(private val assets: AssetManager) : StationCatalog {
 
     override suspend fun resolve(id: StationId): StationResolution = withContext(Dispatchers.IO) { index.resolve(id) }
 
+    internal fun legacyChsModelIds(): Map<StationId, StationId> =
+        index.identities.filter { it.kind == StationKind.CanadianTide || it.kind == StationKind.CanadianCurrent }
+            .mapNotNull { station -> station.legacyId?.let { station.id to it } }.toMap()
+
     private fun read(name: String): String =
         assets.open("slackwater/$name.json").bufferedReader().use { it.readText() }
 
@@ -47,6 +51,7 @@ class BundledStationCatalog(private val assets: AssetManager) : StationCatalog {
                         timezone = if (row.has("timezone")) row.getString("timezone") else null,
                         source = if (kind == StationKind.Restricted) row.getString("source") else null,
                         license = if (kind == StationKind.Restricted) row.getString("license") else null,
+                        legacyId = (row.opt("legacyID") as? String)?.let(::StationId),
                     ))
                 }
             }
@@ -80,18 +85,4 @@ internal fun derivedGatesByReference(assets: AssetManager): Map<StationId, List<
     val gates = assets.open("slackwater/chs-gates.json").bufferedReader().use { JSONArray(it.readText()) }
     return (0 until gates.length()).map(gates::getJSONObject)
         .groupBy({ StationId(it.getString("reference")) }, { StationId(it.getString("id")) })
-}
-
-internal fun legacyChsModelIds(assets: AssetManager): Map<StationId, StationId> = buildMap {
-    for (name in listOf("chs-stations", "chs-current-gates")) {
-        val rows = assets.open("slackwater/$name.json").bufferedReader().use { JSONArray(it.readText()) }
-        for (i in 0 until rows.length()) {
-            val row = rows.getJSONObject(i)
-            val current = row.getString("id")
-            val legacy = row.opt("legacyID") as? String ?: continue
-            if (current.startsWith("chs/") && legacy.startsWith("chs-")) {
-                put(StationId(current), StationId(legacy))
-            }
-        }
-    }
 }

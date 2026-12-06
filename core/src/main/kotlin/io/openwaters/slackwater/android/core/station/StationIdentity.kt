@@ -19,6 +19,7 @@ data class StationIdentity(
     val timezone: String? = null,
     val source: String? = null,
     val license: String? = null,
+    val legacyId: StationId? = null,
 )
 
 private val providerNames = mapOf(

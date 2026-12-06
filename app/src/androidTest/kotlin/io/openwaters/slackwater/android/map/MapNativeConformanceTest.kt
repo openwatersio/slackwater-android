@@ -101,10 +101,10 @@ class MapNativeConformanceTest {
     }
 
     @Test fun doddDirectionIsVisibleAndSelectableBesideTheStationDot() {
-        val id = StationId("chs-dodd-narrows")
+        val id = StationId("chs/07487")
         val center = Coordinate(49.135, -123.817)
         val station = StationIdentity(id, "Dodd Narrows", "", center.latitude, center.longitude, StationKind.CanadianCurrent)
-        val fields = mutableStateOf<CurrentFieldFeatures?>(CurrentMapFields(emptyList(), emptyList(), center to 0.0).features())
+        val fields = mutableStateOf<CurrentFieldFeatures?>(CurrentMapFields(emptyList(), emptyList(), CurrentStationDirection(id, center, 0.0)).features())
         val selection = AtomicReference<StationId?>()
         val showCurrents = mutableStateOf(true)
         compose.setContent {

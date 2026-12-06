@@ -36,6 +36,12 @@ class ChartGridTest {
             desiredChartPacks(null, listOf(station)).map { it.key }.toSet())
     }
 
+    @Test fun exactStationRenameKeepsTheDownloadedChartPack() {
+        val prior = station(48.421, -123.37).copy(id = StationId("chs-victoria"))
+        val canonical = prior.copy(id = StationId("chs/07120"), legacyId = prior.id)
+        assertEquals(desiredChartPacks(null, listOf(prior)), desiredChartPacks(null, listOf(canonical)))
+    }
+
     @Test fun fixAtPolesClampsRowsAndWrapsColumns() {
         for ((latitude, rows) in listOf(90.0 to 0..1, -90.0 to 30..31)) {
             val cells = desiredChartPacks(Coordinate(latitude, 180.0), emptyList()).map { it.key } - "world"

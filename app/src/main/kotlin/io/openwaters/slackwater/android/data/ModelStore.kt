@@ -295,9 +295,10 @@ class ModelStore internal constructor(
             val app = context.applicationContext
             val dependents by lazy { derivedGatesByReference(app.assets) }
             val gates = BundledCurrentGates(app.assets)
+            val catalog = BundledStationCatalog(app.assets)
             return ModelStore(File(app.noBackupFilesDir, "models"), currentTier = { id ->
                 gates[id]?.let { if (it.online) ModelKind.ONLINE_WINDOW else ModelKind.CURRENT }
-            }, legacyIds = { legacyChsModelIds(app.assets) }) { id, kind ->
+            }, legacyIds = catalog::legacyChsModelIds) { id, kind ->
                 val affected = if (kind == ModelKind.TIDE) setOf(id) + dependents[id].orEmpty() else setOf(id)
                 CalendarStateStore.get(app).invalidate(affected)
             }.also { store ->

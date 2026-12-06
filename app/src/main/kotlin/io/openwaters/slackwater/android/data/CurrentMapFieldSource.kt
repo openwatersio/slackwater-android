@@ -8,6 +8,7 @@ import io.openwaters.slackwater.android.core.map.patchAnchorSpeed
 import io.openwaters.slackwater.android.core.prediction.*
 import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.map.CurrentMapFields
+import io.openwaters.slackwater.android.map.CurrentStationDirection
 import java.io.IOException
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +57,7 @@ internal class CurrentMapFieldSource(
         }
         val direction = readings[dodd]?.let { doddMapVector(it.points, it.floodBearing, it.ebbBearing, at)?.directionDegrees }
         val doddArrow = direction?.let { bearing ->
-            (catalog.resolve(dodd) as? StationResolution.Live)?.identity?.coordinate?.let { it to bearing }
+            (catalog.resolve(dodd) as? StationResolution.Live)?.identity?.coordinate?.let { CurrentStationDirection(dodd, it, bearing) }
         }
         CurrentMapFields(fill?.cells(at).orEmpty(), field?.cells { speeds[it] }.orEmpty(), doddArrow)
     }

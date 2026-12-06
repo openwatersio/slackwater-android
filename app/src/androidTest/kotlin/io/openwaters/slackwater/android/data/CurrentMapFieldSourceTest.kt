@@ -38,10 +38,10 @@ class CurrentMapFieldSourceTest {
             OnlineWindowStore(models).save(dodd, window, time)
             val covered = source.evaluate(time)
             assertEquals(66, covered.patches.size)
-            assertEquals(355.0, requireNotNull(covered.dodd).second, 0.0)
+            assertEquals(355.0, requireNotNull(covered.dodd).bearing, 0.0)
             // Halfway, 1 kn toward 355° and 1 kn toward 155° average to about 0.17 kn toward 75°, not slack.
-            assertEquals(75.0, requireNotNull(source.evaluate(time.plusSeconds(450)).dodd).second, 0.5)
-            assertEquals(155.0, requireNotNull(source.evaluate(time.plusSeconds(900)).dodd).second, 0.0)
+            assertEquals(75.0, requireNotNull(source.evaluate(time.plusSeconds(450)).dodd).bearing, 0.5)
+            assertEquals(155.0, requireNotNull(source.evaluate(time.plusSeconds(900)).dodd).bearing, 0.0)
             assertNull(source.evaluate(time.plusSeconds(901)).dodd)
 
             models.write(seymour, ModelKind.CURRENT, fit.put("recipe", "old-recipe"))
@@ -64,7 +64,7 @@ class CurrentMapFieldSourceTest {
                 CurrentPoint(time.plusSeconds(900), 0.0, 3.0, null, magnitudeIsKnown = true),
                 CurrentPoint(time.plusSeconds(1800), share, 3.0, 340.0),
             ), 355.0, 155.0), time)
-            assertEquals(340.0, requireNotNull(source.evaluate(time).dodd).second, 1e-9)
+            assertEquals(340.0, requireNotNull(source.evaluate(time).dodd).bearing, 1e-9)
             assertNull(source.evaluate(time.plusSeconds(900)).dodd)
             assertNull(source.evaluate(time.plusSeconds(450)).dodd)
         } finally {
