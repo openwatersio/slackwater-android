@@ -29,6 +29,7 @@ import io.openwaters.slackwater.android.core.station.CardCurve
 import io.openwaters.slackwater.android.core.station.CardCurveStyle
 import io.openwaters.slackwater.android.core.station.CurveExtreme
 import io.openwaters.slackwater.android.core.station.CurveRun
+import io.openwaters.slackwater.android.core.station.HangingReading
 import io.openwaters.slackwater.android.core.station.InkBox
 import io.openwaters.slackwater.android.core.station.InkSize
 import java.time.Duration
@@ -166,7 +167,8 @@ internal fun DrawScope.drawCurve(
     val edge = maxOf(CardCurveStyle.AXIS_EDGE_MARGIN, widest / 2)
     val printableFrom = curve.start.plusMillis((edge * dp / widthPx * spanMillis).toLong())
     val moments = curve.axisMoments(dpPerHour, printableFrom)
-    val kept = CardCurve.thinAxisMoments(moments, { x(it) / dp }, widthPx / dp, minGap = widest)
+    val claimFrom = if (curve.axisTimesAreTurns) curve.now else null
+    val kept = CardCurve.thinAxisMoments(moments, { x(it) / dp }, widthPx / dp, minGap = widest, claimFrom = claimFrom)
     val timeInk = mutableListOf<InkBox>()
     for (time in kept) {
         val fade = if (time < curve.now) CardCurveStyle.PAST_FADE else 1f
@@ -179,16 +181,21 @@ internal fun DrawScope.drawCurve(
     }
 
     // Extremes: a tide turn gets a dot; every extreme gets a hanging reading unless it would leave the card or
-    // land on an axis time or an earlier reading.
+    // land on an axis time or on a reading that claimed the space first.
     val valueStyle = TextStyle(fontSize = VALUE_FONT_SP.sp, fontWeight = FontWeight.SemiBold)
     val glyphStyle = TextStyle(fontSize = GLYPH_FONT_SP.sp, fontWeight = FontWeight.Bold)
-    val drawnReadings = mutableListOf<InkBox>()
+    fun fade(extreme: CurveExtreme) = if (extreme.time < curve.now) CardCurveStyle.PAST_FADE else 1f
+    fun tint(extreme: CurveExtreme) = (if (extreme.high) GraphHigh else GraphLow).copy(alpha = fade(extreme))
+    // Every dot before any reading: readings are not drawn in time order, and a reading reads better over a
+    // neighbour's dot than under it.
     for (extreme in curve.extremes) {
-        val fade = if (extreme.time < curve.now) CardCurveStyle.PAST_FADE else 1f
-        val tint = (if (extreme.high) GraphHigh else GraphLow).copy(alpha = fade)
-        val readingInk = (if (approximate) Uncertain else ink).copy(alpha = fade)
+        if (extreme.kind != CurveExtreme.Kind.TIDE) continue
+        drawCircle(tint(extreme), CardCurveStyle.DOT_RADIUS * dp, Offset(x(extreme.time), y(extreme.value)))
+    }
+    val readings = mutableMapOf<HangingReading, () -> Unit>()
+    for (extreme in curve.extremes) {
+        val readingInk = (if (approximate) Uncertain else ink).copy(alpha = fade(extreme))
         val dot = Offset(x(extreme.time), y(extreme.value))
-        if (extreme.kind == CurveExtreme.Kind.TIDE) drawCircle(tint, CardCurveStyle.DOT_RADIUS * dp, dot)
         val value = valueText(extreme)?.let { measurer.measure(it, valueStyle.copy(color = readingInk)) }
         // A reading that would reach past either edge (a wide value at large text) keeps only its dot and time.
         val margin = maxOf(CardCurveStyle.LABEL_EDGE_MARGIN * dp, (value?.size?.width ?: 0) / 2f + 4 * dp)
@@ -199,23 +206,22 @@ internal fun DrawScope.drawCurve(
             CurveExtreme.Kind.CURRENT -> if (extreme.setDegrees != null) "↑" else null
             CurveExtreme.Kind.DERIVED -> if (extreme.flood == true) "→" else "←"
         }
-        val glyphColor = if (extreme.kind == CurveExtreme.Kind.TIDE) tint else readingInk
+        val glyphColor = if (extreme.kind == CurveExtreme.Kind.TIDE) tint(extreme) else readingInk
         val glyph = glyphText?.let { measurer.measure(it, glyphStyle.copy(color = glyphColor)) }
         val (glyphY, valueY) = CardCurve.hangCentres(dot.y, toward, dp)
         val glyphCentre = Offset(dot.x, glyphY)
         val valueCentre = Offset(dot.x, valueY)
-        val box = CardCurve.hangingInk(dot.x, dot.y, toward, glyph?.inkSize(), value?.inkSize(), dp)
-        if (box != null) {
-            if (!CardCurve.readingFits(box, toward, timeInk, drawnReadings)) continue
-            drawnReadings += box
+        val boxes = CardCurve.hangingInk(dot.x, dot.y, toward, glyph?.inkSize(), value?.inkSize(), dp)
+        readings[HangingReading(extreme.time, toward, boxes)] = {
+            glyph?.let {
+                val topLeft = glyphCentre - Offset(it.size.width / 2f, it.size.height / 2f)
+                val rotation = if (extreme.kind == CurveExtreme.Kind.CURRENT) extreme.setDegrees?.toFloat() ?: 0f else 0f
+                rotate(rotation, pivot = glyphCentre) { drawText(it, topLeft = topLeft) }
+            }
+            value?.let { drawText(it, topLeft = valueCentre - Offset(it.size.width / 2f, it.size.height / 2f)) }
         }
-        glyph?.let {
-            val topLeft = glyphCentre - Offset(it.size.width / 2f, it.size.height / 2f)
-            val rotation = if (extreme.kind == CurveExtreme.Kind.CURRENT) extreme.setDegrees?.toFloat() ?: 0f else 0f
-            rotate(rotation, pivot = glyphCentre) { drawText(it, topLeft = topLeft) }
-        }
-        value?.let { drawText(it, topLeft = valueCentre - Offset(it.size.width / 2f, it.size.height / 2f)) }
     }
+    for (reading in CardCurve.printedReadings(readings.keys.toList(), curve.now, timeInk)) readings.getValue(reading)()
 
     // A schematic shape has no speed to run a slack along, so its slack is a green dot on the zero line.
     if (curve.schematic) for (slack in curve.slacks) drawCircle(GoGreen, CardCurveStyle.DOT_RADIUS * dp, Offset(x(slack), y(0.0)))

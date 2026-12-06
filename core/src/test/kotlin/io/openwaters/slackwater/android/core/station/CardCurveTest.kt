@@ -133,26 +133,81 @@ class CardCurveTest {
     // 25 hours, as on a 1080 px phone. The low cannot hang above without leaving the plot, so both hang below.
     private val dpPerHour = 330f / 25
     private val plotHeight = 108f
+    private val dayStart: Instant = Instant.parse("2026-12-05T08:00:00Z")
+    private fun hour(hours: Float): Instant = dayStart.plusSeconds((hours * 3600).toLong())
+    private fun plotX(time: Instant) = Duration.between(dayStart, time).seconds / 3600f * dpPerHour
     private fun plotY(value: Double) = (plotHeight * (1 - (value - 0.06) / (3.30 - 0.06))).toFloat()
-    private fun reading(hours: Float, value: Double, high: Boolean): Pair<InkBox, Int> {
+    private fun reading(hours: Float, value: Double, high: Boolean): HangingReading {
         val toward = CardCurve.hangToward(plotY(value), high, plotHeight)
-        return CardCurve.hangingInk(hours * dpPerHour, plotY(value), toward, InkSize(10f, 16f), InkSize(30f, 19f))!! to toward
+        val ink = CardCurve.hangingInk(plotX(hour(hours)), plotY(value), toward, InkSize(10f, 16f), InkSize(30f, 19f))
+        return HangingReading(hour(hours), toward, ink)
     }
+    private val closeHigh get() = reading(5f, 2.76, high = true)
+    private val closeLow get() = reading(6.75f, 2.71, high = false)
+    private fun printedHours(readings: List<HangingReading>, now: Instant) =
+        CardCurve.printedReadings(readings, now, emptyList()).map { Duration.between(dayStart, it.time).toMinutes() / 60f }
 
     @Test fun aCloseHighAndLowDoNotPrintTheirReadingsOverEachOther() {
-        val (high, highToward) = reading(5f, 2.76, high = true)
-        val (low, lowToward) = reading(6.75f, 2.71, high = false)
-        assertEquals(listOf(1, 1), listOf(highToward, lowToward))
-        assertTrue(high.overlaps(low))
-        assertTrue(CardCurve.readingFits(high, highToward, emptyList(), emptyList()))
-        // The later reading gives way, as the later of two crowded axis times does.
-        assertFalse(CardCurve.readingFits(low, lowToward, emptyList(), listOf(high)))
+        assertEquals(listOf(1, 1), listOf(closeHigh.toward, closeLow.toward))
+        assertTrue(closeHigh.ink.any { box -> closeLow.ink.any(box::overlaps) })
+        // Both still to come: the nearer one keeps its reading.
+        assertEquals(listOf(5f), printedHours(listOf(closeHigh, closeLow), hour(2f)))
+    }
+
+    @Test fun ofACrowdedPairTheUpcomingTurnKeepsItsReadingAndItsTime() {
+        // Between the two: the high has passed, so the low keeps its reading and its time.
+        val now = hour(6f)
+        assertEquals(listOf(6.75f), printedHours(listOf(closeHigh, closeLow), now))
+        assertEquals(listOf(hour(6.75f)), CardCurve.thinAxisMoments(listOf(hour(5f), hour(6.75f)), ::plotX, 330f, claimFrom = now))
+        // Both passed: the more recent one.
+        assertEquals(listOf(6.75f), printedHours(listOf(closeHigh, closeLow), hour(8f)))
+        assertEquals(listOf(hour(6.75f)), CardCurve.thinAxisMoments(listOf(hour(5f), hour(6.75f)), ::plotX, 330f, claimFrom = hour(8f)))
+    }
+
+    // Slacks about 41 dp apart, as on a semidiurnal current card: in time order four times fit, where claiming
+    // outward from now would fit three.
+    @Test fun slackTimesAreThinnedInTimeOrderWhereverNowFalls() {
+        val x = { t: Instant -> Duration.between(now, t).seconds.toFloat() }
+        val slacks = listOf(31f, 72f, 113f, 154f, 195f, 236f, 277f).map { now.plusSeconds(it.toLong()) }
+        assertEquals(listOf(31f, 113f, 195f, 277f).map { now.plusSeconds(it.toLong()) }, CardCurve.thinAxisMoments(slacks, x, 330f))
+        val claimed = CardCurve.thinAxisMoments(slacks, x, 330f, claimFrom = now.plusSeconds(153))
+        assertEquals(listOf(72f, 154f, 236f).map { now.plusSeconds(it.toLong()) }, claimed)
+    }
+
+    @Test fun onlyATideCardsAxisTimesAreTurns() {
+        val slacks = listOf(
+            PredictionSeries.DerivedSlack(minutes(-300), ExtremeKind.LOW),
+            PredictionSeries.DerivedSlack(minutes(60), ExtremeKind.HIGH),
+        )
+        assertTrue(CardCurve.from(ready(tide, StationCapabilities.HARMONIC_TIDE), now, 0.5)!!.axisTimesAreTurns)
+        assertFalse(CardCurve.from(ready(current(), StationCapabilities.HARMONIC_CURRENT), now, 0.5)!!.axisTimesAreTurns)
+        assertFalse(
+            CardCurve.from(ready(PredictionSeries.Derived(slacks), StationCapabilities.DERIVED_TIMING), now, 0.5)!!
+                .axisTimesAreTurns,
+        )
+    }
+
+    @Test fun labelsClaimSpaceUpcomingFirstThenNearestToNow() {
+        val now = hour(12f)
+        val order = CardCurve.claimOrder(listOf(5f, 11f, 12f, 17f, 23f).map(::hour), now) { it }
+        assertEquals(listOf(12f, 17f, 23f, 11f, 5f).map(::hour), order)
     }
 
     @Test fun readingsThatClearEachOtherBothPrint() {
-        val (high, _) = reading(5f, 2.76, high = true)
-        val (low, lowToward) = reading(9f, 2.71, high = false)
-        assertTrue(CardCurve.readingFits(low, lowToward, emptyList(), listOf(high)))
+        assertEquals(listOf(5f, 9f), printedHours(listOf(closeHigh, reading(9f, 2.71, high = false)), hour(2f)).sorted())
+    }
+
+    // A pointer is narrower than its value, so a neighbour's value can sit beside it without touching either.
+    @Test fun aValueBesideANeighboursPointerIsNotACollision() {
+        val below = HangingReading(hour(5f), 1, CardCurve.hangingInk(100f, 40f, 1, InkSize(10f, 16f), InkSize(30f, 19f)))
+        val (glyphY, _) = CardCurve.hangCentres(40f, 1)
+        val beside = HangingReading(hour(6f), 1, listOf(InkSize(30f, 10f).boxAt(100f + 5f + 15f + 1f, glyphY)))
+        assertEquals(2, CardCurve.printedReadings(listOf(below, beside), hour(2f), emptyList()).size)
+    }
+
+    @Test fun aReadingHangingDownOntoAPrintedTimeIsHidden() {
+        val time = closeHigh.ink.last()
+        assertTrue(CardCurve.printedReadings(listOf(closeHigh), hour(2f), listOf(time)).isEmpty())
     }
 
     @Test fun aPeakIsACrestByItsApproachNotOnlyItsSign() {
