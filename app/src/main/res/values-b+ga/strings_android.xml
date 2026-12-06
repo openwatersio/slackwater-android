@@ -309,4 +309,6 @@
     <string name="detail_chart_hodograph">"Hodograph"</string>
     <string name="detail_print_table">"Priontáil an tábla"</string>
     <string name="detail_add_to_calendar">"Cuir leis an bhféilire"</string>
+    <string name="kind_tide">"Taoide"</string>
+    <string name="kind_current">"Sruth"</string>
 </resources>

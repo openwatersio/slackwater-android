@@ -302,5 +302,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "Imprimir tabla",
-  "detail_add_to_calendar": "Añadir al calendario"
+  "detail_add_to_calendar": "Añadir al calendario",
+  "kind_tide": "Marea",
+  "kind_current": "Corriente"
 }

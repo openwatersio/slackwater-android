@@ -300,5 +300,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "Tabel afdrukken",
-  "detail_add_to_calendar": "Aan agenda toevoegen"
+  "detail_add_to_calendar": "Aan agenda toevoegen",
+  "kind_tide": "Getij",
+  "kind_current": "Stroming"
 }

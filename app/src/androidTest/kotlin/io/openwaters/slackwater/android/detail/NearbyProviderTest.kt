@@ -10,6 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -42,7 +44,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Detail §11 and list §6: each Nearby and chooser card names its kind and provider, and the card speaks it. The two
+ * Detail §11 and list §6: each chooser card names its kind and provider, each Nearby card its kind alone with its
+ * distance and bearing (#305), and the card speaks it. The two
  * Maizuru gauges sit about 6.9 km apart and share a name, one from JMA and one from TICON-4, so each lists the other
  * among its Other locations.
  */
@@ -108,15 +111,44 @@ class NearbyProviderTest {
     private fun fromYou(): String =
         if (model.state.value?.sections?.showsDistances == true) ", \\d+(\\.\\d)? nm from you" else ""
 
-    @Test fun theJmaGaugeShowsItsTiconNeighbourByProvider() {
+    @Test fun theJmaGaugeShowsItsTiconNeighbourByKindDistanceAndBearing() {
         val card = nearbyCard(jma, ticon)
-        // The caption is the card's last words, its bearing after the provider.
-        assertTrue(card, card.endsWith(". Tide · TICON-4, WSW"))
+        // The caption is the card's last words: the kind, without its provider (#305), then distance and bearing.
+        assertTrue(card, card.endsWith(". Tide, 3.7 nm WSW"))
+        // The distance is said once, in the caption, not again with the card's name.
+        assertEquals(card, 1, Regex(" nm").findAll(card).count())
+        // The kind starts the caption line, and the distance and bearing end it.
+        val line = compose.onNode(hasTestTag("station-caption") and hasAnyAncestor(hasTestTag("nearby-station-$ticon")),
+            useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val end = compose.onNode(hasTestTag("station-caption-end") and hasAnyAncestor(hasTestTag("nearby-station-$ticon")),
+            useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(line.right.value, end.right.value, 0.5f)
+        assertTrue("Expected the distance on the kind's line", end.top < line.top + (line.bottom - line.top) / 2)
     }
 
-    @Test fun theTiconGaugeShowsItsJmaNeighbourByProvider() {
+    @Test fun theTiconGaugeShowsItsJmaNeighbourByKindDistanceAndBearing() {
         val card = nearbyCard(ticon, jma)
-        assertTrue(card, card.endsWith(". Tide · JMA, ENE"))
+        assertTrue(card, card.endsWith(". Tide, 3.7 nm ENE"))
+    }
+
+    /** A caption too long for one line puts the distance on the next, still at the end edge. */
+    @Test fun aLongCaptionPutsTheDistanceOnTheNextLineAtTheEnd() {
+        awaitCatalog()
+        val neighbour = station(ticon)
+        val preferences = model.readingPreferences.value
+        compose.setContent {
+            Column(Modifier.testTag("narrow").width(220.dp)) {
+                io.openwaters.slackwater.android.stations.StationCard(neighbour, null, Instant.now(), preferences,
+                    { time, threshold -> model.card(neighbour.id, time, threshold) }, null, Modifier.testTag("long"),
+                    caption = listOf("Gezeiten · TICON-4 · Angezeigt"), captionEnd = "12,4 sm von Alt-Maizuru")
+            }
+        }
+        fun bounds(tag: String) = compose.onNode(hasTestTag(tag) and hasAnyAncestor(hasTestTag("long")), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val line = bounds("station-caption")
+        val end = bounds("station-caption-end")
+        assertEquals(line.right.value, end.right.value, 0.5f)
+        assertTrue("Expected the distance under the kind", end.top > line.top + 1.dp)
     }
 
     /** Nearby cards read at the clock the page passes, not at the moment the page opened. */
@@ -126,10 +158,9 @@ class NearbyProviderTest {
         val neighbour = station(ticon)
         val at = Instant.parse("2026-01-15T03:00:00Z")
         val preferences = model.readingPreferences.value
-        val km = io.openwaters.slackwater.android.core.station.distanceKm(station.coordinate, neighbour.coordinate)
         compose.setContent {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                io.openwaters.slackwater.android.stations.StationCard(neighbour, km, at, preferences,
+                io.openwaters.slackwater.android.stations.StationCard(neighbour, null, at, preferences,
                     { time, threshold -> model.card(neighbour.id, time, threshold) }, null, Modifier.testTag("reference"),
                     caption = listOf("caption"))
                 DetailRelated(station, null, model, {}, nearby = true, now = at)
@@ -142,7 +173,7 @@ class NearbyProviderTest {
         // Both cards load their curve; the reading and the curve's times must match the one built for [at].
         compose.waitUntil(60_000) { spoken("reference").contains("25-hour") && spoken("nearby-station-$ticon").contains("25-hour") }
         val reference = spoken("reference").substringBeforeLast(". caption")
-        assertEquals(reference, spoken("nearby-station-$ticon").substringBeforeLast(". Tide · "))
+        assertEquals(reference, spoken("nearby-station-$ticon").substringBeforeLast(". Tide, "))
     }
 
     /** Both gauges are listed, each by provider, and the one on screen is marked Shown. */

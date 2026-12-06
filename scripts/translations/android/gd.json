@@ -304,5 +304,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "Clò-bhuail an clàr",
-  "detail_add_to_calendar": "Cuir ris a' mhìosachan"
+  "detail_add_to_calendar": "Cuir ris a' mhìosachan",
+  "kind_tide": "Seòl-mara",
+  "kind_current": "Sruth"
 }

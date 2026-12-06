@@ -306,5 +306,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "Priontáil an tábla",
-  "detail_add_to_calendar": "Cuir leis an bhféilire"
+  "detail_add_to_calendar": "Cuir leis an bhféilire",
+  "kind_tide": "Taoide",
+  "kind_current": "Sruth"
 }

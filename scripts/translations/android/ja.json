@@ -300,5 +300,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "表を印刷",
-  "detail_add_to_calendar": "カレンダーに追加"
+  "detail_add_to_calendar": "カレンダーに追加",
+  "kind_tide": "潮汐",
+  "kind_current": "潮流"
 }

@@ -90,9 +90,14 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
         val shown = ranked.filter { filter == null || it.identity.series == filter }.take(6)
         shown.forEach { row ->
             key(row.id) {
-                StationCard(row.identity, row.distanceKm, now, prefs, { at, threshold -> model.card(row.id, at, threshold) }, { open(row.id) },
+                // The distance is the caption's, so the card face gives none, as iOS's Nearby and the choosers do.
+                val distance = stringResource(R.string.list_distance_nm, formatNauticalMiles(row.distanceKm, LocalConfiguration.current.locales[0]))
+                StationCard(row.identity, null, now, prefs, { at, threshold -> model.card(row.id, at, threshold) }, { open(row.id) },
                     Modifier.testTag("nearby-station-${row.id.value}"),
-                    caption = listOf(kindLabel(row.identity), bearingText(station.coordinate, row.identity.coordinate)))
+                    caption = listOf(kindName(row.identity)),
+                    // A station shown as 0.0 nm away has no bearing worth giving.
+                    captionEnd = if (row.distanceKm < 0.05 * 1.852) distance
+                        else stringResource(R.string.card_value_unit, distance, bearingText(station.coordinate, row.identity.coordinate)))
             }
         }
         if (shown.isNotEmpty()) NearbyMap(station, shown, open)

@@ -303,4 +303,6 @@
     <string name="detail_chart_hodograph">"Hodograph"</string>
     <string name="detail_print_table">"Print Table"</string>
     <string name="detail_add_to_calendar">"Add to Calendar"</string>
+    <string name="kind_tide">"Tide"</string>
+    <string name="kind_current">"Current"</string>
 </resources>
