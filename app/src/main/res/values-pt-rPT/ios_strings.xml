@@ -102,6 +102,7 @@
     <string name="kind_tide_source">"Maré · %1$s"</string>
     <string name="kind_tide_chs">"Maré · CHS"</string>
     <string name="kind_current_noaa">"Corrente · NOAA"</string>
+    <string name="kind_current_source">"Corrente · %1$s"</string>
     <string name="kind_current_chs">"Corrente · CHS"</string>
     <string name="chooser_distance_from">"%1$s de %2$s"</string>
     <string name="chooser_you">"si"</string>

@@ -53,6 +53,20 @@ class IwlsTidePreviewSourceTest {
         assertEquals(points, fresh.fetch(station, now))
     }
 
+
+    @Test fun canonicalChsKeySelectsTheExactPublicCode(): Unit = runBlocking {
+        val directory = IwlsStationDirectory(folder.root, IwlsTransport {
+            IwlsResponse(200, """[
+                {"id":"nearer","code":"07121","officialName":"Test Port","latitude":49,"longitude":-123,"timeSeries":[{"code":"wlp"}]},
+                {"id":"water","code":"07120","officialName":"Other name","latitude":49,"longitude":-123.01,"timeSeries":[{"code":"wlp"}]}
+            ]""", null)
+        })
+        assertEquals("water", directory.resolve(station.copy(id = StationId("chs/07120")), "wlp", now).id)
+        assertThrows(IwlsException.Permanent::class.java) {
+            runBlocking { directory.resolve(station.copy(id = StationId("chs/07120")), "wcsp1", now) }
+        }
+    }
+
     @Test fun staleListSurvivesRefreshFailureButNeverSwallowsCancellation() {
         val cached = folder.newFile("IwlsStations.json")
         cached.writeText(list)

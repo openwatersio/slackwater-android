@@ -199,8 +199,7 @@ internal fun kindLabel(station: StationIdentity): String {
         provider == "NOAA" -> stringResource(if (tide) R.string.kind_tide_noaa else R.string.kind_current_noaa)
         provider == "CHS" -> stringResource(if (tide) R.string.kind_tide_chs else R.string.kind_current_chs)
         tide -> stringResource(R.string.kind_tide_source, provider)
-        // As on iOS, every current that is not CHS's is NOAA's; NearbyProviderTest holds the catalog to that.
-        else -> stringResource(R.string.kind_current_noaa)
+        else -> stringResource(R.string.kind_current_source, provider)
     }
 }
 

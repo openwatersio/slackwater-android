@@ -102,6 +102,7 @@
     <string name="kind_tide_source">"Gezeiten · %1$s"</string>
     <string name="kind_tide_chs">"Gezeiten · CHS"</string>
     <string name="kind_current_noaa">"Strömung · NOAA"</string>
+    <string name="kind_current_source">"Strömung · %1$s"</string>
     <string name="kind_current_chs">"Strömung · CHS"</string>
     <string name="chooser_distance_from">"%1$s von %2$s entfernt"</string>
     <string name="chooser_you">"dir"</string>

@@ -22,6 +22,9 @@ class StationProviderTest {
     @Test fun canadianStationsAreCHS() {
         assertEquals("CHS", provider("chs-07795", StationKind.CanadianTide))
         assertEquals("CHS", provider("chs-current-gate-01", StationKind.CanadianCurrent))
+        assertEquals("CHS", provider("chs/07795", StationKind.CanadianTide))
+        assertEquals("CHS", provider("chs/07487", StationKind.CanadianCurrent))
+        assertEquals("Slackwater", provider("slackwater/1-malibu", StationKind.DerivedGate))
     }
 
     @Test fun anUnknownPrefixFallsBackToTheCatalogSourceThenThePrefix() {

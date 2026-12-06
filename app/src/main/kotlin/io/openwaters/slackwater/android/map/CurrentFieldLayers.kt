@@ -11,6 +11,7 @@ import io.openwaters.slackwater.android.core.map.FillCell
 import io.openwaters.slackwater.android.core.map.currentSpeedColor
 import io.openwaters.slackwater.android.core.map.triangleContains
 import io.openwaters.slackwater.android.core.station.Coordinate
+import io.openwaters.slackwater.android.core.station.StationId
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.*
 import org.maplibre.android.style.layers.FillLayer
@@ -23,10 +24,12 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 
+internal data class CurrentStationDirection(val id: StationId, val center: Coordinate, val bearing: Double)
+
 internal data class CurrentMapFields(
     val fill: List<FillCell>,
     val patches: List<FillCell>,
-    val dodd: Pair<Coordinate, Double>? = null,
+    val dodd: CurrentStationDirection? = null,
 )
 
 internal class CurrentFieldFeatures(val fill: FeatureCollection, val patches: FeatureCollection)
@@ -56,7 +59,7 @@ private fun direction(center: Coordinate, bearing: Double) =
     Feature.fromGeometry(center.point()).apply { addNumberProperty("bearing", bearing) }
 
 internal fun CurrentMapFields.features(): CurrentFieldFeatures {
-    fun features(cells: List<FillCell>, exclusions: List<FillCell>, stationDirection: Pair<Coordinate, Double>? = null): FeatureCollection {
+    fun features(cells: List<FillCell>, exclusions: List<FillCell>, stationDirection: CurrentStationDirection? = null): FeatureCollection {
         val result = ArrayList<Feature>(cells.size * 2 + 1)
         for (cell in cells) {
             val vertices = cell.polygon
@@ -71,8 +74,8 @@ internal fun CurrentMapFields.features(): CurrentFieldFeatures {
                 result.add(direction(center, cell.bearingDeg))
             }
         }
-        stationDirection?.let { (center, bearing) ->
-            result.add(direction(center, bearing).apply { addStringProperty("id", "chs-dodd-narrows") })
+        stationDirection?.let { (id, center, bearing) ->
+            result.add(direction(center, bearing).apply { addStringProperty("id", id.value) })
         }
         return FeatureCollection.fromFeatures(result)
     }

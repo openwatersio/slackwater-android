@@ -19,11 +19,13 @@ data class StationIdentity(
     val timezone: String? = null,
     val source: String? = null,
     val license: String? = null,
+    val legacyId: StationId? = null,
 )
 
 private val providerNames = mapOf(
     "noaa" to "NOAA", "ticon" to "TICON-4", "jma" to "JMA", "dmi" to "DMI",
     "linz" to "LINZ", "kartverket" to "Kartverket", "jhod" to "Japan Coast Guard",
+    "chs" to "CHS", "slackwater" to "Slackwater",
 )
 
 /** Whose data the station is, as Nearby cards print it: "NOAA", "JMA", "CHS". Proper names, never translated. */
