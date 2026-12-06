@@ -292,6 +292,9 @@ internal class TidePreviewDownloads(
 
     fun downloadTarget(id: StationId): StationId = automaticReferences[id] ?: id
 
+    /** Whether the station's download is cancelled, so the automatic queue leaves it alone until it is requested. */
+    fun cancelled(id: StationId): Flow<Boolean> = cancelledTargets.map { downloadTarget(id) in it }.distinctUntilChanged()
+
     fun stationState(id: StationId, includeAutomaticPending: Boolean = true): Flow<TideDownloadState?> =
         combine(states, progress, network, cancelledTargets) { rows, automatic, paused, cancelled ->
             val target = downloadTarget(id)

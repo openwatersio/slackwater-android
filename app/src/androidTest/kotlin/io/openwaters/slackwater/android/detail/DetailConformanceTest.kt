@@ -391,11 +391,22 @@ class DetailConformanceTest {
             compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.tide_download_saved)).assertExists()
             compose.onNodeWithTag("detailTimeline").assertExists()
             compose.onNodeWithText("Set an alert").assertDoesNotExist()
+            // The preview fetches the rest on its own, so it offers no download until that download is cancelled.
+            compose.onNodeWithText("Download for offline use").assertDoesNotExist()
+            runBlocking { TidePreviewDownloads.get(context).cancel(id) }
+            compose.waitUntil(30_000) { compose.onAllNodesWithText("Download for offline use").fetchSemanticsNodes().isNotEmpty() }
+            runBlocking { UserStateStore.get(context).downloads.resumeAutomaticDownloads(listOf(id)) }
+            compose.waitUntil(30_000) { compose.onAllNodesWithText("Download for offline use").fetchSemanticsNodes().isEmpty() }
             runBlocking { store.write(id, ModelKind.TIDE, JSONObject("""{"offset":1.0,"constituents":[{"name":"M2","amplitude":1.2,"phase":10}]}""")) }
             compose.waitUntil(60_000) { compose.onAllNodesWithText("Set an alert", substring = true).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Predictions available through", substring = true).assertDoesNotExist()
+            // A station with predictions keeps no standing download button: Slackwater downloads on its own.
+            compose.onNodeWithText("Download for offline use").assertDoesNotExist()
         } finally {
-            runBlocking { store.remove(id, ModelKind.TIDE); store.remove(id, ModelKind.TIDE_PREVIEW) }
+            runBlocking {
+                UserStateStore.get(context).downloads.resumeAutomaticDownloads(listOf(id))
+                store.remove(id, ModelKind.TIDE); store.remove(id, ModelKind.TIDE_PREVIEW)
+            }
         }
     }
 
