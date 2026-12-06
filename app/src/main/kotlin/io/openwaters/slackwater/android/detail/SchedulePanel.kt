@@ -11,7 +11,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.*
 import java.time.format.TextStyle
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.LocalDate
 import java.time.Duration
 import io.openwaters.slackwater.android.core.timeline.TimelineMode
@@ -108,7 +107,17 @@ internal fun SchedulePanel(
             }
             val isOpen = expanded == key
             val disclosure = stringResource(if (isOpen) R.string.panel_expanded else R.string.panel_collapsed)
-            val dayDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale).format(day.date)
+            // The locale's abbreviated month and day, written by ICU as the week bar writes its range ("Dec. 6" in
+            // English (Canada)), with the year only outside this one. The calendar is Gregorian throughout, matching
+            // the date the row stands for and the year it is compared by, whatever calendar the locale prefers.
+            val dayDate = remember(locale, day.date, today.year) {
+                val skeleton = if (day.date.year == today.year) "MMMd" else "yMMMd"
+                val gregorian = android.icu.util.ULocale.forLocale(locale).setKeywordValue("calendar", "gregorian")
+                android.icu.text.DateFormat.getInstanceForSkeleton(skeleton, gregorian).apply {
+                    timeZone = android.icu.util.TimeZone.GMT_ZONE
+                    (calendar as? android.icu.util.GregorianCalendar)?.gregorianChange = java.util.Date(Long.MIN_VALUE)
+                }.format(java.util.Date(day.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()))
+            }
             Row(Modifier.fillMaxWidth().testTag("schedule-day-${day.date}").clickable {
                 expanded = if (isOpen) null else key
             }.semantics { stateDescription = disclosure }.heightIn(min = 48.dp).padding(vertical = 4.dp),
