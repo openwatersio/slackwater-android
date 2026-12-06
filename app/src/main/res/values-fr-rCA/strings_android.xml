@@ -305,4 +305,6 @@
     <string name="detail_chart_hodograph">"Hodograph"</string>
     <string name="detail_print_table">"Imprimer le tableau"</string>
     <string name="detail_add_to_calendar">"Ajouter au calendrier"</string>
+    <string name="kind_tide">"Marée"</string>
+    <string name="kind_current">"Courant"</string>
 </resources>

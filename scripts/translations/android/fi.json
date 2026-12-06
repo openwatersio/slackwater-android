@@ -300,5 +300,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "Tulosta taulukko",
-  "detail_add_to_calendar": "Lisää kalenteriin"
+  "detail_add_to_calendar": "Lisää kalenteriin",
+  "kind_tide": "Vuorovesi",
+  "kind_current": "Virtaus"
 }

@@ -300,5 +300,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "Print Table",
-  "detail_add_to_calendar": "Add to Calendar"
+  "detail_add_to_calendar": "Add to Calendar",
+  "kind_tide": "Tide",
+  "kind_current": "Current"
 }

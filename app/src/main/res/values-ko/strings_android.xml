@@ -303,4 +303,6 @@
     <string name="detail_chart_hodograph">"Hodograph"</string>
     <string name="detail_print_table">"표 인쇄"</string>
     <string name="detail_add_to_calendar">"캘린더에 추가"</string>
+    <string name="kind_tide">"조석"</string>
+    <string name="kind_current">"조류"</string>
 </resources>

@@ -300,5 +300,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "Tabelle drucken",
-  "detail_add_to_calendar": "Zum Kalender hinzufügen"
+  "detail_add_to_calendar": "Zum Kalender hinzufügen",
+  "kind_tide": "Gezeiten",
+  "kind_current": "Strömung"
 }

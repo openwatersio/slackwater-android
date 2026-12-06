@@ -72,7 +72,8 @@ internal fun StationChooser(
             stringResource(R.string.chooser_distance_from,
                 stringResource(R.string.list_distance_nm, formatNauticalMiles(choice.distanceKm, locale)), it)
         }
-        choice.id to listOfNotNull(kindLabel(choice.identity), shownNote.takeIf { choice.id == shown }, distance)
+        // The chooser keeps the provider: two gauges at one place differ only by it.
+        choice.id to (listOfNotNull(kindLabel(choice.identity), shownNote.takeIf { choice.id == shown }) to distance)
     }
     var selectedId by rememberSaveable(shown?.value) { mutableStateOf(shown?.value) }
     val revealCard = remember(choices) { choices.associate { it.id to BringIntoViewRequester() } }
@@ -108,7 +109,7 @@ internal fun StationChooser(
                                 Modifier.bringIntoViewRequester(revealCard.getValue(choice.id))
                                     .testTag("$tag-${choice.id.value}").semantics { selected = isSelected }
                                     .then(if (isSelected) Modifier.border(1.5.dp, WaterColors.primary, RoundedCornerShape(24.dp)) else Modifier),
-                                caption = captions.getValue(choice.id))
+                                caption = captions.getValue(choice.id).first, captionEnd = captions.getValue(choice.id).second)
                         }
                     }
                     TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.close)) }
@@ -121,7 +122,7 @@ internal fun StationChooser(
 @Composable
 private fun StationChooserMap(
     choices: List<RankedStation>,
-    captions: Map<StationId, List<String>>,
+    captions: Map<StationId, Pair<List<String>, String?>>,
     selectedId: StationId?,
     modifier: Modifier,
     onSelect: (StationId) -> Unit,
@@ -148,7 +149,8 @@ private fun StationChooserMap(
         choices.zip(centers).forEach { (choice, point) ->
             val isSelected = choice.id == selectedId
             val shape = if (choice.identity.series == StationSeries.Tide) RectangleShape else CircleShape
-            val label = (listOf(chooserPlaceLabel(choice.identity)) + captions.getValue(choice.id)).joinToString(", ")
+            val (lead, end) = captions.getValue(choice.id)
+            val label = (listOf(chooserPlaceLabel(choice.identity)) + lead + listOfNotNull(end)).joinToString(", ")
             Box(
                 Modifier.absoluteOffset { IntOffset(point.x.roundToInt() - halfTarget, point.y.roundToInt() - halfTarget) }
                     .zIndex(if (isSelected) 1f else 0f)

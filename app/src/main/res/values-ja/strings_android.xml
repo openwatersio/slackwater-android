@@ -303,4 +303,6 @@
     <string name="detail_chart_hodograph">"Hodograph"</string>
     <string name="detail_print_table">"表を印刷"</string>
     <string name="detail_add_to_calendar">"カレンダーに追加"</string>
+    <string name="kind_tide">"潮汐"</string>
+    <string name="kind_current">"潮流"</string>
 </resources>

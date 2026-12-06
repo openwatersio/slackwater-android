@@ -300,5 +300,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "Udskriv tabel",
-  "detail_add_to_calendar": "Føj til kalender"
+  "detail_add_to_calendar": "Føj til kalender",
+  "kind_tide": "Tidevand",
+  "kind_current": "Strøm"
 }

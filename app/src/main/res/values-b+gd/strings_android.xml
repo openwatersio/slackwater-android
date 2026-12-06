@@ -307,4 +307,6 @@
     <string name="detail_chart_hodograph">"Hodograph"</string>
     <string name="detail_print_table">"Clò-bhuail an clàr"</string>
     <string name="detail_add_to_calendar">"Cuir ris a\' mhìosachan"</string>
+    <string name="kind_tide">"Seòl-mara"</string>
+    <string name="kind_current">"Sruth"</string>
 </resources>

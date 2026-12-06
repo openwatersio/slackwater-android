@@ -303,4 +303,6 @@
     <string name="detail_chart_hodograph">"Hodograph"</string>
     <string name="detail_print_table">"Tulosta taulukko"</string>
     <string name="detail_add_to_calendar">"Lisää kalenteriin"</string>
+    <string name="kind_tide">"Vuorovesi"</string>
+    <string name="kind_current">"Virtaus"</string>
 </resources>

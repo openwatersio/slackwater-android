@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -203,13 +204,19 @@ internal fun kindLabel(station: StationIdentity): String {
     }
 }
 
+/** "Tide" or "Current" alone, as Nearby's caption gives it (#305). */
+@Composable
+internal fun kindName(station: StationIdentity): String =
+    stringResource(if (station.series == StationSeries.Tide) R.string.kind_tide else R.string.kind_current)
+
 /**
  * One station as a single tap target, or a plain element when [onOpen] is null: name and region on the left, the
  * live reading on the right, and the 25-hour curve behind them. Reading and curve are computed when the card
  * appears and again whenever [now] moves, which the list advances every 60 seconds.
  *
  * A [caption], as Nearby and the choosers give (list §6), prints below the card and belongs to it: the card and its
- * caption are one tap target and one spoken element, the caption heard last.
+ * caption are one tap target and one spoken element, the caption heard last. [captionEnd], a distance, sits at the
+ * caption line's end edge and is heard after the rest.
  */
 @Composable
 internal fun StationCard(
@@ -222,6 +229,7 @@ internal fun StationCard(
     modifier: Modifier = Modifier,
     actions: List<CustomAccessibilityAction> = emptyList(),
     caption: List<String> = emptyList(),
+    captionEnd: String? = null,
     download: @Composable () -> StationDownloadStatus? = { stationDownloadStatus(station, now) },
 ) {
     var data by remember(station.id) { mutableStateOf<CardData?>(null) }
@@ -277,7 +285,8 @@ internal fun StationCard(
     val label = if (downloadStatus != null) downloadStatus.label?.let { stringResource(it) }
         else if (reading == CardReading.Unavailable) stringResource(R.string.card_unavailable) else null
     val spokenStatus = downloadStatus?.let { stringResource(it.spoken) } ?: label
-    val spoken = listOfNotNull(identity, text?.spoken, spokenStatus, spokenCurve, caption.joinToString(", ").ifEmpty { null })
+    val spoken = listOfNotNull(identity, text?.spoken, spokenStatus, spokenCurve,
+        (caption + listOfNotNull(captionEnd)).joinToString(", ").ifEmpty { null })
         .joinToString(". ")
     // Every card holds the curve's height while it loads, and a waiting Canadian card keeps it with a data-free
     // skeleton, so the list does not jump when data arrives. A station with no curve at all settles once to the
@@ -296,7 +305,7 @@ internal fun StationCard(
     val faceSize = Modifier.fillMaxWidth().heightIn(min = if (showsCurve) 168.dp else 96.dp)
     val loading = data == null
     val approximate = data?.approximate == true
-    if (caption.isEmpty()) {
+    if (caption.isEmpty() && captionEnd == null) {
         CardFace(station, distance, text, label, downloadStatus, loading, pending, showsCurve, curve, zone, approximate,
             curveValue, modifier.then(faceSize).then(target))
         return
@@ -304,8 +313,37 @@ internal fun StationCard(
     Column(modifier.fillMaxWidth().then(target), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         CardFace(station, distance, text, label, downloadStatus, loading, pending, showsCurve, curve, zone, approximate,
             curveValue, faceSize)
-        Text(caption.joinToString(" · "), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        CaptionLine(caption.joinToString(" · ").ifEmpty { null }, captionEnd)
+    }
+}
+
+/**
+ * The kind at the start and the distance at the end, as iOS's StationChoiceCard lays them out. When the two don't fit
+ * on one line the distance goes on the next, still at the end edge.
+ */
+@Composable
+private fun CaptionLine(lead: String?, end: String?) {
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.roundToPx() }
+    androidx.compose.ui.layout.Layout(content = {
+        if (lead != null) Text(lead, style = MaterialTheme.typography.bodySmall, color = ink)
+        if (end != null) Text(end, Modifier.testTag("station-caption-end"), style = MaterialTheme.typography.bodySmall, color = ink,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("station-caption")) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val leadMeasurable = if (lead != null) measurables.first() else null
+        val endMeasurable = if (end != null) measurables.last() else null
+        val oneLine = leadMeasurable == null || endMeasurable == null ||
+            leadMeasurable.maxIntrinsicWidth(Int.MAX_VALUE) + gap + endMeasurable.maxIntrinsicWidth(Int.MAX_VALUE) <= width
+        val leadPlaced = leadMeasurable?.measure(loose)
+        val endPlaced = endMeasurable?.measure(loose)
+        val height = if (oneLine) maxOf(leadPlaced?.height ?: 0, endPlaced?.height ?: 0)
+            else (leadPlaced?.height ?: 0) + (endPlaced?.height ?: 0)
+        layout(width, height) {
+            leadPlaced?.placeRelative(0, 0)
+            endPlaced?.placeRelative(width - endPlaced.width, if (oneLine) 0 else leadPlaced?.height ?: 0)
+        }
     }
 }
 

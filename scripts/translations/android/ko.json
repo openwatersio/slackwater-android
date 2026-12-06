@@ -300,5 +300,7 @@
   "detail_chart_curve": "Curve",
   "detail_chart_hodograph": "Hodograph",
   "detail_print_table": "표 인쇄",
-  "detail_add_to_calendar": "캘린더에 추가"
+  "detail_add_to_calendar": "캘린더에 추가",
+  "kind_tide": "조석",
+  "kind_current": "조류"
 }
