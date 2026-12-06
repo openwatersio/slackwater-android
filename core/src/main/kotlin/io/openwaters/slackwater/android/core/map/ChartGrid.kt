@@ -64,7 +64,8 @@ fun desiredChartPacks(fix: Coordinate?, stations: Collection<StationIdentity>): 
         if (south >= north) continue
         val west = station.longitude - longitudeDelta
         val east = station.longitude + longitudeDelta
-        val key = "station/${station.id.value}"
+        // MapLibre stores this key in the downloaded region metadata.
+        val key = "station/${(station.legacyId ?: station.id).value}"
         fun detail(w: Double, e: Double, suffix: String = "") = ChartPackSpec(key + suffix, south, w, north, e, 9, 12)
         when {
             west < -180 -> {

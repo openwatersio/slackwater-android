@@ -102,6 +102,7 @@
     <string name="kind_tide_source">"Tidvatten · %1$s"</string>
     <string name="kind_tide_chs">"Tidvatten · CHS"</string>
     <string name="kind_current_noaa">"Ström · NOAA"</string>
+    <string name="kind_current_source">"Ström · %1$s"</string>
     <string name="kind_current_chs">"Ström · CHS"</string>
     <string name="chooser_distance_from">"%1$s från %2$s"</string>
     <string name="chooser_you">"du"</string>

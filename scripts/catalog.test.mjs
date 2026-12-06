@@ -35,10 +35,10 @@ test('credits include notices for the pinned MapLibre distribution', async () =>
 
 test('Canadian assets contain only reviewed identity and recipe fields', async () => {
     const fields = {
-        'chs-stations.json': 'aliases id latitude longitude name region timezone',
+        'chs-stations.json': 'aliases available checked_at id latitude legacyID live longitude name region stationCode timezone',
         'chs-tombstones.json': 'id latitude longitude name region',
-        'chs-gates.json': 'aliases hwLagMinutes id latitude longitude lwLagMinutes magnitudeNote name reference referenceName region timezone',
-        'chs-current-gates.json': 'aliases clause fitDays id latitude longitude magnitudeNote missContext name nearBar online onlineMiss provisionalSlackMinutes recipe region slackBoundMinutes tideReference timezone value',
+        'chs-gates.json': 'aliases hwLagMinutes id latitude legacyID longitude lwLagMinutes magnitudeNote name reference referenceName region timezone',
+        'chs-current-gates.json': 'aliases clause fitDays id latitude legacyID longitude magnitudeNote missContext name nearBar online onlineMiss provisionalSlackMinutes recipe region slackBoundMinutes stationCode tideReference timezone value',
     };
     for (const [file, keys] of Object.entries(fields)) {
         const allowed = new Set(keys.split(' '));

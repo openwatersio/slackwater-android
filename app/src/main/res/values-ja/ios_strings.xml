@@ -102,6 +102,7 @@
     <string name="kind_tide_source">"潮汐 · %1$s"</string>
     <string name="kind_tide_chs">"潮汐 · CHS"</string>
     <string name="kind_current_noaa">"潮流 · NOAA"</string>
+    <string name="kind_current_source">"潮流 · %1$s"</string>
     <string name="kind_current_chs">"潮流 · CHS"</string>
     <string name="chooser_distance_from">"%2$sから%1$s"</string>
     <string name="chooser_you">"現在地"</string>

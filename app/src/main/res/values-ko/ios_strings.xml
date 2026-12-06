@@ -102,6 +102,7 @@
     <string name="kind_tide_source">"조석 · %1$s"</string>
     <string name="kind_tide_chs">"조석 · CHS"</string>
     <string name="kind_current_noaa">"조류 · NOAA"</string>
+    <string name="kind_current_source">"조류 · %1$s"</string>
     <string name="kind_current_chs">"조류 · CHS"</string>
     <string name="chooser_distance_from">"%2$s에서 %1$s"</string>
     <string name="chooser_you">"내 위치"</string>

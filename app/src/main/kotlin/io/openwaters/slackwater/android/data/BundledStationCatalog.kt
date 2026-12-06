@@ -24,6 +24,10 @@ class BundledStationCatalog(private val assets: AssetManager) : StationCatalog {
 
     override suspend fun resolve(id: StationId): StationResolution = withContext(Dispatchers.IO) { index.resolve(id) }
 
+    internal fun legacyChsModelIds(): Map<StationId, StationId> =
+        index.identities.filter { it.kind == StationKind.CanadianTide || it.kind == StationKind.CanadianCurrent }
+            .mapNotNull { station -> station.legacyId?.let { station.id to it } }.toMap()
+
     private fun read(name: String): String =
         assets.open("slackwater/$name.json").bufferedReader().use { it.readText() }
 
@@ -47,6 +51,7 @@ class BundledStationCatalog(private val assets: AssetManager) : StationCatalog {
                         timezone = if (row.has("timezone")) row.getString("timezone") else null,
                         source = if (kind == StationKind.Restricted) row.getString("source") else null,
                         license = if (kind == StationKind.Restricted) row.getString("license") else null,
+                        legacyId = (row.opt("legacyID") as? String)?.let(::StationId),
                     ))
                 }
             }
