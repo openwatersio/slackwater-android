@@ -11,6 +11,7 @@ import io.openwaters.slackwater.speedAt
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -52,6 +53,19 @@ data class CurveExtreme(
 ) {
     enum class Kind { TIDE, CURRENT, DERIVED }
 }
+
+data class InkSize(val width: Float, val height: Float) {
+    fun boxAt(centreX: Float, centreY: Float) =
+        InkBox(centreX - width / 2, centreY - height / 2, centreX + width / 2, centreY + height / 2)
+}
+
+/** A label's printed area on the canvas, for keeping labels off one another. */
+data class InkBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    fun overlaps(other: InkBox) = left < other.right && other.left < right && top < other.bottom && other.top < bottom
+}
+
+/** A reading hanging [toward] below (1) or above (-1) its extreme at [time], with the [ink] it would print. */
+class HangingReading(val time: Instant, val toward: Int, val ink: List<InkBox>)
 
 data class CurveRun(val start: Instant, val end: Instant) {
     operator fun contains(time: Instant) = time >= start && time <= end
@@ -135,31 +149,48 @@ class CardCurve(
             ?.let { if (it.high) AxisInk.HIGH else AxisInk.LOW }
     }
 
+    /** Whether [axisMoments] are tide turns, each the time of a reading, rather than slacks and window openings. */
+    val axisTimesAreTurns: Boolean get() = !schematic && !includesZero
+
     enum class AxisInk { HIGH, LOW, SLACK }
 
     companion object {
         val SAMPLE_STEP: Duration = Duration.ofMinutes(10)
 
         /**
-         * The axis times a card prints, in time order: clear of both edges, each at least a time's width after the
-         * last one kept. [minGap] widens the gap for a time printed wider than the nominal one, as at large text.
+         * The order labels claim their space in: upcoming before past, and nearer to [now] first. Where two crowd
+         * each other the next event keeps its label, not one that has already happened.
+         */
+        fun <T> claimOrder(items: List<T>, now: Instant, time: (T) -> Instant): List<T> =
+            items.sortedWith(compareBy<T> { time(it) < now }.thenBy { Duration.between(now, time(it)).abs() })
+
+        /**
+         * The axis times a card prints, in time order: clear of both edges, and each at least a time's width from
+         * every time kept before it. [minGap] widens the gap for a time printed wider than the nominal one, as at
+         * large text.
+         *
+         * Times are taken in time order, which fits the most of them. With [claimFrom], the card's now, they are
+         * taken in [claimOrder] instead, so of two crowded tide turns the upcoming one keeps its time, as it keeps
+         * its reading where the two readings collide. That order can fit one time fewer where many crowd, so it is for tide turns only: slack times crowd
+         * as a rule and carry no reading.
          */
         fun thinAxisMoments(
             moments: List<Instant>,
             x: (Instant) -> Float,
             width: Float,
             minGap: Float = CardCurveStyle.AXIS_MIN_GAP,
+            claimFrom: Instant? = null,
         ): List<Instant> {
             val gap = max(minGap, CardCurveStyle.AXIS_MIN_GAP)
             val edge = max(CardCurveStyle.AXIS_EDGE_MARGIN, gap / 2)
             val kept = mutableListOf<Instant>()
-            for (time in moments.sorted()) {
+            for (time in if (claimFrom != null) claimOrder(moments, claimFrom) { it } else moments.sorted()) {
                 val at = x(time)
                 if (at < edge || at > width - edge) continue
-                if (kept.isNotEmpty() && at - x(kept.last()) < gap) continue
+                if (kept.any { abs(at - x(it)) < gap }) continue
                 kept += time
             }
-            return kept
+            return kept.sorted()
         }
 
         /** +1 hangs below the dot, -1 above: the preferred side, unless that would leave the plot. */
@@ -169,6 +200,37 @@ class CardCurve(
             } else {
                 if (dotY - CardCurveStyle.HANG_REACH < 0) 1 else -1
             }
+
+        /** The centres of a reading's pointer and value hanging [toward] off [dotY], in pixels at [dp] per dp. */
+        fun hangCentres(dotY: Float, toward: Int, dp: Float = 1f): Pair<Float, Float> {
+            val hang = dotY + toward * CardCurveStyle.HANG_OFFSET * dp
+            return (hang - toward * CardCurveStyle.HANG_GLYPH_GAP * dp) to (hang + toward * CardCurveStyle.HANG_VALUE_GAP * dp)
+        }
+
+        /**
+         * The boxes a reading's pointer and value cover, each centred on [dotX] at its [hangCentres]. They stay
+         * separate: one box around both would claim the empty space beside the narrower pointer.
+         */
+        fun hangingInk(dotX: Float, dotY: Float, toward: Int, glyph: InkSize?, value: InkSize?, dp: Float = 1f): List<InkBox> {
+            val (glyphY, valueY) = hangCentres(dotY, toward, dp)
+            return listOfNotNull(glyph?.boxAt(dotX, glyphY), value?.boxAt(dotX, valueY))
+        }
+
+        /**
+         * The readings a card prints, of those that fit within its edges. A reading hanging down onto a printed
+         * time is hidden rather than drawn over it. So is one landing on a reading that claimed its place first, in
+         * [claimOrder]: a flip can put neighbouring readings on the same side.
+         */
+        fun printedReadings(readings: List<HangingReading>, now: Instant, timeInk: List<InkBox>): List<HangingReading> {
+            val printed = mutableListOf<HangingReading>()
+            for (reading in claimOrder(readings, now) { it.time }) {
+                fun lands(on: List<InkBox>) = reading.ink.any { box -> on.any(box::overlaps) }
+                if (reading.toward > 0 && lands(timeInk)) continue
+                if (printed.any { lands(it.ink) }) continue
+                printed += reading
+            }
+            return printed
+        }
 
         /**
          * A current peak's reading prefers below a crest and above a trough, judged against the velocity ten
