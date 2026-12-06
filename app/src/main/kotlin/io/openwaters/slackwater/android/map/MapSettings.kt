@@ -41,6 +41,8 @@ internal fun MapSettings(replay: (suspend () -> Unit)?, close: () -> Unit,
     val prefs = reading.getOrNull() ?: ReadingPreferences()
     val save = rememberSettingsEdit()
     var premiumOpen by rememberSaveable { mutableStateOf(false) }
+    var alertsOpen by rememberSaveable { mutableStateOf(false) }
+    var calendarsOpen by rememberSaveable { mutableStateOf(false) }
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.settings_title)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(stringResource(R.string.map_tide_units), style = MaterialTheme.typography.titleSmall)
@@ -66,7 +68,7 @@ internal fun MapSettings(replay: (suspend () -> Unit)?, close: () -> Unit,
                 onSky = { show -> save {
                     if (!store.changeSkyVisibility(show) { access.current().allows(Instant.now()) }) premiumOpen = true
                 } },
-                onSupport = { premiumOpen = true })
+                onSupport = { premiumOpen = true }, onAlerts = { alertsOpen = true }, onCalendars = { calendarsOpen = true })
             io.openwaters.slackwater.android.shortcuts.PredictionShortcutsMenu()
             AboutSettingsLinks()
             var replaying by remember { mutableStateOf(false) }
@@ -92,6 +94,8 @@ internal fun MapSettings(replay: (suspend () -> Unit)?, close: () -> Unit,
             }
         }
     }, confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.close)) } })
+    if (alertsOpen) io.openwaters.slackwater.android.alerts.AlertsDialog(prefs.heightUnits(LocalConfiguration.current.locales[0])) { alertsOpen = false }
+    if (calendarsOpen) io.openwaters.slackwater.android.calendars.StationCalendarsDialog(null) { calendarsOpen = false }
     if (premiumOpen) {
         if (BuildConfig.PREMIUM_ENABLED) PremiumSheet(onClose = { premiumOpen = false })
         else AlertDialog(onDismissRequest = { premiumOpen = false },

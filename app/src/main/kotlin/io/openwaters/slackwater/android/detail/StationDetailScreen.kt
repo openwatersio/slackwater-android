@@ -23,7 +23,6 @@ import io.openwaters.slackwater.CurrentEventKind
 import io.openwaters.slackwater.ExtremeKind
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.alerts.*
-import io.openwaters.slackwater.android.calendars.StationCalendarButton
 import io.openwaters.slackwater.android.core.planning.AlertTrigger
 import io.openwaters.slackwater.android.core.prediction.*
 import io.openwaters.slackwater.android.core.station.*
@@ -254,7 +253,6 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
             if (station != null) {
                 if (live) {
                     if (!missing && (station.kind != StationKind.CanadianCurrent || metadata != null) && (!gate || detail != null)) {
-                        StationCalendarButton(station.id)
                         Text(stringResource(R.string.detail_notice), style = MaterialTheme.typography.bodySmall)
                         DetailProvenance(station, metadata, detail?.ready, metadata?.currentReferenceName
                             ?: metadata?.reference?.let { data?.stations?.get(StationId(it))?.name }, prefs.speedUnit)
@@ -284,7 +282,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
     val threshold = prefs.effectiveThresholdKn(station.id)
     val supportsAlerts = cap.supports(PredictionPurpose.ALERT)
     val units = prefs.heightUnits()
-    DetailAlertControls(units) { rules, edit, showRules ->
+    DetailAlertControls(units) { rules, edit ->
         val base = remember(series, cap, state.now, threshold) {
             val next = when (series) {
                 is PredictionSeries.Tide -> series.events.firstOrNull { it.time >= state.now }?.let { AlertTrigger.TideExtreme(it.kind == ExtremeKind.HIGH) to it.time }
@@ -376,7 +374,6 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         Box(scheduleModifier.fillMaxWidth()) {
             DetailSchedule(station, timeline, prefs, repository, revision) { pick(state.anchor) }
         }
-        TextButton(onClick = showRules) { Text(stringResource(R.string.reminder_my_alerts)) }
     }
 }
 

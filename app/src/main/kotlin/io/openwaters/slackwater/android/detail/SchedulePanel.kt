@@ -30,6 +30,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.openwaters.slackwater.android.BuildConfig
 import io.openwaters.slackwater.android.map.PremiumSheet
+import io.openwaters.slackwater.android.map.SPARKLE
+import io.openwaters.slackwater.android.calendars.StationCalendarButton
+import io.openwaters.slackwater.android.calendars.StationCalendarsDialog
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.alerts.ReminderAccessStore
 import io.openwaters.slackwater.android.alerts.activeAt
@@ -48,6 +51,7 @@ internal fun SchedulePanel(
     station: StationIdentity, moment: Instant, repository: PredictionRepository,
     preferences: ReadingPreferences, modelRevision: Long,
     timeline: DetailTimeline? = null, onChooseDate: (() -> Unit)? = null,
+    endAction: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -138,16 +142,26 @@ internal fun SchedulePanel(
             }
         }
         HorizontalDivider()
-        TextButton(onClick = {
-            scope.launch {
-                val allowed = try {
-                    ReminderAccessStore.get(context).current().activeAt(Instant.now())
-                } catch (_: java.io.IOException) {
-                    false
+        // The table's last line: Print Table at the start, marked as Premium, and the caller's action at the end.
+        Row(Modifier.fillMaxWidth().testTag("schedule-actions"), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            val print = stringResource(R.string.detail_print_table)
+            val spoken = "$print, ${stringResource(R.string.settings_premium)}"
+            TextButton(onClick = {
+                scope.launch {
+                    val allowed = try {
+                        ReminderAccessStore.get(context).current().activeAt(Instant.now())
+                    } catch (_: java.io.IOException) {
+                        false
+                    }
+                    if (allowed) sheet = true else support = true
                 }
-                if (allowed) sheet = true else support = true
+            }, modifier = Modifier.weight(1f, fill = false).testTag("printable-tables-row").semantics { contentDescription = spoken }) {
+                Text(SPARKLE, Modifier.padding(end = 6.dp).clearAndSetSemantics { })
+                Text(print)
             }
-        }, modifier = Modifier.testTag("printable-tables-row")) { Text(stringResource(R.string.schedule_table_action)) }
+            endAction?.invoke(this)
+        }
     }
     if (support && BuildConfig.PREMIUM_ENABLED) StationDialogContent { PremiumSheet { support = false } }
     else if (support) AlertDialog(onDismissRequest = { support = false },
@@ -168,7 +182,12 @@ internal fun DetailSchedule(
     station: StationIdentity, timeline: DetailTimeline, preferences: ReadingPreferences,
     repository: PredictionRepository, modelRevision: Long, onChooseDate: () -> Unit,
 ) {
-    SchedulePanel(station, timeline.state.now, repository, preferences, modelRevision, timeline, onChooseDate)
+    // The panel drops its contents while a week reloads, which any saved model's change starts, so the calendars
+    // dialog lives out here. It still closes if the page loses its predictions.
+    var calendars by rememberStationDialog(false)
+    SchedulePanel(station, timeline.state.now, repository, preferences, modelRevision, timeline, onChooseDate,
+        endAction = { StationCalendarButton(Modifier.weight(1f, fill = false)) { calendars = true } })
+    if (calendars) StationCalendarsDialog(station.id) { calendars = false }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

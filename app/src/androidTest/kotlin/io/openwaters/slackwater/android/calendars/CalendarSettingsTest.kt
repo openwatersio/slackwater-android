@@ -32,9 +32,9 @@ class CalendarSettingsTest {
         try {
             runBlocking { access.update(ReminderEntitlement.Free) }
             compose.openStation("Friday Harbor", "San Juan Island")
-            // The loaded chart moves the calendar button below the schedule.
-            compose.waitUntil(60_000) { compose.onAllNodesWithTag("detailTimeline").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("Station calendars").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            // Add to Calendar ends the schedule, which draws once the chart has loaded.
+            compose.waitUntil(60_000) { compose.onAllNodesWithTag("add-to-calendar").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("add-to-calendar").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             // Availability evaluates the same full forecast horizon as publishing.
             compose.waitUntil(90_000) { compose.onAllNodes(hasText("Publish calendar") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Publish calendar").performClick()

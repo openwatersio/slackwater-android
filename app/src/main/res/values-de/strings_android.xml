@@ -301,4 +301,6 @@
     <string name="calendar_no_window">"%1$s, kein Zeitfenster unter %2$s"</string>
     <string name="detail_chart_curve">"Curve"</string>
     <string name="detail_chart_hodograph">"Hodograph"</string>
+    <string name="detail_print_table">"Tabelle drucken"</string>
+    <string name="detail_add_to_calendar">"Zum Kalender hinzufügen"</string>
 </resources>

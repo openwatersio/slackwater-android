@@ -300,5 +300,7 @@
   "calendar_window_start": "%1$s, por debajo de %2$s",
   "calendar_no_window": "%1$s, sin intervalo por debajo de %2$s",
   "detail_chart_curve": "Curve",
-  "detail_chart_hodograph": "Hodograph"
+  "detail_chart_hodograph": "Hodograph",
+  "detail_print_table": "Imprimir tabla",
+  "detail_add_to_calendar": "Añadir al calendario"
 }

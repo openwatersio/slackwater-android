@@ -303,4 +303,6 @@
     <string name="calendar_no_window">"%1$s, nessun intervallo al di sotto di %2$s"</string>
     <string name="detail_chart_curve">"Curve"</string>
     <string name="detail_chart_hodograph">"Hodograph"</string>
+    <string name="detail_print_table">"Stampa tabella"</string>
+    <string name="detail_add_to_calendar">"Aggiungi al calendario"</string>
 </resources>

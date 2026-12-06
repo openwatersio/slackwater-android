@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,17 +41,25 @@ private fun Context.hasCalendarAccess() = permissions.all { checkSelfPermission(
 private data class CalendarRow(val id: StationId, val title: String)
 private data class Removal(val row: CalendarRow, val count: Int)
 
+/** Opens the station calendars dialog. Its caller keeps the dialog, so a schedule that reloads can't close it. */
 @Composable
-internal fun StationCalendarButton(current: StationId) {
-    var open by rememberStationDialog(false)
-    TextButton(onClick = { open = true }) { Text(stringResource(R.string.station_calendars_title)) }
-    if (open) Dialog(onDismissRequest = { open = false }) {
-        StationDialogContent { Surface(shape = MaterialTheme.shapes.large) { CalendarSettingsScreen(current) { open = false } } }
+internal fun StationCalendarButton(modifier: Modifier = Modifier, open: () -> Unit) {
+    // It ends the schedule's last line, so a label that wraps keeps to the end edge.
+    TextButton(onClick = open, modifier = modifier.testTag("add-to-calendar")) {
+        Text(stringResource(R.string.detail_add_to_calendar), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+}
+
+/** Every favorite and subscribed station, with [current] first when there is one. */
+@Composable
+internal fun StationCalendarsDialog(current: StationId?, close: () -> Unit) {
+    Dialog(onDismissRequest = close) {
+        StationDialogContent { Surface(shape = MaterialTheme.shapes.large) { CalendarSettingsScreen(current, close) } }
     }
 }
 
 @Composable
-private fun CalendarSettingsScreen(current: StationId, close: () -> Unit) {
+private fun CalendarSettingsScreen(current: StationId?, close: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { CalendarRepository.get(context) }
     val catalog = remember { BundledStationCatalog(context.assets) }
@@ -61,7 +70,7 @@ private fun CalendarSettingsScreen(current: StationId, close: () -> Unit) {
     val revision by remember { ModelStore.get(context).revision }.collectAsState()
     val scope = rememberCoroutineScope()
     val now = entitlementClock(access, subscriptions.mapNotNull { it.trialEnd })
-    val ids = (listOf(current) + favorites?.getOrNull()?.favorites.orEmpty() + subscriptions.map { it.stationId }).distinct()
+    val ids = (listOfNotNull(current) + favorites?.getOrNull()?.favorites.orEmpty() + subscriptions.map { it.stationId }).distinct()
     val rows by produceState(emptyList<CalendarRow>(), ids) {
         value = ids.map { id ->
             val resolution = catalog.resolve(id)

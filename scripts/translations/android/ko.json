@@ -298,5 +298,7 @@
   "calendar_window_start": "%1$s, %2$s 미만",
   "calendar_no_window": "%1$s, %2$s 미만인 시간대 없음",
   "detail_chart_curve": "Curve",
-  "detail_chart_hodograph": "Hodograph"
+  "detail_chart_hodograph": "Hodograph",
+  "detail_print_table": "표 인쇄",
+  "detail_add_to_calendar": "캘린더에 추가"
 }

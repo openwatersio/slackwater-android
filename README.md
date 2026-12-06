@@ -75,7 +75,7 @@ The monthly free day is separate: it runs on the device's clock and needs no con
 
 ## Android reminders
 
-The alert editor previews station events offline. Saving a reminder requires a current Premium entitlement or active free day. The first save on Android 13 or later asks for notification permission. A denial keeps the rule available in My alerts. Enable notifications for Slackwater and its Station reminders channel in Android settings to resume delivery.
+The alert editor previews station events offline. Saving a reminder requires a current Premium entitlement or active free day. The first save on Android 13 or later asks for notification permission. A denial keeps the rule available in Settings under My alerts. Enable notifications for Slackwater and its Station reminders channel in Android settings to resume delivery.
 
 Android may defer reminders in Doze or when exact alarms are unavailable. The app uses one-shot alarms and rechecks the station prediction, notification access and entitlement before posting. Tapping a notification opens the station at the event time. Android can restart a closed app to deliver an alarm. After a user force-stop, open Slackwater to rebuild the schedule. Reboot, package replacement and clock changes restore eligible entries within the saved horizon.
 
@@ -83,7 +83,7 @@ Reminders use Android notification and boot permissions. Declaring special exact
 
 ## Station calendars
 
-Open **Station calendars** from a station to publish the next 90 days of tide turns, slack windows or derived slacks, plus visible lunar eclipses. Each station and series has a local Android calendar. Events open the station at the event time and have no reminders. Publishing requires read and write calendar access.
+Open **Add to Calendar** under a station's schedule, or **Station calendars** in Settings, to publish the next 90 days of tide turns, slack windows or derived slacks, plus visible lunar eclipses. Each station and series has a local Android calendar. Events open the station at the event time and have no reminders. Publishing requires read and write calendar access.
 
 A subscription started with purchased Premium keeps publishing after lapse. A free-day subscription stops when the free day ends, resumes during a later free day, and becomes a purchased subscription if the user buys Premium. Android schedules refresh and expiry work. If execution or calendar access is blocked, already-published events can remain until the next successful reconciliation. Opening Slackwater retries pending work.
 
@@ -91,7 +91,7 @@ Removing a favorite keeps its calendar subscription. Removing the subscription a
 
 ## Printable tide and current tables
 
-Read a station’s seven-day schedule for free. With Premium or an active free day, open **Printable tables** to preview a week starting on the schedule’s selected day or the calendar month containing that day. Share exports the preview as a PDF, and Print opens Android’s print dialog. The document uses the station’s time zone, the selected reading units and local Letter or A4 paper sizing.
+Read a station’s seven-day schedule for free. With Premium or an active free day, open **Print Table** under the schedule to preview a week starting on the schedule’s selected day or the calendar month containing that day. Share exports the preview as a PDF, and Print opens Android’s print dialog. The document uses the station’s time zone, the selected reading units and local Letter or A4 paper sizing.
 
 Tables use predictions already on the device. For online current gates and Canadian tide previews, the PDF identifies the covered dates within the requested period. Sharing grants the receiving app read access to that PDF.
 

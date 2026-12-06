@@ -301,4 +301,6 @@
     <string name="calendar_no_window">"%1$s, ingen periode under %2$s"</string>
     <string name="detail_chart_curve">"Curve"</string>
     <string name="detail_chart_hodograph">"Hodograph"</string>
+    <string name="detail_print_table">"Skriv ut tabell"</string>
+    <string name="detail_add_to_calendar">"Legg til i kalender"</string>
 </resources>

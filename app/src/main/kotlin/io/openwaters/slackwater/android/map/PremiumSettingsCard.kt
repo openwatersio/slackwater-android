@@ -1,5 +1,6 @@
 package io.openwaters.slackwater.android.map
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,7 +17,8 @@ import androidx.compose.ui.unit.dp
 import io.openwaters.slackwater.android.BuildConfig
 import io.openwaters.slackwater.android.R
 
-private const val SPARKLE = "✦"
+/** The Premium mark, shown before a feature that needs Premium. */
+internal const val SPARKLE = "✦"
 private const val SKY = "☾"
 
 /**
@@ -24,7 +26,8 @@ private const val SKY = "☾"
  * null until the purchase record loads, so a supporter is never shown the sale first.
  */
 @Composable
-internal fun PremiumSettingsCard(showSky: Boolean, purchased: Boolean?, onSky: (Boolean) -> Unit, onSupport: () -> Unit) {
+internal fun PremiumSettingsCard(showSky: Boolean, purchased: Boolean?, onSky: (Boolean) -> Unit, onSupport: () -> Unit,
+                                  onAlerts: () -> Unit = {}, onCalendars: () -> Unit = {}) {
     val leaf = MaterialTheme.colorScheme.primary
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest,
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -47,6 +50,14 @@ internal fun PremiumSettingsCard(showSky: Boolean, purchased: Boolean?, onSky: (
                     }
                     Text(stringResource(R.string.settings_sky_footnote), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            // Alerts §§7.4–7.5: the saved alerts and the station calendars, each a row that opens its list.
+            for ((label, open) in listOf(R.string.reminder_my_alerts to onAlerts, R.string.station_calendars_title to onCalendars)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = open),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(label), Modifier.weight(1f))
+                    Text("›", Modifier.clearAndSetSemantics { }, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (BuildConfig.PREMIUM_ENABLED && purchased != null) {
