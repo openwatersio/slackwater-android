@@ -577,6 +577,11 @@
       "english": "Current · NOAA"
     },
     {
+      "name": "kind_current_source",
+      "key": "Current · %@",
+      "english": "Current · %1$s"
+    },
+    {
       "name": "kind_current_chs",
       "key": "Current · CHS",
       "english": "Current · CHS"
