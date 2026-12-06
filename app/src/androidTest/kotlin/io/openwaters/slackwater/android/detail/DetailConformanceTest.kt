@@ -255,12 +255,12 @@ class DetailConformanceTest {
                 compose.onNodeWithTag("schedule-week").performScrollTo().performClick()
                 compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.panel_choose_date)).assertExists()
                 compose.onNodeWithText(context.getString(android.R.string.cancel)).performClick()
-                compose.onNodeWithText("Previous week").performClick()
+                compose.onNodeWithContentDescription("Previous week").performClick()
                 compose.waitUntil(60_000) { compose.onAllNodesWithTag("detailTimeline").fetchSemanticsNodes().isNotEmpty() }
                 assertFalse(started.isCompleted)
                 // Back to the uncovered week: the timeline still holds the time chosen on the covered one.
-                compose.waitUntil(30_000) { compose.onAllNodesWithText("Next week").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText("Next week").performScrollTo().performClick()
+                compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("Next week").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithContentDescription("Next week").performScrollTo().performClick()
                 compose.waitUntil(60_000) { compose.onAllNodesWithText("No saved predictions cover this week.", substring = true).fetchSemanticsNodes().isNotEmpty() }
                 // The "instead" card loads again off the main thread and lands above the report button, as on the
                 // first visit, so the page waits for it before reporting.

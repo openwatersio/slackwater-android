@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.openwaters.slackwater.android.BuildConfig
 import io.openwaters.slackwater.android.map.PremiumSheet
@@ -184,10 +186,22 @@ internal fun ScheduleWeekBar(start: LocalDate, end: LocalDate, moment: Instant, 
         }.format(android.icu.util.DateInterval(start.atStartOfDay(zone).toInstant().toEpochMilli(),
             end.atStartOfDay(zone).toInstant().toEpochMilli()))
     }
-    if (choose == null) Text(range) else TextButton(onClick = choose, modifier = Modifier.testTag("schedule-week")) { Text("▦  $range  ›") }
-    if (change != null) Row {
-        TextButton(onClick = { change(-1) }) { Text(stringResource(R.string.schedule_earlier)) }
-        TextButton(onClick = { change(1) }) { Text(stringResource(R.string.schedule_later)) }
+    val label = @Composable {
+        if (choose == null) Text(range, textAlign = TextAlign.Center)
+        else TextButton(onClick = choose, modifier = Modifier.testTag("schedule-week")) { Text("▦  $range  ›", textAlign = TextAlign.Center) }
+    }
+    // A preview's range stands alone at the start, as the title above it does.
+    if (change == null) return label()
+    // One row: previous week at the start edge, the range (the date picker when it opens one) centred, next week at
+    // the end edge. The arrows mirror in right-to-left layouts, as Material's date picker does.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { change(-1) }) {
+            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.schedule_earlier))
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { label() }
+        IconButton(onClick = { change(1) }) {
+            Icon(painterResource(R.drawable.ic_arrow_forward), stringResource(R.string.schedule_later))
+        }
     }
 }
 

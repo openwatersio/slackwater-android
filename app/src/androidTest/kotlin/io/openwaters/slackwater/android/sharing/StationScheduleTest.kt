@@ -26,7 +26,7 @@ class StationScheduleTest {
             compose.openStation("Friday Harbor", "San Juan Island")
             compose.waitUntil(30_000) { compose.onAllNodesWithTag("printable-tables-row").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Schedule").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Next week").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Next week").performScrollTo().performClick()
             compose.waitUntil(30_000) { compose.onAllNodesWithTag("printable-tables-row").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("printable-tables-row").performScrollTo().performClick()
             compose.onNodeWithText(if (BuildConfig.PREMIUM_ENABLED) "Slackwater Premium" else "Support Slackwater").assertIsDisplayed()

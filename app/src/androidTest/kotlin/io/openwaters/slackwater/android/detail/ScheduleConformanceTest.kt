@@ -22,6 +22,7 @@ import io.openwaters.slackwater.android.data.ReadingPreferences
 import java.time.*
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -52,6 +53,13 @@ class ScheduleConformanceTest {
         }
         fun row(t: Instant) = compose.onNodeWithTag("schedule-event-$t")
         compose.waitUntil(30_000) { compose.onAllNodesWithTag("schedule-event-$first").fetchSemanticsNodes().isNotEmpty() }
+        // The week controls share one row: previous week, the range, next week, in that order.
+        val (back, week, next) = listOf(compose.onNodeWithContentDescription("Previous week"),
+            compose.onNodeWithTag("schedule-week"), compose.onNodeWithContentDescription("Next week"))
+            .map { it.getUnclippedBoundsInRoot() }
+        assertTrue("Expected previous, range, next from left to right", back.right <= week.left && week.right <= next.left)
+        for (bounds in listOf(back, next)) assertTrue("Expected the arrows level with the range",
+            bounds.top < week.bottom && week.top < bounds.bottom)
         row(first).assertIsSelected()
         row(repeat).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(repeat, timeline.state.selected) }
@@ -97,8 +105,8 @@ class ScheduleConformanceTest {
         compose.onNodeWithTag("schedule-event-${start.plusSeconds(900)}").assertDoesNotExist()
         compose.onNodeWithTag("schedule-day-${day.plusDays(1)}").assertDoesNotExist()
         compose.onNodeWithTag("schedule-week").assertDoesNotExist()
-        compose.onNodeWithText("Previous week").assertDoesNotExist()
-        compose.onNodeWithText("Next week").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Previous week").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Next week").assertDoesNotExist()
     }
 
     @Test fun visibleEclipsesUseTheScheduleLabels() {
