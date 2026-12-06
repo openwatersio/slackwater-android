@@ -347,7 +347,9 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
             }
         }
         if (station.kind == StationKind.CanadianTide || cap == StationCapabilities.PROVISIONAL_CURRENT) {
-            TideDownloadControls(station.id, StationListModel.get(LocalContext.current), includeAutomaticPending = cap != StationCapabilities.FITTED_TIDE)
+            TideDownloadControls(station.id, StationListModel.get(LocalContext.current),
+                includeAutomaticPending = cap != StationCapabilities.FITTED_TIDE,
+                offer = if (cap == StationCapabilities.FITTED_TIDE) DownloadOffer.NEVER else DownloadOffer.AFTER_CANCEL)
         }
         if (timeline.mode == TimelineMode.ONLINE) {
             val today = state.now.atZone(timeline.zone).toLocalDate()
