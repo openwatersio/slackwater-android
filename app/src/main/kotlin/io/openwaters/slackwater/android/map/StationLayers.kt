@@ -38,7 +38,8 @@ private fun pinColor(state: String) = when (state) {
 
 private fun size(base: Double) = interpolate(exponential(1.7), zoom(), stop(6, base * 0.4), stop(12.5, base * 1.8))
 
-internal class StationLayers(private val style: Style, fieldsEnabled: Boolean = true) {
+/** With [names] false, pins carry only their readings, as on the detail page's Nearby map. */
+internal class StationLayers(private val style: Style, fieldsEnabled: Boolean = true, names: Boolean = true) {
     val fields: CurrentFieldLayers?
     private val pins = GeoJsonSource(PINS, FeatureCollection.fromFeatures(emptyList()))
     private val location = GeoJsonSource(FIX, FeatureCollection.fromFeatures(emptyList()))
@@ -83,7 +84,7 @@ internal class StationLayers(private val style: Style, fieldsEnabled: Boolean = 
                 textAnchor(anchor), textOffset(arrayOf(0f, offset))).also { it.minZoom = min }
         if (captions != null) {
             style.addSource(captions)
-            style.addLayer(caption("station-names", "name", 10.5f, "top", 1.1f))
+            if (names) style.addLayer(caption("station-names", "name", 10.5f, "top", 1.1f))
             style.addLayer(caption("station-readings", "reading", 9.5f, "bottom", -1.1f))
         }
         style.addLayer(CircleLayer("user-fix", FIX).withProperties(circleColor("#3085ff"),

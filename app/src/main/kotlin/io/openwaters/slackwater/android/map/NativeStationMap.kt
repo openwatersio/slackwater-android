@@ -52,6 +52,7 @@ internal fun NativeStationMap(
     localOnly: Boolean = false,
     retryTimeoutMillis: Long = 30_000L,
     fieldsEnabled: Boolean = true,
+    stationNames: Boolean = true,
     fields: CurrentFieldFeatures? = null,
     showCurrentStations: Boolean = true,
     frame: List<Coordinate>? = null,
@@ -151,7 +152,7 @@ internal fun NativeStationMap(
                 }
             }
         }
-        DisposableEffect(ready, styleRequest, styleUrl, localOnly, fieldsEnabled) {
+        DisposableEffect(ready, styleRequest, styleUrl, localOnly, fieldsEnabled, stationNames) {
             var active = true
             var usingLocal = false
             layers = null
@@ -160,7 +161,7 @@ internal fun NativeStationMap(
                 usingLocal = true
                 reportStatus(status)
                 ready.setStyle(Style.Builder().fromJson("""{"version":8,"sources":{},"layers":[{"id":"offline-ground","type":"background","paint":{"background-color":"#152256"}}]}""")) {
-                    if (active) layers = StationLayers(it, fieldsEnabled)
+                    if (active) layers = StationLayers(it, fieldsEnabled, stationNames)
                 }
             }
             val fallback = Runnable { useLocal(BasemapStatus.Slow) }
@@ -178,7 +179,7 @@ internal fun NativeStationMap(
                 ready.setStyle(styleUrl) {
                     if (active && !usingLocal) {
                         view.removeCallbacks(fallback)
-                        layers = StationLayers(it, fieldsEnabled)
+                        layers = StationLayers(it, fieldsEnabled, stationNames)
                         reportStatus(BasemapStatus.Ready)
                     }
                 }

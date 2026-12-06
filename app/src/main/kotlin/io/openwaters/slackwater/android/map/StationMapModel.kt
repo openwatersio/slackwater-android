@@ -55,18 +55,29 @@ class StationMapModel(context: Context, private val models: ModelStore = ModelSt
         val format = PinFormat(context, prefs)
         visibleStations(bounds, zoom, candidates, selected).map { candidate ->
             currentCoroutineContext().ensureActive()
-            val station = candidate.station
-            readPinRecord(StationMapPin(station, MapPinState())) {
-                val detailed = zoom >= PIN_READING_MIN_ZOOM
-                when (station.kind) {
-                    StationKind.Tide -> StationMapPin(station, bundledTide(station.id, at, detailed, format))
-                    StationKind.Current -> StationMapPin(station, bundledCurrent(station.id, at, detailed, format, referenceEvents))
-                    StationKind.Restricted, StationKind.Retired -> StationMapPin(station, MapPinState())
-                    else -> canadian(station, at, detailed, format)
-                }
-            }
+            pin(candidate.station, at, zoom >= PIN_READING_MIN_ZOOM, format)
         }
     }
+
+    /** Exactly [stations], each with its full reading, as the detail page's Nearby map shows them. */
+    suspend fun pinsFor(stations: List<StationIdentity>, at: Instant, prefs: ReadingPreferences = ReadingPreferences()):
+        List<StationMapPin> = withContext(Dispatchers.Default) {
+        val format = PinFormat(context, prefs)
+        stations.map { station ->
+            currentCoroutineContext().ensureActive()
+            pin(station, at, detailed = true, format)
+        }
+    }
+
+    private suspend fun pin(station: StationIdentity, at: Instant, detailed: Boolean, format: PinFormat): StationMapPin =
+        readPinRecord(StationMapPin(station, MapPinState())) {
+            when (station.kind) {
+                StationKind.Tide -> StationMapPin(station, bundledTide(station.id, at, detailed, format))
+                StationKind.Current -> StationMapPin(station, bundledCurrent(station.id, at, detailed, format, referenceEvents))
+                StationKind.Restricted, StationKind.Retired -> StationMapPin(station, MapPinState())
+                else -> canadian(station, at, detailed, format)
+            }
+        }
 
     private inline fun <T> readPinRecord(fallback: T, read: () -> T): T = try {
         read()

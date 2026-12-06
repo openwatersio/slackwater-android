@@ -100,7 +100,7 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
                         else stringResource(R.string.card_value_unit, distance, bearingText(station.coordinate, row.identity.coordinate)))
             }
         }
-        if (shown.isNotEmpty()) NearbyMap(station, shown, open)
+        if (shown.isNotEmpty()) NearbyMap(station, shown, now, prefs, open)
     } else {
         val paired = meta?.pairedTide?.let { catalog?.byId?.get(it) }
         val opposite = ranked.firstOrNull { it.distanceKm <= HERO_CROSS_SERIES_RADIUS_KM && it.identity.series != station.series }
