@@ -49,11 +49,13 @@ internal class DetailRecords(private val assets: AssetManager) {
         val rawId = group.keys().asSequence().firstOrNull { group.optString(it) == parts[1] }
             ?: routes.optJSONObject("former")?.optJSONObject(if (tide) "tide" else "current")?.optString(parts[1])?.takeIf { group.has(it) }
             ?: return null
-        val id = StationId(if (tide || rawId.startsWith("chs-")) rawId else "current:$rawId")
+        val id = if (tide || rawId.startsWith("chs-") || rawId.startsWith("chs/") || rawId.startsWith("slackwater/")) {
+            StationId(rawId)
+        } else StationId("current:$rawId")
         val time = parts.getOrNull(2)?.let {
             try { java.time.OffsetDateTime.parse(it).takeIf { stamp -> stamp.year in 1..9999 }?.toInstant() ?: return null } catch (_: java.time.format.DateTimeParseException) { return null }
         }
-        return id to time
+        return catalog.resolve(id).id to time
     }
 
     fun metadata(station: StationIdentity): DetailMetadata {

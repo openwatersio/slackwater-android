@@ -223,7 +223,8 @@ class StationListModel internal constructor(
             RemovedStation(
                 id = id,
                 lastKnown = (resolved as? StationResolution.Known)?.identity,
-                withdrawnByChs = resolved is StationResolution.Tombstone && id.value.startsWith("chs-"),
+                withdrawnByChs = resolved is StationResolution.Tombstone &&
+                    (id.value.startsWith("chs-") || id.value.startsWith("chs/")),
             )
         }
         StationListState(

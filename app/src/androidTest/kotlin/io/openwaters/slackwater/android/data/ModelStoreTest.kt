@@ -42,6 +42,31 @@ class ModelStoreTest {
 
     private fun StoredModel.ready() = (this as? StoredModel.Ready ?: throw AssertionError("expected a model, got $this"))
 
+    @Test fun exactChsRenamePreservesCachedModelsAndRemovalDoesNotRestoreTheLegacyFile() = withStore { previous, directory ->
+        val canonical = StationId("chs/07120")
+        val legacy = StationId("chs-victoria")
+        val other = StationId("chs-unrelated")
+        previous.write(legacy, ModelKind.TIDE, model(2.0))
+        previous.write(other, ModelKind.TIDE, model(9.0))
+        val store = ModelStore(directory, legacyIds = { mapOf(canonical to legacy) })
+        assertEquals(setOf(canonical, other), store.storedIds(ModelKind.TIDE))
+        val retained = store.read(canonical, ModelKind.TIDE).ready().record
+        assertEquals(canonical.value, retained.getString(ModelStore.STATION_FIELD))
+        assertEquals(2.0, retained.getDouble("offset"), 0.0)
+        assertEquals(legacy.value, previous.read(legacy, ModelKind.TIDE).ready().record.getString(ModelStore.STATION_FIELD))
+        store.write(canonical, ModelKind.TIDE, model(3.0))
+        assertEquals(3.0, store.read(canonical, ModelKind.TIDE).ready().record.getDouble("offset"), 0.0)
+        store.remove(canonical, ModelKind.TIDE)
+        assertEquals(StoredModel.Missing, store.read(canonical, ModelKind.TIDE))
+        assertEquals(StoredModel.Missing, previous.read(legacy, ModelKind.TIDE))
+        assertEquals(setOf(other), store.storedIds(ModelKind.TIDE))
+
+        previous.write(legacy, ModelKind.TIDE, model(4.0))
+        val revision = store.revisionFor(canonical).first()
+        store.remove(canonical, ModelKind.TIDE)
+        assertEquals(revision + 1, store.revisionFor(canonical).first())
+    }
+
     @Test fun stationRevisionOnlyAdvancesForWritesToThatStation() = withStore { store, _ ->
         val revision = store.revisionFor(millBay)
         assertEquals(0L, revision.first())

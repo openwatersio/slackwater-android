@@ -69,16 +69,20 @@ sealed interface StoredModel {
  * Records keep fields this build does not know, so a field that describes the fit or its data (a window, a recipe
  * stamp) needs a new [SCHEMA_VERSION]: an older build rewriting the record would otherwise keep a stale value.
  *
- * A record stays under the ID it was fitted for and is never read for that station's successor, whose datums can
- * differ. Use one store per directory, in one process: [get] is that store, and its writes are serialized in memory.
+ * A legacy file can serve its canonical CHS key when the catalog records the exact identity migration.
+ * Use one store per directory, in one process: [get] is that store, and its writes are serialized in memory.
  * An [IOException] after the rename (a failed directory sync) means the new record is in place but may not survive
  * a power loss.
  */
 class ModelStore internal constructor(
     private val directory: File,
     private val currentTier: (StationId) -> ModelKind? = { null },
+    legacyIds: () -> Map<StationId, StationId> = { emptyMap() },
     private val invalidate: suspend (StationId, ModelKind) -> Unit = { _, _ -> },
 ) {
+    private val legacyByCanonical by lazy(legacyIds)
+    private val canonicalByLegacy by lazy { legacyByCanonical.entries.associate { (id, legacy) -> legacy to id } }
+
     private suspend fun invalidateFit(id: StationId, kind: ModelKind) {
         if (kind == ModelKind.TIDE || kind == ModelKind.CURRENT) invalidate(id, kind)
     }
@@ -104,6 +108,16 @@ class ModelStore internal constructor(
 
     private fun readFile(id: StationId, kind: ModelKind): StoredModel {
         if (!permitted(id, kind)) return StoredModel.Missing
+        val current = readStoredFile(id, kind)
+        if (current != StoredModel.Missing) return current
+        val legacy = legacyByCanonical[id] ?: return current
+        return when (val stored = readStoredFile(legacy, kind)) {
+            is StoredModel.Ready -> StoredModel.Ready(stored.version, stored.record.put(STATION_FIELD, id.value).toString())
+            else -> stored
+        }
+    }
+
+    private fun readStoredFile(id: StationId, kind: ModelKind): StoredModel {
         val file = fileFor(id, kind)
         val bytes = try {
             file.readBytes()
@@ -188,6 +202,7 @@ class ModelStore internal constructor(
             alertInputLock.withLock {
                 if (permitted(id, kind)) {
                     invalidateFit(id, kind)
+                    legacyByCanonical[id]?.let { delete(it, kind, notifyAs = id) }
                     delete(id, kind)
                 } else {
                     removeObsolete(id, kind)
@@ -196,19 +211,19 @@ class ModelStore internal constructor(
         }
     }
 
-    private fun delete(id: StationId, kind: ModelKind) {
+    private fun delete(id: StationId, kind: ModelKind, notifyAs: StationId = id) {
         val file = fileFor(id, kind)
         if (!file.delete()) {
             if (file.exists()) throw IOException("Cannot remove $file")
             return
         }
-        publishRevision(id)
+        publishRevision(notifyAs)
         syncDirectory()
     }
 
     /** Stations with a catalog-permitted file of [kind], including unreadable records. */
     suspend fun storedIds(kind: ModelKind): Set<StationId> = withContext(Dispatchers.IO) {
-        idsOnDisk(kind).filterTo(mutableSetOf()) { permitted(it, kind) }
+        idsOnDisk(kind).map { canonicalByLegacy[it] ?: it }.filterTo(mutableSetOf()) { permitted(it, kind) }
     }
 
     private fun idsOnDisk(kind: ModelKind): Set<StationId> {
@@ -282,7 +297,7 @@ class ModelStore internal constructor(
             val gates = BundledCurrentGates(app.assets)
             return ModelStore(File(app.noBackupFilesDir, "models"), currentTier = { id ->
                 gates[id]?.let { if (it.online) ModelKind.ONLINE_WINDOW else ModelKind.CURRENT }
-            }) { id, kind ->
+            }, legacyIds = { legacyChsModelIds(app.assets) }) { id, kind ->
                 val affected = if (kind == ModelKind.TIDE) setOf(id) + dependents[id].orEmpty() else setOf(id)
                 CalendarStateStore.get(app).invalidate(affected)
             }.also { store ->

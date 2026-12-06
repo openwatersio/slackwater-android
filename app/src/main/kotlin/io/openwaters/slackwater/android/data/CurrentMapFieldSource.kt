@@ -35,11 +35,11 @@ internal class CurrentMapFieldSource(
         val anchors = field?.anchors.orEmpty().associateWith { anchor ->
             when (anchor.provider) {
                 "noaa" -> StationId("current:noaa/${anchor.stationId}")
-                "chs" -> StationId(anchor.stationId)
+                "chs" -> catalog.resolve(StationId(anchor.stationId)).id
                 else -> null
             }
         }
-        val dodd = StationId("chs-dodd-narrows")
+        val dodd = catalog.resolve(StationId("chs-dodd-narrows")).id
         val readings = (anchors.values.filterNotNull().toSet() + dodd).associateWith { id ->
             val result = currentAt(id, at)
             val ready = when (result) {

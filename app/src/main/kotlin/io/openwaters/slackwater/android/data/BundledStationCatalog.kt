@@ -81,3 +81,17 @@ internal fun derivedGatesByReference(assets: AssetManager): Map<StationId, List<
     return (0 until gates.length()).map(gates::getJSONObject)
         .groupBy({ StationId(it.getString("reference")) }, { StationId(it.getString("id")) })
 }
+
+internal fun legacyChsModelIds(assets: AssetManager): Map<StationId, StationId> = buildMap {
+    for (name in listOf("chs-stations", "chs-current-gates")) {
+        val rows = assets.open("slackwater/$name.json").bufferedReader().use { JSONArray(it.readText()) }
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONObject(i)
+            val current = row.getString("id")
+            val legacy = row.opt("legacyID") as? String ?: continue
+            if (current.startsWith("chs/") && legacy.startsWith("chs-")) {
+                put(StationId(current), StationId(legacy))
+            }
+        }
+    }
+}
