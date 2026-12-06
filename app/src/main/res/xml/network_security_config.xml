@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        IWLS's certificate chain ends at Sectigo's R46 root, which Android's own store first ships in Android 15.
+        xml-v35 replaces this file there, so those versions trust the system store alone.
+    -->
+    <domain-config>
+        <domain includeSubdomains="false">api-iwls.dfo-mpo.gc.ca</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/sectigo_root_r46" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

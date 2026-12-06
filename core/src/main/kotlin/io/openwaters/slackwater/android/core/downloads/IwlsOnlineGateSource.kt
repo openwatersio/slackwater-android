@@ -41,7 +41,8 @@ class IwlsOnlineGateSource internal constructor(cacheDirectory: File, transport:
         }
         val speeds = mutableListOf<HarmonicSample>()
         val directions = mutableListOf<HarmonicSample>()
-        val days = Duration.between(start, end).toSeconds() / 86_400.0
+        // Not toSeconds(), which Android lacks before API 31.
+        val days = Duration.between(start, end).seconds / 86_400.0
         for (chunk in IwlsFetch.chunkPlan(days, end)) {
             suspend fun series(code: String) = client.series(code, iwls.id, chunk).map {
                 HarmonicSample(Instant.ofEpochMilli(it.tMillis), it.value)
