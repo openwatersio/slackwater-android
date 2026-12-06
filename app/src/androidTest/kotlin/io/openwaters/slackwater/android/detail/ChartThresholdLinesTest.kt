@@ -75,17 +75,23 @@ class ChartThresholdLinesTest {
         (channel(this[x, rowAt(y - 4)]) + channel(this[x, rowAt(y + 4)])) / 2
 
     /**
-     * How many pixel rows' worth of the pair's 75% graph blue column [x] holds around plot y [y], over whatever lies
-     * beneath. A whole 1 dp stroke is [density] rows.
+     * How many pixel rows' worth of the pair's graph blue at [PAIR_OPACITY] column [x] holds around plot y [y], over
+     * whatever lies beneath. A dot's whole 1 dp stroke is [density] rows.
      */
     private fun PixelMap.blueInk(x: Int, y: Double): Double {
         val base = under(x, y) { it.blue }
-        return footprint(y).sumOf { (this[x, it].blue - base).toDouble() } / (0.75 * (GRAPH_BLUE - base))
+        return footprint(y).sumOf { (this[x, it].blue - base).toDouble() } / (PAIR_OPACITY * (GRAPH_BLUE - base))
     }
 
-    /** A whole blue stroke centred on plot y [y], in every column, with no warm ink (the curve) in its rows. */
-    private fun PixelMap.strokeAt(y: Double) = columns.all { x ->
-        blueInk(x, y) >= 0.75 * density && footprint(y).all { this[x, it].red < .3f }
+    /**
+     * A dotted blue line centred on plot y [y], with no warm ink (the curve) in its rows: its 1 dp dots every 4 dp
+     * leave blue ink averaging at least a quarter of a whole stroke across the columns, and gaps in at least a sixth
+     * of them.
+     */
+    private fun PixelMap.strokeAt(y: Double): Boolean {
+        if (!columns.all { x -> footprint(y).all { this[x, it].red < .3f } }) return false
+        val ink = columns.map { blueInk(it, y) }
+        return ink.average() >= 0.25 * density && ink.count { it < 0.2 * density } >= ink.size / 6
     }
 
     /** Plot ys from 2 dp either side of [y], a pixel row apart, so a stroke a little off its mark is still found. */
@@ -123,7 +129,7 @@ class ChartThresholdLinesTest {
     /**
      * The plot y of the 1 kn curve below the threshold, where the whole day is one slack window and the curve draws in
      * opaque graph blue 3.5 dp wide: the middle of the upper half's rows that hold it across the strip's right side,
-     * which is ahead of now and so at full opacity. The pair's 75% blue and the fill's gradient stay under its mean
+     * which is ahead of now and so at full opacity. The pair's dotted blue and the fill's gradient stay under its mean
      * blue there.
      */
     private fun PixelMap.windowCurveY(): Double {
@@ -134,14 +140,14 @@ class ChartThresholdLinesTest {
     }
 
     /**
-     * Where the strongest blue stroke clear of the curve's warm ink lies and how much of one it holds, for a failure
-     * message.
+     * Where the strongest blue line clear of the curve's warm ink lies and how much of a stroke its columns hold on
+     * average, for a failure message.
      */
     private fun PixelMap.strongest(): String {
         val (y, ink) = (0..(144 * density).toInt()).map { 173.0 + it / density }
             .filter { y -> columns.all { x -> footprint(y).all { this[x, it].red < .3f } } }
-            .map { y -> y to columns.minOf { blueInk(it, y) } }.maxByOrNull { it.second } ?: (Double.NaN to 0.0)
-        return "strongest blue stroke at plot y %.1f with %.2f of %.2f rows in its weakest column, %dx%d px"
+            .map { y -> y to columns.map { blueInk(it, y) }.average() }.maxByOrNull { it.second } ?: (Double.NaN to 0.0)
+        return "strongest blue line at plot y %.1f with %.2f of %.2f rows on average, %dx%d px"
             .format(y, ink, density, width, height)
     }
 

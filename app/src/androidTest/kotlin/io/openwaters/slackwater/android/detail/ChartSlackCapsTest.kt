@@ -19,6 +19,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChartSlackCapsTest {
+    private companion object { const val MONTH = 30L * 86_400 }
+
     private val slack = Instant.parse("2026-06-01T12:00:00Z")
     private val selected = slack.minusSeconds(7200)
     private val sky = Color.rgb(87, 71, 105)
@@ -35,25 +37,31 @@ class ChartSlackCapsTest {
         for (window in listOf(false, true)) {
             val nowOffsets = if (window) listOf(-72.0, 10.5, 72.0) else listOf(-72.0, 72.0)
             for (nowOffset in nowOffsets) {
-                val scene = ChartScene(series, emptyList(), if (window) 0.2 else 0.0, false)
-                val bitmap = Bitmap.createBitmap(240 * 4, 420 * 4, Bitmap.Config.ARGB_8888)
-                bitmap.eraseColor(sky)
-                val canvas = Canvas(bitmap).apply { scale(4f, 4f) }
                 val now = slack.plusSeconds((nowOffset * 200).toLong())
-                // Keep the curve on a single raster row, clear of the dashed zero line. With the window on, the
+                // Keep the curve on a single raster row, clear of the dotted zero line. With the window on, the
                 // threshold pair rides the same floor row beneath the curve, both of its lines clamped to that row, so
-                // they are that row's background.
+                // its dots are that row's background: read it from the same plot with the curve moved a month away.
                 val scale = ChartScale(3f, 1f)
-                val line = ColorUtils.setAlphaComponent(blue, 191)
-                val pair = ColorUtils.compositeColors(line, ColorUtils.compositeColors(line, sky))
-                ChartDrawing(canvas, 240f, selected, now).plot(scene, scale, emptyList(), ZoneOffset.UTC,
-                    Locale.US, DateTimeFormatter.ofPattern("HH:mm"), false, SpeedUnitKind.KNOTS,
-                    false, emptyList(), emptyList(), false, false, false, emptyList())
+                fun draw(curve: PredictionSeries.Current) =
+                    Bitmap.createBitmap(240 * 4, 420 * 4, Bitmap.Config.ARGB_8888).also { bitmap ->
+                        bitmap.eraseColor(sky)
+                        val canvas = Canvas(bitmap).apply { scale(4f, 4f) }
+                        ChartDrawing(canvas, 240f, selected, now).plot(
+                            ChartScene(curve, emptyList(), if (window) 0.2 else 0.0, false), scale, emptyList(),
+                            ZoneOffset.UTC, Locale.US, DateTimeFormatter.ofPattern("HH:mm"), false, SpeedUnitKind.KNOTS,
+                            false, emptyList(), emptyList(), false, false, false, emptyList())
+                    }
+                val bitmap = draw(series)
+                val pair = if (window) draw(series.copy(
+                    points = series.points.map { it.copy(time = it.time.plusSeconds(MONTH)) },
+                    events = series.events.map { it.copy(time = it.time.plusSeconds(MONTH)) })) else null
 
                 // 200 seconds per dp puts slack at x=156. Green ends at ±3 dp; the window ends at ±18 dp.
                 fun checkStroke(offset: Double, ink: Int?) {
-                    for ((y, background) in listOf(316.5 to if (window) pair else sky, 317.5 to fill)) {
-                        val actual = bitmap.getPixel(((156 + offset) * 4).toInt(), (y * 4).toInt())
+                    for ((y, below) in listOf(316.5 to pair, 317.5 to null)) {
+                        val px = ((156 + offset) * 4).toInt()
+                        val background = below?.getPixel(px, (y * 4).toInt()) ?: if (y < 317) sky else fill
+                        val actual = bitmap.getPixel(px, (y * 4).toInt())
                         val expected = if (ink == null) background else ColorUtils.compositeColors(
                             ColorUtils.setAlphaComponent(ink, if (offset < nowOffset) 89 else 255), background)
                         assertTrue("nowOffset=$nowOffset window=$window x=$offset y=$y expected=${Integer.toHexString(expected)} actual=${Integer.toHexString(actual)}",
@@ -72,6 +80,7 @@ class ChartSlackCapsTest {
                     checkStroke(side * (edge + 3.0), yellow)
                 }
                 bitmap.recycle()
+                pair?.recycle()
             }
         }
     }
