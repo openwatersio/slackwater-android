@@ -55,10 +55,10 @@ class StationScheduleTest {
         val norwegian = table("kartverket/ANX")
         assertEquals("Kartverket / Norwegian Mapping Authority, Hydrographic Service ANX", norwegian.source)
         assertEquals("https://slackwater.xyz/tides/andenes", norwegian.link)
-        val derived = table("chs-malibu-rapids")
+        val derived = table("slackwater/1-malibu")
         assertEquals("Point Atkinson", derived.source)
         assertEquals("https://slackwater.xyz/currents/malibu-rapids", derived.link)
-        val chs = table("chs-point-atkinson")
+        val chs = table("chs/07795")
         assertEquals("CHS", chs.source)
         assertEquals("LLWLT", chs.datum)
     }

@@ -27,7 +27,7 @@ class DetailPreviewExpiryTest {
 
     private fun verifyExpiry(resume: Boolean) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val station = StationId("chs-abbotts-harbour")
+        val station = StationId("chs/00382")
         val store = ModelStore.get(context)
         assumeTrue(runBlocking { store.read(station, ModelKind.TIDE) == StoredModel.Missing &&
             store.read(station, ModelKind.TIDE_PREVIEW) == StoredModel.Missing })

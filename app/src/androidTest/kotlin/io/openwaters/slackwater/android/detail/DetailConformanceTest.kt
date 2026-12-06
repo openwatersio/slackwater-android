@@ -31,8 +31,8 @@ class DetailConformanceTest {
 
     @Test fun onlineGateExplanationUsesLocalContextAndPrioritizesNearBarEvidence() {
         val gates = BundledCurrentGates(context.assets)
-        val arran = requireNotNull(gates[StationId("chs-arran-rapids")])
-        val beazley = requireNotNull(gates[StationId("chs-beazley-passage")])
+        val arran = requireNotNull(gates[StationId("chs/08064")])
+        val beazley = requireNotNull(gates[StationId("chs/07840")])
         val worst = context.getString(io.openwaters.slackwater.android.R.string.gate_slack_worst,
             "%.1f".format(context.resources.configuration.locales[0], arran.onlineMiss!!.value))
         assertEquals(context.getString(io.openwaters.slackwater.android.R.string.gate_rapids) + " " + worst,
@@ -70,10 +70,10 @@ class DetailConformanceTest {
     }
 
     @Test fun completedBoundedGateShowsItsBoundWithoutRequestingMoreData() =
-        gatePage("chs-blackney-passage", "Blackney Passage", 210, 45, provisional = false)
+        gatePage("chs/08272", "Blackney Passage", 210, 45, provisional = false)
 
     @Test fun provisionalGateShowsItsBoundAndRequestsMoreData() =
-        gatePage("chs-johnstone-strait-central", "Johnstone Strait - Central", 60, 35, provisional = true)
+        gatePage("chs/08246", "Johnstone Strait - Central", 60, 35, provisional = true)
 
     private fun gatePage(rawId: String, name: String, days: Int, minutes: Int, provisional: Boolean) {
         val store = ModelStore.get(context)
@@ -100,12 +100,12 @@ class DetailConformanceTest {
 
     @Test fun derivedGatePage() {
         val store = ModelStore.get(context)
-        val id = StationId("chs-point-atkinson")
+        val id = StationId("chs/07795")
         val previous = runBlocking { store.read(id, ModelKind.TIDE) }
         assertTrue(previous is StoredModel.Ready || previous is StoredModel.Missing)
         try {
             runBlocking { store.write(id, ModelKind.TIDE, JSONObject("""{"offset":1.387,"constituents":[{"name":"M2","amplitude":1.5,"phase":10}]}""")) }
-            scene("derived", "chs-malibu-rapids")
+            scene("derived", "slackwater/1-malibu")
             // The gate's metadata loads apart from the chart, so its context line can arrive after the chart does.
             val note = context.getString(io.openwaters.slackwater.android.R.string.detail_context, "9 kn flood & ebb")
             compose.waitUntil(30_000) { compose.onAllNodesWithText(note).fetchSemanticsNodes().isNotEmpty() }
@@ -151,7 +151,7 @@ class DetailConformanceTest {
     }
 
     private fun onlineGatePage(connect: Boolean, savedWeek: Boolean = false) {
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         val models = ModelStore.get(context)
         val store = OnlineWindowStore(models)
         val previous = runBlocking { models.read(id, ModelKind.ONLINE_WINDOW) }
@@ -174,7 +174,7 @@ class DetailConformanceTest {
             }, network, kotlinx.coroutines.flow.MutableStateFlow(false), { now },
         )
         val visible = androidx.compose.runtime.mutableStateOf(true)
-        val preferred = StationId("chs-blackney-passage").takeIf { !connect && !savedWeek }
+        val preferred = StationId("chs/08272").takeIf { !connect && !savedWeek }
         val previousFit = preferred?.let { runBlocking { models.read(it, ModelKind.CURRENT) } }
         if (preferred != null) assertTrue(previousFit is StoredModel.Ready || previousFit is StoredModel.Missing)
         var opened: StationId? = null
@@ -300,7 +300,7 @@ class DetailConformanceTest {
     // on its retry is the end. The strip stops at the last sample, the alert line's row reads the end-of-prediction
     // notice there, a press parks nothing, and leaving the end puts the row back.
     @Test fun onlineGateEndOfPredictionStopsTheStripAndSaysSo() {
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         val zone = java.time.ZoneId.of("America/Vancouver")
         val models = ModelStore.get(context)
         val store = OnlineWindowStore(models)
@@ -376,7 +376,7 @@ class DetailConformanceTest {
     }
 
     @Test fun waitingPageFillsInWithoutReopeningTheStation() {
-        val id = StationId("chs-abbotts-harbour")
+        val id = StationId("chs/00382")
         val store = ModelStore.get(context)
         val previous = runBlocking { store.read(id, ModelKind.TIDE) }
         val preview = runBlocking { store.read(id, ModelKind.TIDE_PREVIEW) }

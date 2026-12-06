@@ -33,7 +33,7 @@ class CanadianTidePreviewDeviceTest {
         assumeTrue(phase in listOf("queueOffline", "queueRestricted", "download", "offline"))
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val vancouver = InstrumentationRegistry.getArguments().getString("previewStation") == "vancouver"
-        val id = StationId(if (vancouver) "chs-vancouver" else "chs-victoria")
+        val id = StationId(if (vancouver) "chs/07735" else "chs/07120")
         val name = if (vancouver) "Vancouver" else "Victoria"
         val models = ModelStore.get(context)
         val intents = UserStateStore.get(context).downloads

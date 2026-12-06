@@ -23,7 +23,7 @@ class AndroidPredictionRepositoryTest {
     @Test fun malformedSiblingDoesNotDiscardReadableWeeksOrTheirMilliseconds() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = File(context.cacheDir, "mixed-online-${UUID.randomUUID()}")
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         val models = ModelStore(dir)
         val store = OnlineWindowStore(models)
         fun row(vararg seconds: Number) = JSONObject().put("times", JSONArray(seconds.toList()))
@@ -48,7 +48,7 @@ class AndroidPredictionRepositoryTest {
     @Test fun reopenedOnlineStoreReadsDisjointWeeksAndRepairsMalformedRecords() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = File(context.cacheDir, "reopened-online-${UUID.randomUUID()}")
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         val today = Instant.parse("2026-07-15T00:00:00Z")
         fun week(start: Instant) = OnlineWindowBlock(
             listOf(downloaded(start, -1.0, 20.0, 215.0), downloaded(start.plusSeconds(900), 1.0, 20.0, 215.0)), 20.0, 215.0)
@@ -90,7 +90,7 @@ class AndroidPredictionRepositoryTest {
         val models = ModelStore(dir)
         val store = OnlineWindowStore(models)
         val repo = AndroidPredictionRepository(context, models)
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         val today = Instant.parse("2026-07-15T00:00:00Z")
         // Reciprocal bearings, so each sample reverses exactly along one line and the axis speeds read as written.
         fun block(start: Instant, vararg speeds: Double) = OnlineWindowBlock(
@@ -144,7 +144,7 @@ class AndroidPredictionRepositoryTest {
             assertTrue(subordinate(ready("noaa/TEC4635",StationCapabilities.SUBORDINATE_TIDE)))
             ready("current:noaa/CHB9904",StationCapabilities.HARMONIC_CURRENT)
             ready("current:noaa/PCT3896",StationCapabilities.SUBORDINATE_CURRENT)
-            val port = "chs-point-atkinson"
+            val port = "chs/07795"
             assertEquals(PredictionResult.Unavailable(PredictionResult.Reason.MISSING_DOWNLOAD),load(port))
             val samples = JSONArray()
             for (i in 0..3) samples.put(JSONObject().put("time",start.plusSeconds(i*900L).toString()).put("height",i.toDouble()))
@@ -155,7 +155,7 @@ class AndroidPredictionRepositoryTest {
             ready(port,StationCapabilities.TIDE_PREVIEW)
             store.write(StationId(port),ModelKind.TIDE,fit())
             assertFalse(subordinate(ready(port,StationCapabilities.FITTED_TIDE)))
-            val derived = ready("chs-malibu-rapids",StationCapabilities.DERIVED_TIMING).series as PredictionSeries.Derived
+            val derived = ready("slackwater/1-malibu",StationCapabilities.DERIVED_TIMING).series as PredictionSeries.Derived
             val referenceTurns = fit().fittedTide().extremes(span.start.minusSeconds(35 * 60L), span.end.minusSeconds(25 * 60L))
             val expected = referenceTurns.map { turn ->
                 val lagMinutes = if (turn.kind == ExtremeKind.HIGH) 25 else 35
@@ -166,18 +166,18 @@ class AndroidPredictionRepositoryTest {
             // A span between two slacks holds none of its own; the nearest ones outside it give the phase.
             val (prior, next) = derived.slacks.take(2)
             val between = TimeSpan(prior.time.plusSeconds(1800), next.time.minusSeconds(1800))
-            val gap = load("chs-malibu-rapids", range = between) as PredictionResult.Ready
+            val gap = load("slackwater/1-malibu", range = between) as PredictionResult.Ready
             val gapSeries = gap.series as PredictionSeries.Derived
             assertEquals(emptyList<PredictionSeries.DerivedSlack>(), gapSeries.slacks)
             assertEquals(prior, gapSeries.before)
             assertEquals(next, gapSeries.after)
             val toward = if (next.referenceTurn == ExtremeKind.HIGH) CardCurrentState.FLOODING else CardCurrentState.EBBING
             assertEquals(CardReading.Derived(toward), cardReading(gap, between.start.plusSeconds(600)))
-            assertEquals(PredictionResult.Unavailable(PredictionResult.Reason.UNSUPPORTED_PURPOSE),load("chs-malibu-rapids",PredictionPurpose.QUERY))
+            assertEquals(PredictionResult.Unavailable(PredictionResult.Reason.UNSUPPORTED_PURPOSE),load("slackwater/1-malibu",PredictionPurpose.QUERY))
             val fits = listOf(
-                Triple("chs-blackney-passage",210,StationCapabilities.BOUNDED_CURRENT),
-                Triple("chs-johnstone-strait-central",60,StationCapabilities.PROVISIONAL_CURRENT),
-                Triple("chs-active-pass",60,StationCapabilities.FINAL_CURRENT),
+                Triple("chs/08272",210,StationCapabilities.BOUNDED_CURRENT),
+                Triple("chs/08246",60,StationCapabilities.PROVISIONAL_CURRENT),
+                Triple("chs/07527",60,StationCapabilities.FINAL_CURRENT),
             )
             for ((id,days,kind) in fits) {
                 val record = fit().put("recipe",ChsCurrentFit.STAMP).put("fitDays",days)
@@ -213,7 +213,7 @@ class AndroidPredictionRepositoryTest {
                     }
                 }
             }
-            val online = "chs-arran-rapids"
+            val online = "chs/08064"
             val block = JSONObject().put("times",JSONArray(listOf(start.epochSecond,start.epochSecond+900,start.epochSecond+3600)))
                 .put("speeds",JSONArray(listOf(-1.0,1.0,2.0))).put("floodDirection",20).put("ebbDirection",215).asDownloaded()
             store.write(StationId(online),ModelKind.ONLINE_WINDOW,block)

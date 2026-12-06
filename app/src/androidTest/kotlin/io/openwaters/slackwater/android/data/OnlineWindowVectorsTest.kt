@@ -18,7 +18,7 @@ import org.junit.Test
 /** CHS data model §4: a saved online window keeps each sample's full speed and direction. */
 class OnlineWindowVectorsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val id = StationId("chs-arran-rapids")
+    private val id = StationId("chs/08064")
     private val start = Instant.parse("2026-08-22T00:00:00Z")
     private fun t(i: Int) = start.plusSeconds(900L * i)
     private fun known(i: Int, axis: Double, speed: Double, direction: Double) = CurrentPoint(t(i), axis, speed, direction)

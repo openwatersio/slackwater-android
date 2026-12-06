@@ -147,7 +147,7 @@ class AlertEditorTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val directory = File(context.cacheDir, "alert-bound-${UUID.randomUUID()}")
         val models = ModelStore(directory)
-        val gate = station.copy(id = StationId("chs-johnstone-strait-central"), name = "Johnstone Strait", kind = StationKind.CanadianCurrent)
+        val gate = station.copy(id = StationId("chs/08246"), name = "Johnstone Strait", kind = StationKind.CanadianCurrent)
         val rule = AlertRule.forEditor(gate.id, AlertTrigger.Slack, date)
         val chart = ChartAlertSelection(gate, StationCapabilities.PROVISIONAL_CURRENT, rule.trigger, date, date)
         val fit = JSONObject("""{"offset":1,"fitDays":60,"floodDirection":20,"ebbDirection":215,

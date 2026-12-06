@@ -19,10 +19,10 @@ class ChartCoverageTest {
         assertTrue(initial.specs.any { it.key == "world" })
         val cancelSet = requests.state.first().getOrThrow().cancelled
         val station = StationListModel.get(context).catalog.value!!.stations.first { station ->
-            station.kind == StationKind.CanadianTide && station.id !in cancelSet && initial.specs.none { it.key == "station/${station.id.value}" }
+            station.kind == StationKind.CanadianTide && station.id !in cancelSet && initial.specs.none { it.key == "station/${(station.legacyId ?: station.id).value}" }
                 && kotlin.math.abs(station.latitude) < 80
         }
-        val key = "station/${station.id.value}"
+        val key = "station/${(station.legacyId ?: station.id).value}"
         val ids = listOf(station.id)
         try {
             requests.requestDownloads(ids)
