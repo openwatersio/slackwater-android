@@ -53,6 +53,18 @@ data class CurveExtreme(
     enum class Kind { TIDE, CURRENT, DERIVED }
 }
 
+data class InkSize(val width: Float, val height: Float) {
+    fun boxAt(centreX: Float, centreY: Float) =
+        InkBox(centreX - width / 2, centreY - height / 2, centreX + width / 2, centreY + height / 2)
+}
+
+/** A label's printed area on the canvas, for keeping labels off one another. */
+data class InkBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    fun overlaps(other: InkBox) = left < other.right && other.left < right && top < other.bottom && other.top < bottom
+    fun union(other: InkBox) =
+        InkBox(min(left, other.left), min(top, other.top), max(right, other.right), max(bottom, other.bottom))
+}
+
 data class CurveRun(val start: Instant, val end: Instant) {
     operator fun contains(time: Instant) = time >= start && time <= end
     val centre: Instant get() = start.plus(Duration.between(start, end).dividedBy(2))
@@ -169,6 +181,26 @@ class CardCurve(
             } else {
                 if (dotY - CardCurveStyle.HANG_REACH < 0) 1 else -1
             }
+
+        /** The centres of a reading's pointer and value hanging [toward] off [dotY], in pixels at [dp] per dp. */
+        fun hangCentres(dotY: Float, toward: Int, dp: Float = 1f): Pair<Float, Float> {
+            val hang = dotY + toward * CardCurveStyle.HANG_OFFSET * dp
+            return (hang - toward * CardCurveStyle.HANG_GLYPH_GAP * dp) to (hang + toward * CardCurveStyle.HANG_VALUE_GAP * dp)
+        }
+
+        /** The box a reading's pointer and value cover together, each centred on [dotX] at its [hangCentres]. */
+        fun hangingInk(dotX: Float, dotY: Float, toward: Int, glyph: InkSize?, value: InkSize?, dp: Float = 1f): InkBox? {
+            val (glyphY, valueY) = hangCentres(dotY, toward, dp)
+            return listOfNotNull(glyph?.boxAt(dotX, glyphY), value?.boxAt(dotX, valueY)).reduceOrNull(InkBox::union)
+        }
+
+        /**
+         * A reading hanging down onto a printed time is hidden rather than drawn over it. So is one landing on a
+         * reading already [drawn]: where a flip puts neighbouring readings on the same side, the later gives way, as
+         * the later of two crowded axis times does.
+         */
+        fun readingFits(ink: InkBox, toward: Int, timeInk: List<InkBox>, drawn: List<InkBox>): Boolean =
+            !(toward > 0 && timeInk.any { it.overlaps(ink) }) && drawn.none { it.overlaps(ink) }
 
         /**
          * A current peak's reading prefers below a crest and above a trough, judged against the velocity ten

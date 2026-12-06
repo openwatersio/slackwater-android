@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -19,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -29,6 +29,8 @@ import io.openwaters.slackwater.android.core.station.CardCurve
 import io.openwaters.slackwater.android.core.station.CardCurveStyle
 import io.openwaters.slackwater.android.core.station.CurveExtreme
 import io.openwaters.slackwater.android.core.station.CurveRun
+import io.openwaters.slackwater.android.core.station.InkBox
+import io.openwaters.slackwater.android.core.station.InkSize
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -88,6 +90,8 @@ fun CardCurveCanvas(
         drawCurve(curve, measurer, formatter, approximate, valueText, ink, showAnnotations)
     }
 }
+
+private fun TextLayoutResult.inkSize() = InkSize(size.width.toFloat(), size.height.toFloat())
 
 internal fun DrawScope.drawCurve(
     curve: CardCurve,
@@ -163,7 +167,7 @@ internal fun DrawScope.drawCurve(
     val printableFrom = curve.start.plusMillis((edge * dp / widthPx * spanMillis).toLong())
     val moments = curve.axisMoments(dpPerHour, printableFrom)
     val kept = CardCurve.thinAxisMoments(moments, { x(it) / dp }, widthPx / dp, minGap = widest)
-    val timeInk = mutableListOf<Rect>()
+    val timeInk = mutableListOf<InkBox>()
     for (time in kept) {
         val fade = if (time < curve.now) CardCurveStyle.PAST_FADE else 1f
         val color = axisTimeColor(curve.axisInk(time), ink).copy(alpha = fade)
@@ -171,13 +175,14 @@ internal fun DrawScope.drawCurve(
         val centre = Offset(x(time), size.height - TIME_BASELINE_DP * dp)
         val topLeft = Offset(centre.x - layout.size.width / 2f, centre.y - layout.size.height / 2f)
         drawText(layout, topLeft = topLeft)
-        timeInk += Rect(topLeft, Size(layout.size.width.toFloat(), layout.size.height.toFloat()))
+        timeInk += layout.inkSize().boxAt(centre.x, centre.y)
     }
 
     // Extremes: a tide turn gets a dot; every extreme gets a hanging reading unless it would leave the card or
-    // land on an axis time.
+    // land on an axis time or an earlier reading.
     val valueStyle = TextStyle(fontSize = VALUE_FONT_SP.sp, fontWeight = FontWeight.SemiBold)
     val glyphStyle = TextStyle(fontSize = GLYPH_FONT_SP.sp, fontWeight = FontWeight.Bold)
+    val drawnReadings = mutableListOf<InkBox>()
     for (extreme in curve.extremes) {
         val fade = if (extreme.time < curve.now) CardCurveStyle.PAST_FADE else 1f
         val tint = (if (extreme.high) GraphHigh else GraphLow).copy(alpha = fade)
@@ -196,16 +201,13 @@ internal fun DrawScope.drawCurve(
         }
         val glyphColor = if (extreme.kind == CurveExtreme.Kind.TIDE) tint else readingInk
         val glyph = glyphText?.let { measurer.measure(it, glyphStyle.copy(color = glyphColor)) }
-        val hang = dot.y + toward * CardCurveStyle.HANG_OFFSET * dp
-        val glyphCentre = Offset(dot.x, hang - toward * CardCurveStyle.HANG_GLYPH_GAP * dp)
-        val valueCentre = Offset(dot.x, hang + toward * CardCurveStyle.HANG_VALUE_GAP * dp)
-        // A reading hanging down onto a printed time is hidden rather than drawn over it.
-        if (toward > 0) {
-            val readingRect = listOfNotNull(
-                glyph?.let { Rect(glyphCentre - Offset(it.size.width / 2f, it.size.height / 2f), Size(it.size.width.toFloat(), it.size.height.toFloat())) },
-                value?.let { Rect(valueCentre - Offset(it.size.width / 2f, it.size.height / 2f), Size(it.size.width.toFloat(), it.size.height.toFloat())) },
-            ).reduceOrNull { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
-            if (readingRect != null && timeInk.any { it.overlaps(readingRect) }) continue
+        val (glyphY, valueY) = CardCurve.hangCentres(dot.y, toward, dp)
+        val glyphCentre = Offset(dot.x, glyphY)
+        val valueCentre = Offset(dot.x, valueY)
+        val box = CardCurve.hangingInk(dot.x, dot.y, toward, glyph?.inkSize(), value?.inkSize(), dp)
+        if (box != null) {
+            if (!CardCurve.readingFits(box, toward, timeInk, drawnReadings)) continue
+            drawnReadings += box
         }
         glyph?.let {
             val topLeft = glyphCentre - Offset(it.size.width / 2f, it.size.height / 2f)

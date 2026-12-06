@@ -129,6 +129,32 @@ class CardCurveTest {
         assertEquals(1, CardCurve.hangToward(dotY = 20f, high = false, plotHeight = 100f))
     }
 
+    // Issue #290: a 2.76 m high and a 2.71 m low near the top of a 108 dp plot, on a card about 330 dp wide over its
+    // 25 hours, as on a 1080 px phone. The low cannot hang above without leaving the plot, so both hang below.
+    private val dpPerHour = 330f / 25
+    private val plotHeight = 108f
+    private fun plotY(value: Double) = (plotHeight * (1 - (value - 0.06) / (3.30 - 0.06))).toFloat()
+    private fun reading(hours: Float, value: Double, high: Boolean): Pair<InkBox, Int> {
+        val toward = CardCurve.hangToward(plotY(value), high, plotHeight)
+        return CardCurve.hangingInk(hours * dpPerHour, plotY(value), toward, InkSize(10f, 16f), InkSize(30f, 19f))!! to toward
+    }
+
+    @Test fun aCloseHighAndLowDoNotPrintTheirReadingsOverEachOther() {
+        val (high, highToward) = reading(5f, 2.76, high = true)
+        val (low, lowToward) = reading(6.75f, 2.71, high = false)
+        assertEquals(listOf(1, 1), listOf(highToward, lowToward))
+        assertTrue(high.overlaps(low))
+        assertTrue(CardCurve.readingFits(high, highToward, emptyList(), emptyList()))
+        // The later reading gives way, as the later of two crowded axis times does.
+        assertFalse(CardCurve.readingFits(low, lowToward, emptyList(), listOf(high)))
+    }
+
+    @Test fun readingsThatClearEachOtherBothPrint() {
+        val (high, _) = reading(5f, 2.76, high = true)
+        val (low, lowToward) = reading(9f, 2.71, high = false)
+        assertTrue(CardCurve.readingFits(low, lowToward, emptyList(), listOf(high)))
+    }
+
     @Test fun aPeakIsACrestByItsApproachNotOnlyItsSign() {
         assertTrue(CardCurve.peakIsCrest(1.0, 0.8))
         // A relaxation peak in a flood that never reverses: falling into it, it is a trough.
