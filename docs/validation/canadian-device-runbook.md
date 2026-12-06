@@ -6,7 +6,7 @@ This runbook covers the checks for [Android #9](https://github.com/openwatersio/
 
 ## Before the session
 
-**Handset.** One Android 14 or later phone with a SIM and mobile data covers every section. An Android 13 or earlier phone is optional, for the foreground-only check at the end of section 2. Record the handset with `scripts/canadian-device.sh info`.
+**Handset.** One Android 14 or later phone with a SIM and mobile data covers every section. An Android 13 or earlier phone is optional, for the foreground-only check and the IWLS certificate check at the end of section 2. Record the handset with `scripts/canadian-device.sh info`.
 
 **Computer.** Turn on Developer options and USB debugging, connect the phone and accept the prompt. When an emulator is also attached, set `ANDROID_SERIAL` to the phone's serial from `adb devices`.
 
@@ -218,6 +218,8 @@ Record the time of the last saved model and the time the job and notification we
 ### Android 13 and earlier
 
 On an older handset, select a radius or All current stations and press Home. Pass when downloads pause, no notification appears, and they resume when the app is opened.
+
+On the same handset, also open a Canadian tide station and a Canadian current gate that have never been downloaded. Pass when both show predictions. These versions lack the root certificate IWLS's chain ends at, so they connect only through the one the app carries, and no emulator test makes that connection.
 
 ## 3. Release-candidate test run
 

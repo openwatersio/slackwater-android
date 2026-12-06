@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 15 and later ship the root IWLS needs. An anchor of the app's own here would outlive one the user
+    turned off, and would turn off Certificate Transparency for the host.
+-->
+<network-security-config />
