@@ -266,8 +266,10 @@ private fun ScheduleEventRow(entry: PrintEntry, format: PrintTableFormat, active
         .selectable(active, enabled = jump != null) { jump?.invoke() },
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Box(Modifier.width(2.dp).height(40.dp).background(if (active) green else Color.Transparent))
+        // Tabular figures line the digits up down the column in the body font, which keeps the locale's "a.m." at its
+        // natural spacing where monospace would give each period and space a full digit's width.
         Text(cells.first(), Modifier.widthIn(min = 65.dp).padding(start = 4.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace))
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
         val value = entry.peak?.let(format::time) ?: format.scheduleValue(entry) ?: "—"
         Text(value, Modifier.weight(1f).padding(horizontal = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
         val bearing = cells.getOrNull(3)?.takeUnless { it == "—" }
@@ -278,11 +280,16 @@ private fun ScheduleEventRow(entry: PrintEntry, format: PrintTableFormat, active
             else -> format.name(entry.kind)
         }
         val label = listOfNotNull(bearing, kind).joinToString(" ").uppercase(LocalConfiguration.current.locales[0])
-        Surface(color = fill, contentColor = if (eclipse) Color.White else ink, shape = MaterialTheme.shapes.small) {
-            Row(Modifier.widthIn(min = 120.dp, max = 148.dp).padding(horizontal = 6.dp, vertical = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(glyph, Modifier.rotate(entry.setDegrees?.toFloat() ?: 0f).clearAndSetSemantics { })
-                Text(label, style = MaterialTheme.typography.labelMedium)
+        // The pill wraps its arrow and label and sits at the row's end. Its slot is at least 120 dp wide, so the values
+        // beside it stay in one column for any pill up to that width; a longer label widens its own row's slot.
+        Box(Modifier.widthIn(min = 120.dp), contentAlignment = Alignment.CenterEnd) {
+            Surface(color = fill, contentColor = if (eclipse) Color.White else ink, shape = MaterialTheme.shapes.small,
+                modifier = Modifier.testTag("schedule-pill")) {
+                Row(Modifier.widthIn(max = 148.dp).padding(horizontal = 6.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(glyph, Modifier.rotate(entry.setDegrees?.toFloat() ?: 0f).clearAndSetSemantics { })
+                    Text(label, style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }
