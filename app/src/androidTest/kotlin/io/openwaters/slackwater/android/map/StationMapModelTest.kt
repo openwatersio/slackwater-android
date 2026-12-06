@@ -83,7 +83,7 @@ class StationMapModelTest {
         val directory = File(context.cacheDir, "map-fit-${UUID.randomUUID()}")
         val store = ModelStore(directory)
         val map = StationMapModel(context, store)
-        val id = StationId("chs-johnstone-strait-central")
+        val id = StationId("chs/08246")
         val bounds = PinBox(50.471, -126.137, 50.472, -126.136)
         val at = Instant.parse("2026-07-15T00:00:00Z")
         suspend fun pin() = map.pins(bounds, 12.0, StationSeries.Current, null, at).single { it.station.id == id }
@@ -109,7 +109,7 @@ class StationMapModelTest {
         val store = ModelStore(directory)
         val model = StationMapModel(context, store)
         val bounds = PinBox(49.135, -123.818, 49.136, -123.817)
-        val id = StationId("chs-dodd-narrows")
+        val id = StationId("chs/07487")
         val start = Instant.parse("2026-07-15T00:00:00Z")
         suspend fun pin(seconds: Long) = model.pins(bounds, 12.0, StationSeries.Current, null, start.plusSeconds(seconds)).single()
         try {

@@ -120,14 +120,15 @@ class ModelStoreTest {
         val now = Instant.parse("2026-03-02T12:00:00Z")
         val zone = ZoneId.of("America/Vancouver")
         val port = Station(listOf(HarmonicConstituent("M2", 1.0, 15.0)), 2.3)
+        val station = StationId("chs/09425")
         val repository = AndroidPredictionRepository(context, store)
         val span = TimeSpan(now, now.plusSeconds(86400))
         suspend fun displayedHeight(): Double {
-            val ready = repository.load(millBay, span, PredictionPurpose.DISPLAY) as PredictionResult.Ready
+            val ready = repository.load(station, span, PredictionPurpose.DISPLAY) as PredictionResult.Ready
             return (ready.series as PredictionSeries.Tide).points.first().heightMetres
         }
         val cutoff = now.minusSeconds(21 * 86400L)
-        store.fitCanadianTide(millBay, now, zone) { chunk, grid ->
+        store.fitCanadianTide(station, now, zone) { chunk, grid ->
             if (chunk.end < cutoff) emptyList() else
                 port.heights(chunk.start, chunk.end, grid.sampleMinutes * 60.0)
                     .map { ChsSample(it.time.toEpochMilli(), it.heightMetres + 0.5) }
@@ -135,7 +136,7 @@ class ModelStoreTest {
         val firstHeight = displayedHeight()
         val firstRevision = store.revision.value
         var checkedDuringRefresh = false
-        store.fitCanadianTide(millBay, now, zone) { chunk, grid ->
+        store.fitCanadianTide(station, now, zone) { chunk, grid ->
             if (!checkedDuringRefresh && chunk.end < cutoff) {
                 assertEquals(firstHeight, displayedHeight(), 0.0)
                 assertEquals(firstRevision, store.revision.value)

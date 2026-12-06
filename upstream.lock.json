@@ -15,12 +15,12 @@
     },
     "slackwater-database": {
       "repository": "openwatersio/slackwater-database",
-      "commit": "d0260ab4e93be549ffb8b29aa9c6ce0aa49c6709"
+      "commit": "aa026968f242764b26cef498eb8fc220b8394f8d"
     }
   },
   "resources": {
     "repository": "openwatersio/slackwater-ios",
-    "commit": "d682274c4e9ca06e6f10367d0b87af7db23238cb",
+    "commit": "ce599113297e7ebbf1bbcc4c6f2aa3d4230b5a62",
     "assets": [
       {
         "name": "station-index.json",
@@ -30,7 +30,7 @@
       {
         "name": "stations.tcdb",
         "path": "Slackwater/Resources/stations.tcdb",
-        "sha256": "3885cd7914b1dfc4685a2fe15810e58179fa90946745e94f6611f3064cc3789c"
+        "sha256": "df7fa7d0517121d000ec979301c47e0430f631b3a93c5a49a85537e698699b20"
       },
       {
         "name": "currents.json",
@@ -40,22 +40,22 @@
       {
         "name": "currents.tcdb",
         "path": "Slackwater/Resources/currents.tcdb",
-        "sha256": "40c0197f070d91b4ab0ee16a32a72d087019a1385279bb7526f907198080dfa9"
+        "sha256": "216f79d2974acaeb76165d2749459b6d622bb8dccabdbaf328e7a9174ba1cf97"
       },
       {
         "name": "chs-stations.json",
         "path": "Slackwater/Resources/chs-stations.json",
-        "sha256": "e8e1902070426b94b550f09ffd84dc86db2000243982fee22def02c283e1ffa3"
+        "sha256": "a11efe961842e2d405e67c2cc42f1ebbec65c3b738a82b0699d6a7a9ec49bbce"
       },
       {
         "name": "chs-current-gates.json",
         "path": "Slackwater/Resources/chs-current-gates.json",
-        "sha256": "63a1da533d8b93ee82b1db4b92b28e4f3bd59e13095ad4cee168078556431aad"
+        "sha256": "b2b95a0941064e68e7af6f6ca8715b301b675893b34dd894d92abef2dd0e492e"
       },
       {
         "name": "chs-gates.json",
         "path": "Slackwater/Resources/chs-gates.json",
-        "sha256": "969be21894772d8d655eb21f66a40ef29ca75ca790b1b8687adc26a7852d21b3"
+        "sha256": "32c003dfbf4202dc3756424e050dd6c2b870c2bfc54d6df2634177c8fbe2f2aa"
       },
       {
         "name": "chs-tombstones.json",
@@ -65,7 +65,7 @@
       {
         "name": "station-successors.json",
         "path": "Slackwater/Resources/station-successors.json",
-        "sha256": "6a7fa3be68b51047c9d5163a43e4a54cab49ba1f7244c6862feae1223d4180bb"
+        "sha256": "54974a9fcbd010680ffa1760dffb23b8672f208629fd513a5f463a31ba9f8e8e"
       },
       {
         "name": "station-tombstones.json",
@@ -80,7 +80,7 @@
       {
         "name": "slugs.json",
         "path": "Slackwater/Resources/slugs.json",
-        "sha256": "4ee314d67f82ba6f8d450da571ad4e79269b363010dfdd450158881c438a0e66"
+        "sha256": "90d1561d75894d6162556db026f4e54a35d3c56ccf1c55040b4988fffbd5108d"
       },
       {
         "name": "fill-salish.json",

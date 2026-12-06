@@ -34,7 +34,7 @@ class DetailLinkTest {
         assertFalse(isWebsiteLink(Uri.parse("https://slackwater.xyz.example.com/tides/us/")))
         assertFalse(isWebsiteLink(Uri.parse("http://slackwater.xyz/tides/us/")))
         assertEquals(StationId("kartverket/AES") to null, records.destination(Uri.parse("https://slackwater.xyz/tides/aalesund")))
-        assertEquals(StationId("chs-malibu-rapids") to null, records.destination(Uri.parse("https://slackwater.xyz/currents/malibu-rapids")))
+        assertEquals(StationId("slackwater/1-malibu") to null, records.destination(Uri.parse("https://slackwater.xyz/currents/malibu-rapids")))
         assertEquals(StationId("current:noaa/CHB9904") to null, records.destination(Uri.parse("https://slackwater.xyz/currents/0-15-nm-wsw-of-pier-no-2")))
     }
 
@@ -59,7 +59,7 @@ class DetailLinkTest {
         }
         assertEquals("slackwater://station/current%3Anoaa%2FCHB9904",
             internalStationLink(StationId("current:noaa/CHB9904")).toString())
-        assertEquals(StationId("chs-mill-bay") to null, records.destination(internalStationLink(StationId("noaa/8218617"))))
+        assertEquals(StationId("chs/09425") to null, records.destination(internalStationLink(StationId("noaa/8218617"))))
         assertEquals(StationId("chs-aulatsivik-point") to null, records.destination(internalStationLink(StationId("chs-aulatsivik-point"))))
         assertNull(records.destination(internalStationLink(StationId("no-such-station"))))
         assertNull(records.destination(Uri.parse("slackwater://station/")))

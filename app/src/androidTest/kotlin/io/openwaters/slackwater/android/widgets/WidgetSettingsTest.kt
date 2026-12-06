@@ -19,7 +19,7 @@ class WidgetSettingsTest {
         try {
             saveWidgetChoice(context, first, "noaa/8218617")
             saveWidgetChoice(context, second, "current:noaa/CHB9904")
-            assertEquals(StationId("chs-mill-bay"), widgetStation(context, first))
+            assertEquals(StationId("chs/09425"), widgetStation(context, first))
             deleteWidgetSettings(context, first)
             assertNull(widgetStation(context, first))
             assertEquals(StationId("current:noaa/CHB9904"), widgetStation(context, second))

@@ -157,7 +157,7 @@ class MapNativeConformanceTest {
         val time = Instant.parse("2026-11-07T16:00:00Z")
         val repository = object : PredictionRepository {
             override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose): PredictionResult =
-                if (id.value == "chs-seymour-narrows") BoundedPredictions.current(id, span,
+                if (id.value == "chs/08108") BoundedPredictions.current(id, span,
                     listOf(CurrentPoint(time, 3.0), CurrentPoint(time.plusSeconds(1800), -1.0)), 30.0, 210.0)
                 else PredictionResult.Unavailable(PredictionResult.Reason.MISSING_DOWNLOAD)
         }

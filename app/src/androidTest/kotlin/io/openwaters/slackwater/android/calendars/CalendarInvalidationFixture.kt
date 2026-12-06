@@ -19,8 +19,8 @@ class CalendarInvalidationFixture {
         val phase = InstrumentationRegistry.getArguments().getString("calendarPhase")
         assumeTrue(phase in listOf("seed", "denied", "deniedLegacy", "restored"))
         val app = InstrumentationRegistry.getInstrumentation().targetContext
-        val reference = StationId("chs-point-atkinson")
-        val gate = StationId("chs-malibu-rapids")
+        val reference = StationId("chs/07795")
+        val gate = StationId("slackwater/1-malibu")
         val unrelated = StationId("noaa/9449880")
         val newStation = StationId("noaa/TEC4635")
         val models = ModelStore.get(app)

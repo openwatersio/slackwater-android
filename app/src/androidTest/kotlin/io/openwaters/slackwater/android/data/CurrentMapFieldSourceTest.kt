@@ -15,8 +15,8 @@ import org.junit.Test
 
 class CurrentMapFieldSourceTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
-    private val seymour = StationId("chs-seymour-narrows")
-    private val dodd = StationId("chs-dodd-narrows")
+    private val seymour = StationId("chs/08108")
+    private val dodd = StationId("chs/07487")
     private val tacoma = StationId("current:noaa/PUG1527")
     private val time = Instant.parse("2026-11-07T16:00:00Z")
 
