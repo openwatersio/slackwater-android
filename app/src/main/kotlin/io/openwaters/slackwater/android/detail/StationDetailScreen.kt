@@ -240,7 +240,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     // is no selected moment." The earlier documents replaced the footer and listed that as an iOS bug.
                     // A saved gate's timeline still holds the time last chosen on a covered week, but no chart shows
                     // it here and the share link drops it, so the report does too.
-                    Text(stringResource(R.string.detail_notice), style = MaterialTheme.typography.bodySmall)
+                    DetailNotice()
                     DetailFeedback(station, null, link)
                 }
                 detail == null -> MissingPredictions(station, metadata, model)
@@ -252,13 +252,19 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
             }
             if (station != null) {
                 if (live) {
-                    if (!missing && (station.kind != StationKind.CanadianCurrent || metadata != null) && (!gate || detail != null)) {
-                        Text(stringResource(R.string.detail_notice), style = MaterialTheme.typography.bodySmall)
-                        DetailProvenance(station, metadata, detail?.ready, metadata?.currentReferenceName
-                            ?: metadata?.reference?.let { data?.stations?.get(StationId(it))?.name }, prefs.speedUnit)
+                    val footer = !missing && (station.kind != StationKind.CanadianCurrent || metadata != null) && (!gate || detail != null)
+                    if (footer) {
+                        DetailNotice()
                         DetailFeedback(station, timeline?.state?.selected ?: clock, link)
                     }
-                    StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, zone, revision, onlineEnd)
+                    // The source sentence sits with the station's other source rows rather than under the notice
+                    // (#304). A gate waiting on its download still shows none (detail §12.3).
+                    StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, zone, revision, onlineEnd,
+                        provenance = if (!footer) null else { {
+                            DetailProvenance(station, metadata, detail?.ready, metadata?.currentReferenceName
+                                ?: metadata?.reference?.let { data?.stations?.get(StationId(it))?.name }, prefs.speedUnit,
+                                credit = false)
+                        } })
                 }
                 if (!live) DetailProvenance(station, metadata, null, null, prefs.speedUnit)
                 DetailRelated(station, metadata, model, onOpen, nearby = true, now = clock)

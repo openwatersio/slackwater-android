@@ -17,7 +17,7 @@ These rows refer to the numbered titles in [detail §18](https://github.com/open
 | 26 Waiting page fills in, 27 Failed download | The page observes saved-model revisions and download intents. `waitingPageFillsInWithoutReopeningTheStation` installs a preview and then a fit while the page stays open. A usable preview can hand over to a fitted model after the chart settles. Fetch execution, network status, backoff and retry progress depend on [#9](https://github.com/openwatersio/slackwater-android/issues/9) and [#10](https://github.com/openwatersio/slackwater-android/issues/10). |
 | 28 Share at now, 29 Share a moment | `DetailLinkTest` checks bare and timed URLs, current/tide namespaces and a dated link opening the correct station at local time. Android domain verification and broader link routing are tracked in [#13](https://github.com/openwatersio/slackwater-android/issues/13). |
 | 30 Reduce Motion | The core controller uses direct landings with reduced motion. The detail renderer and input follow the device animation setting. The first-run tour's glides are ordinary timeline requests, so they land directly with reduced motion, as does its scroll to each mark. |
-| 31 A Norwegian tide | `norwegianFooterNamesItsHarmonicPublisher` checks that the Andenes page names Kartverket. Other source records retain their published data credit. |
+| 31 A Norwegian tide | `norwegianStationDetailsNameItsHarmonicPublisher` opens Andenes's Station details and finds Kartverket named there. |
 | 31 Free, 32 Week and month, 33 Stored only | See the print tests and [panel evidence](detail-panels.md). |
 
 ## Captured scenes

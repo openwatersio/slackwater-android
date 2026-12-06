@@ -75,6 +75,15 @@ class DetailConformanceTest {
     @Test fun provisionalGateShowsItsBoundAndRequestsMoreData() =
         gatePage("chs/08246", "Johnstone Strait - Central", 60, 35, provisional = true)
 
+    /** Opens Station details once the week has loaded, so the schedule can't push the disclosure from under the tap. */
+    private fun openStationDetails() {
+        val day = SemanticsMatcher("is a schedule day") {
+            it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }?.startsWith("schedule-day-") == true
+        }
+        compose.waitUntil(60_000) { compose.onAllNodes(day, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Station details").performScrollTo().performClick()
+    }
+
     private fun gatePage(rawId: String, name: String, days: Int, minutes: Int, provisional: Boolean) {
         val store = ModelStore.get(context)
         val id = StationId(rawId)
@@ -90,6 +99,11 @@ class DetailConformanceTest {
             compose.waitUntil(30_000) { compose.onAllNodesWithText(bound).fetchSemanticsNodes().isNotEmpty() }
             val notice = compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.detail_more_data))
             if (provisional) notice.assertExists() else notice.assertDoesNotExist()
+            // The fitted gate's source sentence waits in Station details (#304).
+            val source = hasText("These are not CHS-published predictions. Flood direction 20°T.", substring = true)
+            compose.onNode(source).assertDoesNotExist()
+            openStationDetails()
+            compose.onNode(source).performScrollTo().assertIsDisplayed()
         } finally {
             runBlocking {
                 if (previous is StoredModel.Ready) store.write(id, ModelKind.CURRENT, previous.record)
@@ -367,11 +381,12 @@ class DetailConformanceTest {
         }
     }
 
-    @Test fun norwegianFooterNamesItsHarmonicPublisher() {
+    @Test fun norwegianStationDetailsNameItsHarmonicPublisher() {
         compose.setContent { StationDetailScreen(StationListModel.get(context), StationId("kartverket/ANX"), now, null, {}, {}) }
         val credit = hasText("Harmonic constants from Kartverket", substring = true)
+        openStationDetails()
         compose.waitUntil(60_000) { compose.onAllNodes(credit).fetchSemanticsNodes().isNotEmpty() }
-        // Nearby cards can grow while their predictions load above the footer.
+        // Nearby cards can grow while their predictions load above it.
         compose.waitUntil(10_000) { compose.onNode(credit).performScrollTo().isDisplayed() }
     }
 

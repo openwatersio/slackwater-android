@@ -16,7 +16,10 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
-/** Detail §10.1 and §10.3 at slackwater-ios 406c0fb: a current's footer and Station details say "Flood direction", never "Flood sets". */
+/**
+ * Detail §10.1 and §10.3 at slackwater-ios 406c0fb: a current's source sentence and Station details say "Flood direction",
+ * never "Flood sets". Android shows the sentence inside Station details, not in the footer (#304).
+ */
 class DetailProvenanceTest {
     @get:Rule val compose = createComposeRule()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
@@ -63,12 +66,22 @@ class DetailProvenanceTest {
         }
         val footer = hasText("NOAA subordinate station: Chesapeake Bay Entrance, 2.0 nm N of Cape Henry Lt.'s slacks and maxima, " +
             "corrected by published offsets. Flood direction 240°T.")
-        compose.waitUntil(60_000) { compose.onAllNodes(footer).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Flood sets", substring = true).assertDoesNotExist()
-        // The footer shows before the schedule's week has loaded off the main thread. When the week lands it pushes
-        // everything below it down the page, which can leave a row just scrolled to off screen, so wait for it first.
+        val notice = hasText("Predictions — not for navigation")
+        compose.waitUntil(60_000) { compose.onAllNodes(notice).fetchSemanticsNodes().isNotEmpty() }
+        // When the week lands off the main thread it pushes everything below it down the page, which can leave a row
+        // just scrolled to off screen, so wait for it first.
         compose.waitUntil(60_000) { compose.onAllNodes(scheduleDay, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        // The notice is centred on the page, and the source sentence waits in Station details (#304).
+        val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNode(notice).performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layout) }
+        val line = layout.single()
+        val width = line.size.width.toFloat()
+        assertEquals(width - line.getLineRight(0), line.getLineLeft(0), 1f)
+        assertTrue("Expected the notice to span the page, was $width px", line.getLineLeft(0) > 0f)
+        compose.onNode(footer).assertDoesNotExist()
         compose.onNodeWithText("Station details").performScrollTo().performClick()
+        compose.onNode(footer).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Flood sets", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Flood direction · 240°T").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Ebb direction · 75°T").performScrollTo().assertIsDisplayed()
     }
@@ -79,6 +92,9 @@ class DetailProvenanceTest {
             StationDetailScreen(StationListModel.get(context), StationId("current:noaa/ACT4266"), Instant.parse("2026-11-06T18:00:00Z"), null, {}, {})
         }
         val footer = hasText("NOAA subordinate station: Reedy Point's slacks and maxima, corrected by published offsets. Flood direction 129°T.")
+        compose.waitUntil(60_000) { compose.onAllNodesWithText("Predictions — not for navigation").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(60_000) { compose.onAllNodes(scheduleDay, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Station details").performScrollTo().performClick()
         compose.waitUntil(60_000) { compose.onAllNodes(footer).fetchSemanticsNodes().isNotEmpty() }
         val model = StationListModel.get(context)
         compose.waitUntil(30_000) { model.catalog.value != null }
