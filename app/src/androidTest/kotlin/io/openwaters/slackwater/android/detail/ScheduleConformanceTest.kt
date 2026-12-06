@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.CurrentEvent
 import io.openwaters.slackwater.TidePoint
@@ -69,6 +71,32 @@ class ScheduleConformanceTest {
         assertEquals(row.left.value, printBounds.left.value, 0.5f)
         assertEquals(row.right.value, calendar.right.value, 0.5f)
         assertTrue("Expected both actions on one line", printBounds.top < calendar.bottom && calendar.top < printBounds.bottom)
+    }
+
+    @Test fun pillsWrapTheirLabelsAndShareTheRowsEnd() {
+        val controller = TimelineController(first, zone, TimelineWindow.fixed(day, zone), 40.0, TimelineMode.ONLINE,
+            initialSelection = first, reduceMotion = true)
+        val timeline = DetailTimeline(controller, null, repository, station, zone, series, emptyList())
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        // English, left to right, so the labels and the end edge are known.
+        val config = Configuration(base.resources.configuration).apply { setLocale(Locale.US) }
+        compose.setContent {
+            CompositionLocalProvider(LocalContext provides base.createConfigurationContext(config), LocalConfiguration provides config) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    DetailSchedule(station, timeline, ReadingPreferences(), repository, 0) { }
+                }
+            }
+        }
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("schedule-event-$first").fetchSemanticsNodes().isNotEmpty() }
+        for (t in listOf(first, repeat)) {
+            val row = compose.onNodeWithTag("schedule-event-$t").getUnclippedBoundsInRoot()
+            val pill = compose.onNode(hasTestTag("schedule-pill") and hasAnyAncestor(hasTestTag("schedule-event-$t")),
+                useUnmergedTree = true).getUnclippedBoundsInRoot()
+            // Each pill wraps its short English label, well inside the 120 dp it used to be at least, and ends at its
+            // row's end.
+            assertTrue("Expected the pill at $t to wrap its label, was ${pill.width}", pill.width < 110.dp)
+            assertEquals(row.right.value, pill.right.value, 0.5f)
+        }
     }
 
     @Test fun rowTapParksOnTheExactInstantAndOnlyOneDayOpensAcrossTheFallClockChange() {
