@@ -5,10 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -125,6 +129,35 @@ class ScheduleConformanceTest {
         compose.onNodeWithTag("schedule-week").assertDoesNotExist()
         compose.onNodeWithText("Previous week").assertDoesNotExist()
         compose.onNodeWithText("Next week").assertDoesNotExist()
+    }
+
+    @Test fun dayRowsWriteTheLocalesMonthAndDay() {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        var locale by mutableStateOf(Locale.US)
+        val controller = TimelineController(first, zone, TimelineWindow.fixed(day, zone), 40.0, TimelineMode.ONLINE,
+            initialSelection = first, reduceMotion = true)
+        val timeline = DetailTimeline(controller, null, repository, station, zone, series, emptyList())
+        compose.setContent {
+            val config = Configuration(base.resources.configuration).apply { setLocale(locale) }
+            CompositionLocalProvider(LocalContext provides base.createConfigurationContext(config), LocalConfiguration provides config) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    DetailSchedule(station, timeline, ReadingPreferences(), repository, 0) { }
+                }
+            }
+        }
+        // November 1 in the session's own year: each locale's abbreviated month and day, in its own order, with no
+        // year and never the ISO 2026-11-01. Whether English (Canada) adds a period after "Nov" depends on the
+        // device's CLDR data.
+        for ((next, pattern) in listOf(Locale.US to "^Nov 1$", Locale.CANADA to "^Nov\\.? 1$",
+            Locale.CANADA_FRENCH to "^1 nov\\.?$")) {
+            compose.runOnIdle { locale = next }
+            val monthDay = SemanticsMatcher("$next writes $pattern") { node ->
+                node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.any { Regex(pattern).matches(it.text) }
+            }
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(hasTestTag("schedule-day-$day") and monthDay).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
     }
 
     @Test fun visibleEclipsesUseTheScheduleLabels() {
