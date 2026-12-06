@@ -30,7 +30,7 @@ import org.junit.Test
 
 class TidePreviewDownloadsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val station = StationId("chs-point-atkinson")
+    private val station = StationId("chs/07795")
     private val now = Instant.parse("2026-11-07T00:00:00Z")
     private val points = listOf(TidePoint(now, 2.0), TidePoint(now.plusSeconds(300), 2.5))
 
@@ -75,8 +75,8 @@ class TidePreviewDownloadsTest {
     }
 
     @Test fun cancellingAReferenceClearsTheQueuedStateOfItsDerivedGate() = withQueue { worker, catalog, store, models ->
-        val gate = StationId("chs-malibu-rapids")
-        val other = StationId("chs-abbotts-harbour")
+        val gate = StationId("slackwater/1-malibu")
+        val other = StationId("chs/00382")
         val queue = TidePreviewDownloads(worker, store, models, catalog, MutableStateFlow(null),
             AndroidPredictionRepository(context, models),
             referencePortIds = { setOf(station) }, gateReferences = { mapOf(gate to station) },
@@ -130,7 +130,7 @@ class TidePreviewDownloadsTest {
     }
 
     @Test fun restoredCurrentRequestPublishesProvisionalThenFinalWithoutDowngrading() = withQueue { worker, catalog, store, models ->
-        val id = StationId("chs-johnstone-strait-central")
+        val id = StationId("chs/08246")
         val gate = requireNotNull(BundledCurrentGates(context.assets)[id])
         val repository = AndroidPredictionRepository(context, models)
         val early = CanadianCurrentModel(id, 60.0, 30.0, 210.0,
@@ -161,7 +161,7 @@ class TidePreviewDownloadsTest {
     }
 
     @Test fun restoredGateReferenceFitsWithoutAPreviewAndUnlocksGateDetail() = withQueue { worker, catalog, store, models ->
-        val gate = StationId("chs-malibu-rapids")
+        val gate = StationId("slackwater/1-malibu")
         val references = derivedGatesByReference(context.assets)
         assertTrue(gate in references.getValue(station))
         store.requestDownloads(listOf(station))
@@ -536,7 +536,7 @@ class TidePreviewDownloadsTest {
     }
 
     @Test fun aVisitRetriesAFailedStationWhileAnotherWaitsOutItsBackoff() = withQueue { worker, catalog, store, models ->
-        val other = StationId("chs-addenbroke-island")
+        val other = StationId("chs/08860")
         val calls = AtomicInteger()
         val queue = TidePreviewDownloads(worker, store, models, catalog, MutableStateFlow(null),
             AndroidPredictionRepository(context, models), fit = { _, _, _ -> }) { identity, _ ->
@@ -589,7 +589,7 @@ class TidePreviewDownloadsTest {
     }
 
     @Test fun deferredGateReferenceRetriesAsAReferenceFromTheManager() = withQueue { worker, catalog, store, models ->
-        val gate = StationId("chs-malibu-rapids")
+        val gate = StationId("slackwater/1-malibu")
         val fits = AtomicInteger()
         val queue = TidePreviewDownloads(worker, store, models, catalog, MutableStateFlow(null),
             AndroidPredictionRepository(context, models), referencePortIds = { setOf(station) },
@@ -795,7 +795,7 @@ class TidePreviewDownloadsTest {
     }
 
     @Test fun publicationBeforeProcessDeathReleasesRestoredRequestOffline() = withQueue { worker, catalog, store, models ->
-        val fit = StationId("chs-mill-bay")
+        val fit = StationId("chs/09425")
         val instant = Instant.now()
         val samples = org.json.JSONArray()
         for (offset in listOf(-300L, 300L)) samples.put(org.json.JSONObject()

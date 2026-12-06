@@ -386,17 +386,17 @@ class NearbyProviderTest {
         awaitCatalog()
         val byId = requireNotNull(model.catalog.value).byId
         val expected = mapOf("noaa/9449880" to "Tide · NOAA", "jma/MZ" to "Tide · JMA", "current:noaa/PUG1744" to "Current · NOAA",
-            "chs-victoria" to "Tide · CHS", "chs-active-pass" to "Current · CHS")
+            "chs/07120" to "Tide · CHS", "chs/07527" to "Current · CHS",
+            "slackwater/1-malibu" to "Current · Slackwater")
         val stations = expected.keys.map { requireNotNull(byId[StationId(it)]) { it } }
         compose.setContent { Column { stations.forEach { Text(kindLabel(it), Modifier.testTag("kind-${it.id.value}")) } } }
         for ((id, label) in expected) compose.onNodeWithTag("kind-$id").assertTextEquals(label)
     }
 
-    /** Every current is NOAA's or CHS's, the only current labels the catalog translates. */
-    @Test fun everyBundledCurrentIsNoaaOrChs() {
+    @Test fun everyBundledCurrentHasASupportedProvider() {
         awaitCatalog()
         val other = requireNotNull(model.catalog.value).byId.values
-            .filter { it.series == StationSeries.Current && it.provider() != "NOAA" && it.provider() != "CHS" }
+            .filter { it.series == StationSeries.Current && it.provider() !in setOf("NOAA", "CHS", "Slackwater") }
             .map { it.id.value }
         assertTrue(other.take(5).toString(), other.isEmpty())
     }

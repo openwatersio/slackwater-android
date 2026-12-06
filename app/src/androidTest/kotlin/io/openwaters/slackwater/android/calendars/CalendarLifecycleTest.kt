@@ -51,7 +51,7 @@ class CalendarLifecycleTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val app = instrumentation.targetContext
         grantCalendarPermissions(app)
-        val id = StationId("chs-active-pass")
+        val id = StationId("chs/07527")
         val access = ReminderAccessStore.get(app)
         val prior = access.current()
         val repo = CalendarRepository.get(app)
@@ -128,7 +128,7 @@ class CalendarLifecycleTest {
     @Test fun aSubscriptionWaitingForItsFirstEventSettlesWithoutACalendar() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         grantCalendarPermissions(app)
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         val access = ReminderAccessStore.get(app)
         val prior = access.current()
         val state = CalendarStateStore.get(app)

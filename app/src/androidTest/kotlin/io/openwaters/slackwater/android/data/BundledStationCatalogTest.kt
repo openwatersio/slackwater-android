@@ -13,7 +13,7 @@ class BundledStationCatalogTest {
         val catalog = BundledStationCatalog(assets)
         suspend fun resolve(id: String) = catalog.resolve(StationId(id))
         val old = StationId("noaa/8218617")
-        val replacement = StationId("chs-mill-bay")
+        val replacement = StationId("chs/09425")
         val retired = StationId("chs-aulatsivik-point")
         val unknown = StationId("missing")
         assertEquals(replacement, (catalog.resolve(old) as StationResolution.Successor).target.id)

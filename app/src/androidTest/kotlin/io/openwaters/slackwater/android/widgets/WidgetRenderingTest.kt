@@ -77,11 +77,11 @@ class WidgetRenderingTest {
 
     /** Issue #76: with no slack in its span, a derived gate's widget reads the phase and next slack from past it. */
     @Test fun aDerivedGateWithNoSlackInItsSpanReadsItsNeighbours() = runBlocking {
-        val id = StationId("chs-malibu-rapids")
+        val id = StationId("slackwater/1-malibu")
         val next = now.plusSeconds(20 * 3600L)
         val repo = object : PredictionRepository {
             override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) = PredictionResult.Ready(id, span,
-                "chs-point-atkinson", StationCapabilities.DERIVED_TIMING, PredictionSeries.Derived(emptyList(),
+                "chs/07795", StationCapabilities.DERIVED_TIMING, PredictionSeries.Derived(emptyList(),
                     PredictionSeries.DerivedSlack(now.minusSeconds(20 * 3600L), io.openwaters.slackwater.ExtremeKind.LOW),
                     PredictionSeries.DerivedSlack(next, io.openwaters.slackwater.ExtremeKind.HIGH)))
         }
@@ -94,7 +94,7 @@ class WidgetRenderingTest {
 
     /** List §6.2: moving water whose set is unknown reads its full speed and a rotation symbol, with no phase or set. */
     @Test fun aSpeedWithoutADirectionReadsAsRotation() = runBlocking {
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         val repo = object : PredictionRepository {
             override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) = PredictionResult.Ready(id, span,
                 "CHS", StationCapabilities.ONLINE_CURRENT, PredictionSeries.Current((-8..96).map {
@@ -128,7 +128,7 @@ class WidgetRenderingTest {
         val directory = File(context.cacheDir, "widget-fit-${UUID.randomUUID()}")
         val store = ModelStore(directory)
         val repo = AndroidPredictionRepository(context, store)
-        val id = StationId("chs-johnstone-strait-central")
+        val id = StationId("chs/08246")
         val fit = JSONObject("""{"offset":0.0,"constituents":[{"name":"M2","amplitude":3.0,"phase":10}]}""")
             .put("recipe", ChsCurrentFit.STAMP).put("fitDays", 60).put("floodDirection", 20).put("ebbDirection", 215)
         try {
@@ -156,7 +156,7 @@ class WidgetRenderingTest {
         val directory = File(context.cacheDir, "widget-replace-${UUID.randomUUID()}")
         val writer = ModelStore(directory)
         val repo = AndroidPredictionRepository(context, writer)
-        val station = StationId("chs-johnstone-strait-central")
+        val station = StationId("chs/08246")
         fun fit(amplitude: Double) = JSONObject()
             .put("recipe", ChsCurrentFit.STAMP).put("fitDays", 60).put("offset", 0.0)
             .put("floodDirection", 20).put("ebbDirection", 215)
@@ -198,7 +198,7 @@ class WidgetRenderingTest {
         val directory = File(context.cacheDir, "widget-online-${UUID.randomUUID()}")
         val store = ModelStore(directory)
         val repo = AndroidPredictionRepository(context, store)
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         try {
             val span = widgetSpan(now, false)
             val samples = generateSequence(span.start.epochSecond - 900) { it + 900 }
@@ -219,7 +219,7 @@ class WidgetRenderingTest {
     @Test fun expiredOnlineCoverageCannotShowAnOldCurveOrClosingTime() = runBlocking {
         val directory = File(context.cacheDir, "widget-expired-${UUID.randomUUID()}")
         val store = ModelStore(directory)
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         try {
             val yesterday = now.minusSeconds(86400).epochSecond
             store.write(id, ModelKind.ONLINE_WINDOW, JSONObject()

@@ -135,7 +135,7 @@ class ChartPackDeviceTest {
 
     private fun productionSpecs(): Set<ChartPackSpec> {
         val station = runBlocking { BundledStationCatalog(compose.activity.assets).identities() }
-            .single { it.id == StationId("chs-vancouver") }
+            .single { it.id == StationId("chs/07735") }
         return desiredChartPacks(Coordinate(49.278, -123.120), listOf(station))
     }
 

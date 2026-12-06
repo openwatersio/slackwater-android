@@ -37,7 +37,7 @@ class UserStateStoreTest {
 
     @Test fun favoritesAndRecentsSurviveReopenAndMigrateInOrder() = withFile { file ->
         val old = StationId("noaa/8218617")
-        val replacement = StationId("chs-mill-bay")
+        val replacement = StationId("chs/09425")
         val retired = StationId("chs-aulatsivik-point")
         val current = StationId("current:noaa/CHB9904")
         val extra = stringPreferencesKey("unrelatedSetting")
@@ -127,8 +127,8 @@ class UserStateStoreTest {
 
     @Test fun downloadIntentSurvivesReopenAndScopeChanges() = withFile { file ->
         val former = StationId("noaa/8218617")
-        val millBay = StationId("chs-mill-bay")
-        val other = StationId("chs-fulford-harbour")
+        val millBay = StationId("chs/09425")
+        val other = StationId("chs/07330")
         withScope { scope ->
             val raw = PreferenceDataStoreFactory.create(scope = scope) { File(file.parentFile, file.nameWithoutExtension + ".downloads.preferences_pb") }
             raw.edit {
@@ -161,9 +161,9 @@ class UserStateStoreTest {
     }
 
     @Test fun legacyDirectTidesEnrollOnceWhileGateReferencesKeepOnlyTheirFitRequest() = withFile { file ->
-        val direct = StationId("chs-mill-bay")
-        val paired = StationId("chs-point-atkinson")
-        val later = StationId("chs-fulford-harbour")
+        val direct = StationId("chs/09425")
+        val paired = StationId("chs/07795")
+        val later = StationId("chs/07330")
         withScope { scope ->
             val raw = PreferenceDataStoreFactory.create(scope = scope) {
                 File(file.parentFile, file.nameWithoutExtension + ".downloads.preferences_pb")
@@ -185,6 +185,7 @@ class UserStateStoreTest {
             assertEquals(DownloadIntent(requested = setOf(direct, paired, later)), open(scope).state.first().getOrThrow())
         }
         val oldRequest = StationId("chs-victoria")
+        val victoria = StationId("chs/07120")
         withScope { scope ->
             val raw = PreferenceDataStoreFactory.create(scope = scope) {
                 File(file.parentFile, file.nameWithoutExtension + ".downloads.preferences_pb")
@@ -194,13 +195,13 @@ class UserStateStoreTest {
         }
         withScope { scope ->
             val migrated = open(scope).state.first().getOrThrow()
-            assertEquals(setOf(direct, paired, later, oldRequest), migrated.requested)
-            assertEquals(setOf(oldRequest), migrated.previewRequested)
+            assertEquals(setOf(direct, paired, later, victoria), migrated.requested)
+            assertEquals(setOf(victoria), migrated.previewRequested)
         }
     }
 
     @Test fun invalidBundledGateMetadataLeavesLegacyIntentAvailableForRecovery() = withFile { file ->
-        val direct = StationId("chs-mill-bay")
+        val direct = StationId("chs/09425")
         withScope { scope ->
             PreferenceDataStoreFactory.create(scope = scope) { file }.edit {
                 it[androidx.datastore.preferences.core.stringSetPreferencesKey("requested")] = setOf(direct.value)
@@ -227,11 +228,11 @@ class UserStateStoreTest {
             val store = UserStateStore.open(file, catalog, scope)
             assertTrue(store.downloads.state.first().exceptionOrNull() is IOException)
             try {
-                store.downloads.requestDownloads(listOf(StationId("chs-mill-bay")))
+                store.downloads.requestDownloads(listOf(StationId("chs/09425")))
                 fail("Expected unsupported version to prevent write")
             } catch (_: IOException) { }
-            store.setFavorite(StationId("chs-mill-bay"), true)
-            assertEquals(listOf(StationId("chs-mill-bay")), store.places.first().getOrThrow().favorites)
+            store.setFavorite(StationId("chs/09425"), true)
+            assertEquals(listOf(StationId("chs/09425")), store.places.first().getOrThrow().favorites)
         }
         assertArrayEquals(before, intentFile.readBytes())
     }

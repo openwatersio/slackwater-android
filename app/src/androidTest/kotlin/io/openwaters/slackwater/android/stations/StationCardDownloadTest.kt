@@ -91,7 +91,7 @@ class StationCardDownloadTest {
 
     @Test fun onlineCardExpiresAsSoonAsItPassesTheLastSavedSample() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val id = StationId("chs-arran-rapids")
+        val id = StationId("chs/08064")
         val now = Instant.parse("2026-12-01T20:00:00Z")
         val model = StationListModel.get(context)
         val gate = runBlocking { withTimeout(15_000) { model.catalog.filterNotNull().first().byId.getValue(id) } }
