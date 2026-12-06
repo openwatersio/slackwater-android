@@ -49,6 +49,9 @@ internal fun washFade(top: Float, bottom: Float): Shader =
         setLocalMatrix(Matrix().apply { setScale(1f, (bottom - top) / 256f); postTranslate(0f, top) })
     }
 private val blue = 0xff38bdf8.toInt()
+
+/** The threshold pair's graph-blue opacity: light enough to sit behind the curve, still blue against the zero line. */
+internal const val PAIR_OPACITY = 0.5
 private val go = 0xff88b868.toInt()
 private val yellow = 0xfff5c96b.toInt()
 private val amber = 0xfffbbf24.toInt()
@@ -137,6 +140,22 @@ internal class ChartDrawing(
 
     private fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int, weight: Float = 1f) {
         pen.color = color; pen.strokeWidth = weight; c.drawLine(x1, y1, x2, y2, pen)
+    }
+
+    /**
+     * A 1 dp dotted reference line across the painted strip: a 1 dp segment every 4 dp, which the pen's round caps
+     * draw as dots about 2 dp long, as `DashPathEffect(1, 3)` did. Drawn as separate segments because Android 8's
+     * hardware renderer ignores a path effect on lines.
+     */
+    private fun dotted(y: Float, color: Int) {
+        pen.color = color; pen.strokeWidth = 1f
+        val count = ((paintRight - paintLeft) / 4f).toInt() + 1
+        val points = FloatArray(count * 4)
+        for (i in 0 until count) {
+            val x = paintLeft + i * 4f
+            points[i * 4] = x; points[i * 4 + 1] = y; points[i * 4 + 2] = minOf(x + 1f, paintRight); points[i * 4 + 3] = y
+        }
+        c.drawLines(points, pen)
     }
 
     private fun disc(x: Float, y: Float, r: Float, color: Int) {
@@ -404,12 +423,11 @@ internal class ChartDrawing(
         if (pair != null) {
             // The pair's centre is zero, so no zero line draws with it. The fit holds the pair, so a line lies past
             // the plot edge only while the scale glides out to it, and it rides that edge as the curve does.
-            for (speed in listOf(pair, -pair))
-                line(paintLeft, scale.y(speed), paintRight, scale.y(speed), opacity(blue, 0.75))
+            // The pair is dotted like the zero line so it marks the slack band without competing with the curve, and
+            // stays the window's blue so it never reads as the zero line that Off brings back.
+            for (speed in listOf(pair, -pair)) dotted(scale.y(speed), opacity(blue, PAIR_OPACITY))
         } else if (!scene.derived && abs(scale.centre) <= scale.half) {
-            pen.pathEffect = DashPathEffect(floatArrayOf(1f, 3f), 0f)
-            line(paintLeft, scale.y(0.0), paintRight, scale.y(0.0), opacity(paper, 0.35))
-            pen.pathEffect = null
+            dotted(scale.y(0.0), opacity(paper, 0.35))
         }
         val slacks =
             scene.water.filter { it.stop == ChartStop.Slack && it.at >= start && it.at <= end }
