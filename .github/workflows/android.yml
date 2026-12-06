@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - run: python3 scripts/check-wrapper-source.py
       - uses: actions/setup-java@v6.3.0
         with:
@@ -73,6 +75,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -126,6 +130,8 @@ jobs:
         api: ['26', '37.0']
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -206,6 +212,8 @@ jobs:
         api: ['26', '37.0']
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
