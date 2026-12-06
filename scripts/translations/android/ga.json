@@ -304,5 +304,7 @@
   "calendar_window_start": "%1$s, faoi bhun %2$s",
   "calendar_no_window": "%1$s, gan tréimhse faoi bhun %2$s",
   "detail_chart_curve": "Curve",
-  "detail_chart_hodograph": "Hodograph"
+  "detail_chart_hodograph": "Hodograph",
+  "detail_print_table": "Priontáil an tábla",
+  "detail_add_to_calendar": "Cuir leis an bhféilire"
 }

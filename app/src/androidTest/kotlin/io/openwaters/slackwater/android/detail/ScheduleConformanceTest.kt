@@ -22,6 +22,7 @@ import io.openwaters.slackwater.android.data.ReadingPreferences
 import java.time.*
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -39,6 +40,31 @@ class ScheduleConformanceTest {
     private val repository = object : PredictionRepository {
         override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) =
             PredictionResult.Ready(id, span, "CHS", StationCapabilities.ONLINE_CURRENT, series)
+    }
+
+    @Test fun theScheduleEndsWithPrintTableAndAddToCalendarOnOneLine() {
+        val controller = TimelineController(first, zone, TimelineWindow.fixed(day, zone), 40.0, TimelineMode.ONLINE,
+            initialSelection = first, reduceMotion = true)
+        val timeline = DetailTimeline(controller, null, repository, station, zone, series, emptyList())
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = Configuration(base.resources.configuration).apply { setLocale(Locale.US) }
+        compose.setContent {
+            CompositionLocalProvider(LocalContext provides base.createConfigurationContext(config), LocalConfiguration provides config) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    DetailSchedule(station, timeline, ReadingPreferences(), repository, 0) { }
+                }
+            }
+        }
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("schedule-actions").fetchSemanticsNodes().isNotEmpty() }
+        val row = compose.onNodeWithTag("schedule-actions").getUnclippedBoundsInRoot()
+        val print = compose.onNodeWithTag("printable-tables-row")
+        // The sparkle is silent; the action says it is a Premium feature.
+        print.assertContentDescriptionEquals("Print Table, Premium")
+        val printBounds = print.getUnclippedBoundsInRoot()
+        val calendar = compose.onNodeWithTag("add-to-calendar").assertTextEquals("Add to Calendar").getUnclippedBoundsInRoot()
+        assertEquals(row.left.value, printBounds.left.value, 0.5f)
+        assertEquals(row.right.value, calendar.right.value, 0.5f)
+        assertTrue("Expected both actions on one line", printBounds.top < calendar.bottom && calendar.top < printBounds.bottom)
     }
 
     @Test fun rowTapParksOnTheExactInstantAndOnlyOneDayOpensAcrossTheFallClockChange() {

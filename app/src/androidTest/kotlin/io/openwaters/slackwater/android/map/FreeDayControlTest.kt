@@ -63,6 +63,17 @@ class FreeDayControlTest {
         compose.onNodeWithText(sheet).assertExists()
     }
 
+    @Test fun settingsListsSavedAlertsAndStationCalendars() {
+        compose.setContent { MapSettings(replay = null, close = {}) }
+        // Alerts §7.5: the saved rules are reached from Settings, not a station's page.
+        compose.onNodeWithText(context.getString(R.string.reminder_my_alerts)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.alert_screen_title)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.alert_screen_back)).performClick()
+        compose.onNodeWithText(context.getString(R.string.alert_screen_title)).assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.station_calendars_title)).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.station_calendars_about)).assertExists()
+    }
+
     @Test fun noOfferOrThanksBeforeThePurchaseRecordLoads() {
         compose.setContent { PremiumSettingsCard(showSky = true, purchased = null, onSky = {}, onSupport = {}) }
         compose.onNodeWithText(context.getString(R.string.premium_sky_controls)).assertExists()

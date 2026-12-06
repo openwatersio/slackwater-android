@@ -298,5 +298,7 @@
   "calendar_window_start": "%1$s, under %2$s",
   "calendar_no_window": "%1$s, intet tidsrum under %2$s",
   "detail_chart_curve": "Curve",
-  "detail_chart_hodograph": "Hodograph"
+  "detail_chart_hodograph": "Hodograph",
+  "detail_print_table": "Udskriv tabel",
+  "detail_add_to_calendar": "Føj til kalender"
 }

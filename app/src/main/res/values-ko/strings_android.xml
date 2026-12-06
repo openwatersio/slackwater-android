@@ -301,4 +301,6 @@
     <string name="calendar_no_window">"%1$s, %2$s 미만인 시간대 없음"</string>
     <string name="detail_chart_curve">"Curve"</string>
     <string name="detail_chart_hodograph">"Hodograph"</string>
+    <string name="detail_print_table">"표 인쇄"</string>
+    <string name="detail_add_to_calendar">"캘린더에 추가"</string>
 </resources>

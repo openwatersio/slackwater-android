@@ -47,10 +47,9 @@ internal fun alertStatus(rule: AlertRule, plan: DeliveryPlan?, premium: Boolean,
 @Composable
 internal fun DetailAlertControls(
     heightUnits: HeightUnits,
-    content: @Composable (List<AlertRule>, (AlertEditorDraft) -> Unit, () -> Unit) -> Unit,
+    content: @Composable (List<AlertRule>, (AlertEditorDraft) -> Unit) -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
-    val catalog = remember { BundledStationCatalog(context.assets) }
     val rulesStore = remember { AlertRuleStore.get(context) }
     val scheduler = remember { AlarmScheduler.get(context) }
     val reconcile = remember { AlertReconciliation.get(context) }
@@ -60,7 +59,6 @@ internal fun DetailAlertControls(
     val premium = entitlement.activeAt(entitlementClock(entitlement))
     val dialogSession = LocalDialogSession.current
     var editor by remember(dialogSession) { mutableStateOf<AlertEditorDraft?>(null) }
-    var showRules by remember(dialogSession) { mutableStateOf(false) }
     var message by remember(dialogSession) { mutableStateOf<String?>(null) }
     var premiumOpen by remember(dialogSession) { mutableStateOf(false) }
     fun requestPremium() {
@@ -73,21 +71,7 @@ internal fun DetailAlertControls(
         message = if (!granted) context.getString(R.string.reminder_notify_blocked)
             else if (!scheduler.access().exactAllowed) context.getString(R.string.reminder_inexact_saved) else null
     }
-    content(rules, { editor = it }, { showRules = true })
-    if (showRules && editor == null) {
-        val plan by remember { DeliveryPlanStore.get(context).plan.retryAlertReads() }.collectAsState(null)
-        val rows by produceState<List<AlertRow>>(emptyList(), rules, premium, plan) {
-            val access = scheduler.access()
-            value = rules.map { rule ->
-                val identity = (catalog.resolve(rule.stationId) as? StationResolution.Known)?.identity
-                    ?: StationIdentity(rule.stationId, rule.stationId.value, "", 0.0, 0.0, StationKind.Retired)
-                AlertRow(rule, identity, alertStatus(rule, plan, premium, access).format(context) { identity.timeLabel(it) })
-            }
-        }
-        Dialog(onDismissRequest = { showRules = false }) {
-            Surface { AlertsScreen(rows, heightUnits, onEdit = { editor = it }, onDismiss = { showRules = false }) }
-        }
-    }
+    content(rules) { editor = it }
     editor?.let { draft ->
         AlertEditor(draft, premium, heightUnits, onSave = { rule ->
             scope.launch {
@@ -123,5 +107,30 @@ internal fun DetailAlertControls(
     message?.let { text ->
         AlertDialog(onDismissRequest = { message = null }, text = { Text(text) },
             confirmButton = { TextButton(onClick = { message = null }) { Text(context.getString(android.R.string.ok)) } })
+    }
+}
+
+/** Settings' Alerts list (alerts §7.5): every saved rule with its status. A row opens the editor on that rule. */
+@Composable
+internal fun AlertsDialog(heightUnits: HeightUnits, close: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val catalog = remember { BundledStationCatalog(context.assets) }
+    val scheduler = remember { AlarmScheduler.get(context) }
+    val entitlement by remember { ReminderAccessStore.get(context).changes.retryAlertReads() }.collectAsState(ReminderEntitlement.Free)
+    val premium = entitlement.activeAt(entitlementClock(entitlement))
+    val plan by remember { DeliveryPlanStore.get(context).plan.retryAlertReads() }.collectAsState(null)
+    DetailAlertControls(heightUnits) { rules, edit ->
+        val rows by produceState<List<AlertRow>>(emptyList(), rules, premium, plan) {
+            val access = scheduler.access()
+            value = rules.map { rule ->
+                // A rule whose station left the catalog still lists, under its id, so it can be deleted.
+                val identity = (catalog.resolve(rule.stationId) as? StationResolution.Known)?.identity
+                    ?: StationIdentity(rule.stationId, rule.stationId.value, "", 0.0, 0.0, StationKind.Retired)
+                AlertRow(rule, identity, alertStatus(rule, plan, premium, access).format(context) { identity.timeLabel(it) })
+            }
+        }
+        Dialog(onDismissRequest = close) {
+            Surface { AlertsScreen(rows, heightUnits, onEdit = edit, onDismiss = close) }
+        }
     }
 }
