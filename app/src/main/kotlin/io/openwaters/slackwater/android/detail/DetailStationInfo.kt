@@ -132,7 +132,7 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
 @Composable
 internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, ready: PredictionResult.Ready?,
                             speedUnit: SpeedUnit, today: LocalDate, zone: ZoneId, revision: Long,
-                            onlineEnd: java.time.Instant? = null) {
+                            onlineEnd: java.time.Instant? = null, provenance: (@Composable () -> Unit)? = null) {
     var expanded by rememberSaveable(station.id.value) { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.detail_details)) }
     if (!expanded) return
@@ -158,6 +158,7 @@ internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, rea
         if (value != null) Text(stringResource(label) + " · " + value)
     }
     if (method != null) Text(stringResource(R.string.detail_prediction) + " · " + stringResource(method))
+    provenance?.invoke()
     if (online) {
         GateExplanation(meta?.gate, speedUnit)
         if (saved.isEmpty()) Text(stringResource(R.string.card_not_downloaded), Modifier.testTag("online-detail-download-status"))
@@ -170,6 +171,13 @@ internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, rea
     }
     meta?.meanFlow?.let { Text(stringResource(R.string.detail_flow) + " · " +
         if (kotlin.math.abs(it) < 0.05) stringResource(R.string.detail_none) else "%.2f kn".format(it)) }
+}
+
+/** "Predictions — not for navigation", centred across the page. */
+@Composable
+internal fun DetailNotice() {
+    Text(stringResource(R.string.detail_notice), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center)
 }
 
 /** [moment] is the selected time a report carries; with none, the report carries the time it is sent. */
@@ -234,7 +242,7 @@ internal fun currentProvenance(resources: Resources, capabilities: StationCapabi
 
 @Composable
 internal fun DetailProvenance(station: StationIdentity, metadata: DetailMetadata?, ready: PredictionResult.Ready?, referenceName: String?,
-                              speedUnit: SpeedUnit) {
+                              speedUnit: SpeedUnit, credit: Boolean = true) {
     val flood = (ready?.series as? PredictionSeries.Current)?.floodBearing ?: metadata?.flood
     val basis = currentProvenance(LocalResources.current, ready?.capabilities, flood, speedUnit, station.name, referenceName) ?: when (ready?.capabilities) {
         StationCapabilities.HARMONIC_TIDE -> metadata?.publisher?.takeIf { !station.id.value.startsWith("noaa/") }?.let {
@@ -244,11 +252,13 @@ internal fun DetailProvenance(station: StationIdentity, metadata: DetailMetadata
         StationCapabilities.HARMONIC_CURRENT, StationCapabilities.SUBORDINATE_CURRENT -> null
         StationCapabilities.TIDE_PREVIEW -> stringResource(R.string.detail_chs_preview)
         StationCapabilities.DERIVED_TIMING -> stringResource(R.string.detail_derived_source, station.name, referenceName ?: metadata?.reference.orEmpty())
-        StationCapabilities.ONLINE_CURRENT -> stringResource(R.string.detail_official)
+        // Station details' Prediction row already reads this, and the sentence now sits beside it (#304).
+        StationCapabilities.ONLINE_CURRENT -> null
         null -> null
         else -> stringResource(R.string.detail_chs_fit)
     }
     val line = listOfNotNull(metadata?.datum?.let { stringResource(R.string.detail_datum_source, it) }, basis).joinToString(" ")
     if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall)
-    metadata?.credit?.takeIf { it.isNotBlank() && it != basis }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    // Station details' Source row already gives the credit.
+    if (credit) metadata?.credit?.takeIf { it.isNotBlank() && it != basis }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
