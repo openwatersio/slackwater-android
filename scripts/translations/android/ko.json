@@ -53,6 +53,8 @@
   "detail_lags": "정조 지연",
   "detail_lag_value": "만조 %1$d분 후 · 간조 %2$d분 후",
   "detail_prediction": "예측",
+  "detail_latest_observation": "최신 관측값: %1$s · %2$s",
+  "detail_chs_observations_credit": "캐나다 수로국의 잠정 관측값입니다.",
   "detail_fitted": "저장된 관측 자료로 이 기기에서 계산",
   "detail_official": "오프라인 사용을 위해 다운로드한 CHS 공식 예측",
   "detail_derived": "추정 정조 시각만 제공합니다. 이 수로의 유속 예측은 없습니다.",

@@ -59,6 +59,8 @@
     <string name="detail_lags">"Dàil an uisge mhairbh"</string>
     <string name="detail_lag_value">"%1$d mion an dèidh làn mara · %2$d mion an dèidh tràighte"</string>
     <string name="detail_prediction">"Ro-innse"</string>
+    <string name="detail_latest_observation">"An tomhas as ùire: %1$s · %2$s"</string>
+    <string name="detail_chs_observations_credit">"Leughaidhean tòiseachaidh bho Sheirbheis Uisge-eòlais Chanada."</string>
     <string name="detail_fitted">"Air àireamhachadh air an uidheam seo bho thomhasan glèidhte"</string>
     <string name="detail_official">"Ro-innse oifigeil CHS air a luchdadh a-nuas airson cleachdadh far loidhne"</string>
     <string name="detail_derived">"Amannan tuairmseach uisge mhairbh a-mhàin. Chan eil ro-innse astair ri fhaighinn airson a\' chaolais seo."</string>

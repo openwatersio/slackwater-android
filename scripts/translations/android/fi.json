@@ -53,6 +53,8 @@
   "detail_lags": "Virrankäännön viiveet",
   "detail_lag_value": "%1$d min yläveden jälkeen · %2$d min alaveden jälkeen",
   "detail_prediction": "Ennuste",
+  "detail_latest_observation": "Viimeisin havainto: %1$s · %2$s",
+  "detail_chs_observations_credit": "Kanadan hydrografisen laitoksen alustavia mittaustietoja.",
   "detail_fitted": "Laskettu tällä laitteella tallennetuista havainnoista",
   "detail_official": "Viralliset CHS-ennusteet ladattu offlinekäyttöön",
   "detail_derived": "Vain arvioidut virrankääntöajat. Tälle salmelle ei ole virtausnopeusennustetta.",

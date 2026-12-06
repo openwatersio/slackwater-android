@@ -61,6 +61,8 @@
     <string name="detail_lags">"Moilleanna uisce mhairbh"</string>
     <string name="detail_lag_value">"%1$d nóiméad tar éis lán mara · %2$d nóiméad tar éis lag trá"</string>
     <string name="detail_prediction">"Tuar"</string>
+    <string name="detail_latest_observation">"An bhreathnóireacht is déanaí: %1$s · %2$s"</string>
+    <string name="detail_chs_observations_credit">"Réamhléamha ó Sheirbhís Hidreagrafach Cheanada."</string>
     <string name="detail_fitted">"Ríomhtha ar an ngléas seo ó bhreathnuithe sábháilte"</string>
     <string name="detail_official">"Tuar oifigiúil CHS íoslódáilte le húsáid as líne"</string>
     <string name="detail_derived">"Amanna measta uisce mhairbh amháin. Níl tuar luais ar fáil don chaolas seo."</string>

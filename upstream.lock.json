@@ -7,7 +7,7 @@
   "sources": {
     "slackwater": {
       "repository": "openwatersio/slackwater",
-      "commit": "080dae730d18310f40aa1e505025527b4b15f568"
+      "commit": "27d9c8763cf60e9819a6f927f50b7eb91f1b93f7"
     },
     "almanac": {
       "repository": "openwatersio/almanac",

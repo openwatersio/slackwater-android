@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import android.net.Uri
 import io.openwaters.slackwater.android.core.timeline.isNearSessionNow
 import io.openwaters.slackwater.android.core.station.*
+import io.openwaters.slackwater.android.core.downloads.ObservationGauge
 import io.openwaters.slackwater.android.core.prediction.CurrentGateEvidence
 import io.openwaters.slackwater.android.data.BundledCurrentGates
 import io.openwaters.slackwater.android.data.BundledCurrentRecords
@@ -22,6 +23,7 @@ internal data class DetailMetadata(
     val publisher: String?, val flood: Double?, val magnitudeNote: String?,
     /** A NOAA current's reference record name. The reference can be a bin the station list leaves out. */
     val currentReferenceName: String?,
+    val observationGauge: ObservationGauge.Stillwell?,
 )
 
 internal class DetailRecords(private val assets: AssetManager) {
@@ -79,7 +81,10 @@ internal class DetailRecords(private val assets: AssetManager) {
             row?.takeIf { it.has("floodDirection") }?.getDouble("floodDirection"),
             gate?.magnitudeNote ?: row?.optString("magnitudeNote")?.takeIf(String::isNotBlank),
             if (station.kind == StationKind.Current) row?.optString("reference")?.takeIf(String::isNotBlank)
-                ?.let { currents[it]?.optString("name")?.takeIf(String::isNotBlank) } else null)
+                ?.let { currents[it]?.optString("name")?.takeIf(String::isNotBlank) } else null,
+            if (record?.chartDatumShift == null) null else record.stillwellGauge?.let { gauge ->
+                record.chartDatum?.let { ObservationGauge.Stillwell(gauge, id, it) }
+            })
     }
 }
 

@@ -52,6 +52,8 @@ class BundledStationCatalog(private val assets: AssetManager) : StationCatalog {
                         source = if (kind == StationKind.Restricted) row.getString("source") else null,
                         license = if (kind == StationKind.Restricted) row.getString("license") else null,
                         legacyId = (row.opt("legacyID") as? String)?.let(::StationId),
+                        chsObservationsAvailable = kind == StationKind.CanadianTide &&
+                            row.optJSONObject("live")?.opt("available") == true,
                     ))
                 }
             }

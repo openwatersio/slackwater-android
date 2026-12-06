@@ -55,6 +55,8 @@
   "detail_lags": "Atrasos do estofo",
   "detail_lag_value": "%1$d min após a preamar · %2$d min após a baixa-mar",
   "detail_prediction": "Previsão",
+  "detail_latest_observation": "Última observação: %1$s · %2$s",
+  "detail_chs_observations_credit": "Medições preliminares do Serviço Hidrográfico Canadense.",
   "detail_fitted": "Calculada neste dispositivo com base em observações salvas",
   "detail_official": "Previsões oficiais do CHS baixadas para uso offline",
   "detail_derived": "Apenas horários estimados de estofo. Não há previsão de velocidade para esta passagem.",

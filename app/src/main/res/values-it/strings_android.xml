@@ -57,6 +57,8 @@
     <string name="detail_lags">"Ritardi della stanca"</string>
     <string name="detail_lag_value">"%1$d min dopo l\'alta marea · %2$d min dopo la bassa marea"</string>
     <string name="detail_prediction">"Previsione"</string>
+    <string name="detail_latest_observation">"Ultima osservazione: %1$s · %2$s"</string>
+    <string name="detail_chs_observations_credit">"Misurazioni preliminari del Servizio idrografico canadese."</string>
     <string name="detail_fitted">"Calcolata su questo dispositivo da osservazioni salvate"</string>
     <string name="detail_official">"Previsioni ufficiali CHS scaricate per l\'uso offline"</string>
     <string name="detail_derived">"Solo orari stimati di stanca. Nessuna previsione di velocità disponibile per questo passaggio."</string>

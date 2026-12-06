@@ -53,6 +53,8 @@
   "detail_lags": "転流の遅れ",
   "detail_lag_value": "満潮の%1$d分後 · 干潮の%2$d分後",
   "detail_prediction": "予測",
+  "detail_latest_observation": "最新の観測値：%1$s · %2$s",
+  "detail_chs_observations_credit": "カナダ水路部による暫定観測値です。",
   "detail_fitted": "保存済みの観測値からこのデバイスで計算",
   "detail_official": "オフライン利用用にダウンロードしたCHS公式予測",
   "detail_derived": "推定の転流時刻のみ。この水道の流速予測はありません。",

@@ -53,6 +53,8 @@
   "detail_lags": "Slack lags",
   "detail_lag_value": "%1$d min after high water · %2$d min after low water",
   "detail_prediction": "Prediction",
+  "detail_latest_observation": "Latest observation: %1$s · %2$s",
+  "detail_chs_observations_credit": "Preliminary readings from the Canadian Hydrographic Service.",
   "detail_fitted": "Calculated on this device from saved observations",
   "detail_official": "Official CHS predictions downloaded for offline use",
   "detail_derived": "Estimated slack times only. No speed prediction is available for this pass.",

@@ -55,6 +55,8 @@
     <string name="detail_lags">"Forsinkelse af strømskifte"</string>
     <string name="detail_lag_value">"%1$d min efter højvande · %2$d min efter lavvande"</string>
     <string name="detail_prediction">"Forudsigelse"</string>
+    <string name="detail_latest_observation">"Seneste måling: %1$s · %2$s"</string>
+    <string name="detail_chs_observations_credit">"Foreløbige målinger fra den canadiske hydrografiske tjeneste."</string>
     <string name="detail_fitted">"Beregnet på denne enhed ud fra gemte observationer"</string>
     <string name="detail_official">"Officielle CHS-forudsigelser hentet til offlinebrug"</string>
     <string name="detail_derived">"Kun anslåede tidspunkter for strømskifte. Ingen hastighedsforudsigelse er tilgængelig for dette stræde."</string>

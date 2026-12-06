@@ -55,6 +55,8 @@
   "detail_lags": "Décalages des étales",
   "detail_lag_value": "%1$d min après la pleine mer · %2$d min après la basse mer",
   "detail_prediction": "Prévision",
+  "detail_latest_observation": "Dernière observation : %1$s · %2$s",
+  "detail_chs_observations_credit": "Mesures préliminaires du Service hydrographique du Canada.",
   "detail_fitted": "Calculée sur cet appareil à partir des observations enregistrées",
   "detail_official": "Prévisions officielles du SHC téléchargées pour utilisation hors ligne",
   "detail_derived": "Seules les heures des étales sont estimées. Aucune prévision de vitesse pour ce passage.",

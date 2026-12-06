@@ -55,6 +55,8 @@
     <string name="detail_lags">"Vertraging van kentering"</string>
     <string name="detail_lag_value">"%1$d min na hoogwater · %2$d min na laagwater"</string>
     <string name="detail_prediction">"Voorspelling"</string>
+    <string name="detail_latest_observation">"Laatste meting: %1$s · %2$s"</string>
+    <string name="detail_chs_observations_credit">"Voorlopige metingen van de Canadese hydrografische dienst."</string>
     <string name="detail_fitted">"Op dit apparaat berekend uit opgeslagen waarnemingen"</string>
     <string name="detail_official">"Officiële CHS-voorspellingen gedownload voor offline gebruik"</string>
     <string name="detail_derived">"Alleen geschatte kenteringstijden. Voor deze doorgang is geen snelheidsvoorspelling beschikbaar."</string>
