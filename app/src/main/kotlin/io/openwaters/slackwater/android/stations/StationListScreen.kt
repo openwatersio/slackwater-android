@@ -300,7 +300,7 @@ fun SeriesChips(filter: StationSeries?, onSelect: (StationSeries?) -> Unit) {
                 selected = filter == series,
                 onClick = { onSelect(if (series == filter) null else series) },
                 label = { Text(stringResource(label)) },
-                modifier = Modifier.heightIn(min = 48.dp).semantics { selected = filter == series; contentDescription = description },
+                modifier = Modifier.semantics { selected = filter == series; contentDescription = description },
             )
         }
     }
