@@ -10,6 +10,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import io.openwaters.slackwater.android.openDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -164,7 +165,7 @@ class ScrubberConformanceTest {
             }
         }
 
-        strip.performTouchInput { click(Offset(centerX, height - 32.dp.toPx())) }
+        compose.openDialog(hasText("Choose a date")) { strip.performTouchInput { click(Offset(centerX, height - 32.dp.toPx())) } }
         compose.onNodeWithText("Choose a date").assertIsDisplayed()
         compose.onNodeWithText("Show").performClick()
         compose.runOnIdle { assertEquals(day, pickedDay) }
