@@ -42,7 +42,7 @@ import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import kotlin.math.abs
@@ -147,9 +147,13 @@ class MapBottomRowTest {
 private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
 private val accessibility get() = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
 
-/** Whether this device already shows the zoom panel, with a screen reader running or a hardware keyboard attached. */
-private fun zoomPanelAlreadyNeeded() =
-    accessibility.zoomControlsNeeded(context.resources.configuration.hasHardKeyboard())
+/** Why this device already shows the zoom panel, if it does: a hardware keyboard, or the accessibility services running. */
+private fun zoomPanelAlreadyNeeded(): String? {
+    val keyboard = context.resources.configuration.hasHardKeyboard()
+    if (!accessibility.zoomControlsNeeded(keyboard)) return null
+    val services = accessibility.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).map { it.id }
+    return "The zoom panel already shows: hardware keyboard $keyboard, touch exploration ${accessibility.isTouchExplorationEnabled}, services $services"
+}
 
 /** Turns touch exploration on or off as TalkBack would, through the test's own accessibility connection. */
 private fun ComposeTestRule.touchExploration(on: Boolean) {
@@ -165,7 +169,9 @@ class MapControlsTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test fun mapShowsBothSeriesAndZoomControlsOnlyForAccessibility() {
-        assumeFalse("A screen reader or hardware keyboard already shows the zoom panel", zoomPanelAlreadyNeeded())
+        // The test checks the panel is absent before touch exploration, so it can't run where the panel already shows.
+        val already = zoomPanelAlreadyNeeded()
+        assumeTrue(already.orEmpty(), already == null)
         val model = StationListModel.get(context)
         val previous = model.state.value?.filter
         val identities = runBlocking { BundledStationCatalog(context.assets).mapIdentities() }.associateBy { it.id.value }
@@ -222,7 +228,6 @@ class MapTopControlsTest {
     // A failed basemap's message and Retry, at double text on a 320 dp phone, are wider than the space beside the panel.
     // In Scottish Gaelic, whose "Stations in view" is among the longest, that label also crowds the zoom buttons.
     @Test fun aFailedBasemapsMessageSitsUnderTheZoomPanel() {
-        assumeFalse("A screen reader or hardware keyboard already shows the zoom panel", zoomPanelAlreadyNeeded())
         val model = StationListModel.get(context)
         val engine = StationMapModel(context)
         val gaelic = context.inGaelic()
