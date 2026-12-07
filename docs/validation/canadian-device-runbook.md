@@ -56,9 +56,9 @@ Any handset, Android 8 or later, on Wi-Fi unless a step says otherwise. Run the 
 Victoria (Inner Harbour) is a Canadian tide port with no saved model after the clean start.
 
 1. Open Victoria. Tap **Download for offline use** if the page shows it.
-2. Watch the page. It reads "Downloading" with a progress bar and Cancel, then shows the chart with "Additional data is required to improve accuracy", "Tide preview saved for offline use" and "Predictions available through" a date. Take a screenshot.
+2. Watch the page. It reads "Downloading" with a progress bar and Cancel, then shows the chart with a progress bar under it and "Downloading data for more accurate predictions." Take a screenshot.
 3. Try to pick a date. Date picking stays disabled while only the preview is saved.
-4. Leave the page open until the preview notice and the "Predictions available through" line go away and the weekday picker appears. Take a screenshot.
+4. Leave the page open until the download notice goes away and the weekday picker appears. Take a screenshot.
 5. Run `scripts/canadian-device.sh state`.
 
 Record the time of the tap, and the write times of `chs-victoria.tide-preview.json` and `chs-victoria.tide.json` from `state`. Record the preview's sample count and first and last times, and the week cache's span.

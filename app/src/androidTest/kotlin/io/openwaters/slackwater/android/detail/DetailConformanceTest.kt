@@ -402,23 +402,43 @@ class DetailConformanceTest {
             val samples = org.json.JSONArray()
             for (i in -8..8) samples.put(JSONObject().put("time", now.plusSeconds(i * 900L).toString()).put("height", kotlin.math.cos(i / 4.0)))
             runBlocking { store.write(id, ModelKind.TIDE_PREVIEW, JSONObject().put("samples", samples)) }
-            compose.waitUntil(30_000) { compose.onAllNodesWithText("Predictions available through", substring = true).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.tide_download_saved)).assertExists()
-            compose.onNodeWithTag("detailTimeline").assertExists()
+            compose.waitUntil(30_000) { compose.onAllNodesWithTag("detailTimeline").fetchSemanticsNodes().isNotEmpty() }
+            // With no Slackwater activity started the queue does not run, so a requested download waits its turn: the
+            // compact notice shows in the alerts area, without the date the preview reaches.
+            // An offline or restricted network shows its pause, with the date, instead.
+            val paused = TidePreviewDownloads.get(context).networkPause.value
+            runBlocking { TidePreviewDownloads.get(context).request(id) }
+            val notice = hasAnyAncestor(hasTestTag("chs-download-notice"))
+            val line = context.getString(when (paused) {
+                null -> io.openwaters.slackwater.android.R.string.tide_download_compact
+                io.openwaters.slackwater.android.data.TideDownloadState.DATA_SAVER -> io.openwaters.slackwater.android.R.string.tide_download_restricted
+                else -> io.openwaters.slackwater.android.R.string.gate_offline
+            })
+            compose.waitUntil(30_000) { compose.onAllNodes(hasText(line) and notice).fetchSemanticsNodes().isNotEmpty() }
+            // A running download hides the date; a paused one keeps it.
+            if (paused == null) compose.onNodeWithText("Predictions available through", substring = true).assertDoesNotExist()
+            else compose.onNodeWithText("Predictions available through", substring = true).assertExists()
             compose.onNodeWithText("Set an alert").assertDoesNotExist()
             // The preview fetches the rest on its own, so it offers no download until that download is cancelled.
             compose.onNodeWithText("Download for offline use").assertDoesNotExist()
-            runBlocking { TidePreviewDownloads.get(context).cancel(id) }
+            // The notice's own Cancel stops it.
+            compose.onNode(hasText(context.getString(io.openwaters.slackwater.android.R.string.alert_cancel)) and notice).performScrollTo().performClick()
             compose.waitUntil(30_000) { compose.onAllNodesWithText("Download for offline use").fetchSemanticsNodes().isNotEmpty() }
+            // With nothing running, the notice is gone and the date the preview reaches shows instead.
+            compose.onNodeWithTag("chs-download-notice").assertDoesNotExist()
+            compose.onNodeWithText("Predictions available through", substring = true).assertExists()
             runBlocking { UserStateStore.get(context).downloads.resumeAutomaticDownloads(listOf(id)) }
             compose.waitUntil(30_000) { compose.onAllNodesWithText("Download for offline use").fetchSemanticsNodes().isEmpty() }
             runBlocking { store.write(id, ModelKind.TIDE, JSONObject("""{"offset":1.0,"constituents":[{"name":"M2","amplitude":1.2,"phase":10}]}""")) }
             compose.waitUntil(60_000) { compose.onAllNodesWithText("Set an alert", substring = true).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Predictions available through", substring = true).assertDoesNotExist()
+            compose.onNodeWithTag("chs-download-notice").assertDoesNotExist()
             // A station with predictions keeps no standing download button: Slackwater downloads on its own.
             compose.onNodeWithText("Download for offline use").assertDoesNotExist()
         } finally {
             runBlocking {
+                // A failed run must not leave a live download request behind for later tests.
+                TidePreviewDownloads.get(context).cancel(id)
                 UserStateStore.get(context).downloads.resumeAutomaticDownloads(listOf(id))
                 store.remove(id, ModelKind.TIDE); store.remove(id, ModelKind.TIDE_PREVIEW)
             }

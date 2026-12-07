@@ -31,8 +31,6 @@ import io.openwaters.slackwater.android.core.timeline.*
 import io.openwaters.slackwater.android.data.*
 import io.openwaters.slackwater.android.stations.StationListModel
 import java.time.*
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -351,16 +349,12 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         // and neither offers alerts, so today the notice only ever takes a row that has no line.
         if (state.atPredictionEnd(predictionEnd)) PredictionEndNotice()
         else if (supportsAlerts) AlertLine(active?.let { plotSelection(series, base, it, units) } ?: base, active != null, rules, state.now, units, edit)
+        // A tide preview offers no alerts, so its running download sits in the alerts area, under the end notice when
+        // the strip is at the end of the preview.
+        if (cap == StationCapabilities.TIDE_PREVIEW) TidePreviewDownload(station.id, timeline.zone, state.coverage.end)
         detail.ready.slackErrorBoundMinutes?.let { Text(stringResource(R.string.detail_bound, station.name, it)) }
-        if (cap == StationCapabilities.TIDE_PREVIEW || cap == StationCapabilities.PROVISIONAL_CURRENT) {
-            Text(stringResource(R.string.detail_more_data))
-            if (cap == StationCapabilities.TIDE_PREVIEW) {
-                Text(stringResource(R.string.tide_download_saved))
-                Text(stringResource(R.string.detail_preview,
-                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(timeline.zone).format(state.coverage.end)))
-            }
-        }
-        if (station.kind == StationKind.CanadianTide || cap == StationCapabilities.PROVISIONAL_CURRENT) {
+        if (cap == StationCapabilities.PROVISIONAL_CURRENT) Text(stringResource(R.string.detail_more_data))
+        if (cap != StationCapabilities.TIDE_PREVIEW && (station.kind == StationKind.CanadianTide || cap == StationCapabilities.PROVISIONAL_CURRENT)) {
             TideDownloadControls(station.id, StationListModel.get(LocalContext.current),
                 includeAutomaticPending = cap != StationCapabilities.FITTED_TIDE,
                 offer = if (cap == StationCapabilities.FITTED_TIDE) DownloadOffer.NEVER else DownloadOffer.AFTER_CANCEL)

@@ -269,7 +269,7 @@
     <string name="tide_download_network">"Wachten op een netwerkverbinding"</string>
     <string name="tide_download_restricted">"Wachten op een netwerk zonder beperkingen"</string>
     <string name="tide_download_failed">"Kan het getijdenoverzicht niet downloaden"</string>
-    <string name="tide_download_saved">"Getijdenoverzicht opgeslagen voor offlinegebruik"</string>
+    <string name="tide_download_compact">"Gegevens downloaden voor nauwkeurigere voorspellingen."</string>
     <string name="tide_download_edit_failed">"De wijziging in je downloads kon niet worden opgeslagen. Probeer het opnieuw."</string>
     <string name="widget_snapshot_time">"Bijgewerkt: %1$s"</string>
     <string name="settings_decrease">"Stroomlimiet verlagen"</string>
