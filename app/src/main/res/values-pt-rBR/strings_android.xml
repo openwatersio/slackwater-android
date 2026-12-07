@@ -86,7 +86,6 @@
     <string name="panel_reference">"Estimado pelas marés de referência"</string>
     <string name="panel_daylight">"%1$d h %2$d min de luz do dia"</string>
     <string name="panel_lit">"%1$d%% iluminada"</string>
-    <string name="panel_earth_distance">"Distância da Terra · %1$s km"</string>
     <string name="panel_at">"%1$s às %2$s"</string>
     <string name="panel_biggest">"A maior da quinzena"</string>
     <string name="panel_marked">"Acima do normal aqui"</string>
@@ -106,12 +105,6 @@
         <item>"Quarto minguante"</item>
         <item>"Lua minguante"</item>
     </string-array>
-    <string name="panel_rise_def">"A borda superior do Sol aparece acima de um horizonte desobstruído."</string>
-    <string name="panel_set_def">"A borda superior do Sol desce abaixo de um horizonte desobstruído."</string>
-    <string name="panel_noon_def">"O Sol cruza o meridiano local."</string>
-    <string name="panel_twilight_rising">"O Sol, ao subir, chega a %1$d° abaixo do horizonte."</string>
-    <string name="panel_twilight_setting">"O Sol, ao descer, chega a %1$d° abaixo do horizonte."</string>
-    <string name="panel_edge_def">"O centro do Sol cruza %1$d° em relação ao horizonte."</string>
     <string name="panel_mostly">"Principalmente sazonal"</string>
     <string name="panel_partly">"Parcialmente sazonal"</string>
     <string name="panel_ends">"Em relação aos extremos desta estação"</string>
@@ -122,7 +115,6 @@
     <string name="panel_ratio">"Variação anual · %1$.1f× a maré diária"</string>
     <string name="panel_swing_explain">"A diferença entre a preamar e a baixa-mar desta oscilação, %1$s."</string>
     <string name="panel_springs_follow">"As marés de sizígia seguem a lua nova e a lua cheia."</string>
-    <string name="panel_orbit_scale">"A forma da órbita está exagerada para mostrar a variação da distância."</string>
     <string name="panel_hat_label">"Maré astronômica máxima"</string>
     <string name="panel_lat_label">"Maré astronômica mínima"</string>
     <string name="panel_high_label">"Maior preamar da quinzena"</string>

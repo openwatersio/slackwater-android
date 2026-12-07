@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"Solen og Månen står på linje og forstærker hinandens tidevandspåvirkning. Den større forskel giver typisk højere højvande og lavere lavvande."</string>
     <string name="moon_tide_neap">"Solen og Månen står i rette vinkler, så deres tidevandspåvirkninger modvirker delvis hinanden. Den mindre forskel giver typisk lavere højvande og højere lavvande."</string>
     <string name="moon_tide_changing">"Mellem springflod og nipflod ændrer tidevandsforskellen sig. Månens afstand har også betydning: tættere på ved perigæum øger typisk forskellen, længere væk ved apogæum mindsker den."</string>
+    <string name="sun_activity">"Solaktivitet"</string>
+    <string name="sun_daylight">"Dagslys"</string>
+    <string name="sun_orbit_caption">"Banen er overdrevet for tydelighedens skyld."</string>
+    <string name="sun_unavailable">"Soltider er ikke tilgængelige."</string>
+    <string name="sun_def_astro_dawn">"Solen står 18° under horisonten, og det første svage lys når himlen. For øjet ligner det stadig nat."</string>
+    <string name="sun_def_naut_dawn">"Solen står 12° under horisonten. Horisonten til søs bliver synlig, så navigatører kan tage stjernehøjder."</string>
+    <string name="sun_def_civil_dawn">"Solen står 6° under horisonten. Der er lys nok til at se tydeligt udenfor uden lygter."</string>
+    <string name="sun_def_blue">"Den blå time er, mens Solen står mellem 4° og 8° under horisonten, og himlen bliver dybt og jævnt blå."</string>
+    <string name="sun_def_rise">"Solens øverste kant kommer op over horisonten. Tiden tager højde for, at atmosfæren bøjer sollyset over horisonten."</string>
+    <string name="sun_def_golden">"Den gyldne time er, mens Solen står under 6° over horisonten og giver lavt, varmt og blødt lys."</string>
+    <string name="sun_def_noon">"Solen når dagens højeste punkt. På grund af tidszoner og sommertid er klokken sjældent præcis tolv."</string>
+    <string name="sun_def_set">"Solens øverste kant forsvinder under horisonten. Som ved solopgang tager tiden højde for, at atmosfæren bøjer lyset."</string>
+    <string name="sun_def_civil_dusk">"Solen synker 6° under horisonten. Herefter skal der lys til for at se tydeligt udenfor, og de klareste stjerner kommer frem."</string>
+    <string name="sun_def_naut_dusk">"Solen synker 12° under horisonten. Horisonten til søs forsvinder, og aftenens mulighed for stjernehøjder slutter."</string>
+    <string name="sun_def_astro_dusk">"Solen synker 18° under horisonten, og det sidste spor af tusmørke forsvinder fra himlen. Den fulde nat begynder."</string>
 </resources>

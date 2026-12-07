@@ -28,7 +28,7 @@ class SummaryConformanceTest {
     private lateinit var timeline: DetailTimeline
 
     private fun mount(series: PredictionSeries, kind: StationKind, mode: TimelineMode, provisional: Boolean = false,
-                      stationId: StationId = StationId("fixture")) {
+                      stationId: StationId = StationId("fixture"), sunsetAfter: Long = 21600) {
         val station = StationIdentity(stationId, "Fixture Pass", "", 49.1, -123.2, kind, timezone = zone.id)
         val repository = object : PredictionRepository {
             override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) =
@@ -36,7 +36,7 @@ class SummaryConformanceTest {
         }
         timeline = DetailTimeline(TimelineController(now, zone, window, 40.0, mode, initialSelection = now,
             reduceMotion = true), null, repository, station, zone, series, listOf(TimelineDay(date,
-            sunrise = now.minusSeconds(7200), sunset = now.plusSeconds(21600))))
+            sunrise = now.minusSeconds(7200), sunset = now.plusSeconds(sunsetAfter))))
         compose.setContent {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 DetailSummary(station, timeline, prefs, repository, rememberDetailMoon(timeline.state.selected), "Point Atkinson", provisional)
@@ -56,9 +56,72 @@ class SummaryConformanceTest {
         mount(series, StationKind.CanadianCurrent, TimelineMode.ONLINE)
         compose.onNodeWithText("Next max").assert(hasNoClickAction())
         compose.onNodeWithText("Sun").performScrollTo().performClick()
-        val next = compose.onAllNodes(hasText("Sunset ·", substring = true) and hasClickAction()).onFirst()
-        next.performScrollTo().performClick()
+        val next = hasTestTag("sun-next-event") and hasClickAction()
+        compose.waitUntil(30_000) { compose.onAllNodes(next).fetchSemanticsNodes().isNotEmpty() }
+        // The card is one button that reads where it goes: its direction, the event, the session's day and the time.
+        compose.onNode(next and hasText("Next event", substring = true) and hasText("Sunset", substring = true) and hasText("Today", substring = true))
+            .assertExists()
+        compose.onNode(next).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(now.plusSeconds(21600), timeline.state.selected) }
+    }
+
+    @Test fun theSunTileRoundsDaylightToTheNearestMinute() {
+        // Sunrise two hours before now, sunset 6 h 0 min 45 s after: 8 h 0 min 45 s reads as 8 h 1 min, as the sheet rounds.
+        mount(PredictionSeries.Derived(emptyList()), StationKind.DerivedGate, TimelineMode.CONTINUOUS, sunsetAfter = 21645)
+        compose.onNodeWithText("8 h 1 min daylight").assertExists()
+    }
+
+    @Test fun sunSheetListsTheDaysMomentsAsButtonsAndEndsWithDaylight() {
+        mount(PredictionSeries.Derived(emptyList()), StationKind.DerivedGate, TimelineMode.CONTINUOUS)
+        compose.onNodeWithText("Sun").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("sun-daylight").fetchSemanticsNodes().isNotEmpty() }
+        val strings = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(strings.getString(R.string.sun_activity)).assertExists()
+        // Every moment Almanac finds here today is a button that says what it does, and the previous sunset and the
+        // next one, from the timeline, are too.
+        val observer = Observer(49.1, -123.2)
+        val start = date.atStartOfDay(zone).toInstant()
+        val end = date.plusDays(1).atStartOfDay(zone).toInstant()
+        val found = sunEvents(start, end, observer).map { it.kind }
+        assertEquals(9, found.size)
+        // At 49°N in November the day reaches every edge, so all fifteen moments have a row, in the order of the day.
+        val moments = listOf("astroDawn", "nauticalDawn", "morningBlueStart", "civilDawn", "morningBlueEnd", "rise", "morningGoldenEnd",
+            "transit", "eveningGoldenStart", "set", "eveningBlueStart", "civilDusk", "eveningBlueEnd", "nauticalDusk", "astroDusk")
+            .map { "sun-event-$it" }
+        val tags = moments + listOf("sun-previous-event", "sun-next-event", "sun-aphelion", "sun-perihelion")
+        for (tag in tags) {
+            val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
+            val click = node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }
+            assertEquals("$tag action", strings.getString(R.string.panel_show_time), click?.label)
+        }
+        // The rows run in the order of the day, Daylight last, its sunrise-to-sunset span in hours and minutes.
+        fun top(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().positionInRoot.y
+        val order = moments + "sun-daylight"
+        assertEquals(order, order.sortedBy(::top))
+        val daylight = Duration.between(sunEvents(start, end, observer).first { it.kind == SunEventKind.RISE }.time,
+            sunEvents(start, end, observer).first { it.kind == SunEventKind.SET }.time)
+        val minutes = (daylight.seconds + 30) / 60
+        compose.onNodeWithTag("sun-daylight").assert(hasText("${minutes / 60} hr, ${minutes % 60} min", substring = true))
+        // The orbit's ends read their names, dates and distances.
+        compose.onNode(hasTestTag("sun-perihelion") and hasContentDescription(strings.getString(R.string.panel_perihelion), substring = true)
+            and hasContentDescription("km", substring = true)).assertExists()
+    }
+
+    @Test fun aSunMomentsExplanationOpensWithoutMovingTheTimeline() {
+        mount(PredictionSeries.Derived(emptyList()), StationKind.DerivedGate, TimelineMode.CONTINUOUS)
+        compose.onNodeWithText("Sun").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("sun-info-nauticalDawn").fetchSemanticsNodes().isNotEmpty() }
+        val strings = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNode(hasTestTag("sun-info-nauticalDawn") and hasContentDescription(
+            strings.getString(R.string.panel_explain, strings.getString(R.string.panel_naut_dawn)))).performScrollTo().performClick()
+        compose.onNodeWithText(strings.getString(R.string.sun_def_naut_dawn)).assertExists()
+        compose.runOnIdle { assertEquals(now, timeline.state.move?.to ?: timeline.state.selected) }
+        compose.onNode(hasText(strings.getString(android.R.string.ok)) and hasAnyAncestor(hasTestTag("sun-explanation"))).performClick()
+        // The row itself jumps to its moment.
+        val dawn = sunEvents(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant(), Observer(49.1, -123.2))
+            .first { it.kind == SunEventKind.NAUTICAL_DAWN }.time
+        compose.onNodeWithTag("sun-event-nauticalDawn").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(dawn, timeline.state.move?.to ?: timeline.state.selected) }
     }
 
     @Test fun aMarkedProvisionalMaximumKeepsItsDirectionTimeAndApproximation() {

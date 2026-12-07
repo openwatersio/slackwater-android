@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"Aurinko ja Kuu ovat samalla linjalla, joten niiden vuorovesivaikutukset vahvistavat toisiaan. Suurempi vaihtelu yleensä nostaa ylävesiä ja laskee alavesiä."</string>
     <string name="moon_tide_neap">"Aurinko ja Kuu ovat suorassa kulmassa, joten niiden vuorovesivaikutukset kumoavat osittain toisensa. Pienempi vaihtelu yleensä laskee ylävesiä ja nostaa alavesiä."</string>
     <string name="moon_tide_changing">"Tulvavuoksen ja vajaavuoksen välillä vuorovesivaihtelu muuttuu. Myös Kuun etäisyys vaikuttaa: perigeumissa lähempi Kuu yleensä kasvattaa vaihtelua, apogeumissa kaukaisempi Kuu pienentää sitä."</string>
+    <string name="sun_activity">"Auringon vaiheet"</string>
+    <string name="sun_daylight">"Päivänvalo"</string>
+    <string name="sun_orbit_caption">"Kiertorataa on liioiteltu selkeyden vuoksi."</string>
+    <string name="sun_unavailable">"Aurinkoajat eivät ole saatavilla."</string>
+    <string name="sun_def_astro_dawn">"Aurinko on 18° horisontin alapuolella, ja ensimmäinen heikko valo saavuttaa taivaan. Silmälle on yhä yö."</string>
+    <string name="sun_def_naut_dawn">"Aurinko on 12° horisontin alapuolella. Merellä horisontti tulee näkyviin, joten navigoijat voivat mitata tähtien korkeuksia."</string>
+    <string name="sun_def_civil_dawn">"Aurinko on 6° horisontin alapuolella. Ulkona on tarpeeksi valoisaa nähdä selvästi ilman valoja."</string>
+    <string name="sun_def_blue">"Sininen hetki kestää, kun aurinko on 4–8° horisontin alapuolella ja taivas muuttuu syvän tasaisen siniseksi."</string>
+    <string name="sun_def_rise">"Auringon yläreuna nousee horisontin yläpuolelle. Aika huomioi, että ilmakehä taittaa auringonvaloa horisontin yli."</string>
+    <string name="sun_def_golden">"Kultainen tunti kestää, kun aurinko on alle 6° horisontin yläpuolella ja antaa matalaa, lämmintä ja pehmeää valoa."</string>
+    <string name="sun_def_noon">"Aurinko on päivän korkeimmillaan. Aikavyöhykkeiden ja kesäajan vuoksi kello on harvoin tasan kaksitoista."</string>
+    <string name="sun_def_set">"Auringon yläreuna laskee horisontin alapuolelle. Kuten auringonnousussa, aika huomioi ilmakehän valoa taittavan vaikutuksen."</string>
+    <string name="sun_def_civil_dusk">"Aurinko laskee 6° horisontin alapuolelle. Tämän jälkeen ulkona tarvitaan valoa, ja kirkkaimmat tähdet tulevat näkyviin."</string>
+    <string name="sun_def_naut_dusk">"Aurinko laskee 12° horisontin alapuolelle. Merellä horisontti katoaa näkyvistä, ja illan tähtimittausten aika päättyy."</string>
+    <string name="sun_def_astro_dusk">"Aurinko laskee 18° horisontin alapuolelle, ja hämärän viimeinen jälki katoaa taivaalta. Täysi yö alkaa."</string>
 </resources>

@@ -84,7 +84,6 @@
     <string name="panel_reference">"Anslået ud fra referencetidevand"</string>
     <string name="panel_daylight">"%1$d h %2$d min dagslys"</string>
     <string name="panel_lit">"%1$d%% belyst"</string>
-    <string name="panel_earth_distance">"Afstand fra Jorden · %1$s km"</string>
     <string name="panel_at">"%1$s kl. %2$s"</string>
     <string name="panel_biggest">"De to ugers største"</string>
     <string name="panel_marked">"Ud over det normale her"</string>
@@ -104,12 +103,6 @@
         <item>"Sidste kvarter"</item>
         <item>"Aftagende månesegl"</item>
     </string-array>
-    <string name="panel_rise_def">"Solens øverste kant kommer over en uhindret horisont."</string>
-    <string name="panel_set_def">"Solens øverste kant synker under en uhindret horisont."</string>
-    <string name="panel_noon_def">"Solen passerer den lokale meridian."</string>
-    <string name="panel_twilight_rising">"Den opgående sol når %1$d° under horisonten."</string>
-    <string name="panel_twilight_setting">"Den nedgående sol når %1$d° under horisonten."</string>
-    <string name="panel_edge_def">"Solens centrum passerer %1$d° i forhold til horisonten."</string>
     <string name="panel_mostly">"Overvejende sæsonbestemt"</string>
     <string name="panel_partly">"Delvist sæsonbestemt"</string>
     <string name="panel_ends">"Sammenholdt med stationens egne yderpunkter"</string>
@@ -120,7 +113,6 @@
     <string name="panel_ratio">"Årlig ændring · %1$.1f× det daglige tidevand"</string>
     <string name="panel_swing_explain">"Forskellen mellem høj- og lavvande i dette udsving, %1$s."</string>
     <string name="panel_springs_follow">"Springflod følger ny- og fuldmåne."</string>
-    <string name="panel_orbit_scale">"Banens form er overdrevet for at vise ændringen i afstand."</string>
     <string name="panel_hat_label">"Højeste astronomiske tidevand"</string>
     <string name="panel_lat_label">"Laveste astronomiske tidevand"</string>
     <string name="panel_high_label">"De to ugers højeste højvande"</string>

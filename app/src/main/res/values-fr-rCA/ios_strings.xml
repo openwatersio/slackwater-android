@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"Le Soleil et la Lune sont alignés, ce qui renforce leurs effets sur les marées. Le marnage accru tend à produire des hautes eaux plus hautes et des basses eaux plus basses."</string>
     <string name="moon_tide_neap">"Le Soleil et la Lune sont à angle droit, de sorte que leurs effets sur les marées se compensent en partie. Le marnage réduit tend à produire des hautes eaux moins hautes et des basses eaux moins basses."</string>
     <string name="moon_tide_changing">"Entre les alignements de vive-eau et de morte-eau, le marnage évolue. La distance de la Lune compte aussi : plus proche au périgée, elle tend à augmenter le marnage; plus éloignée à l’apogée, elle tend à le réduire."</string>
+    <string name="sun_activity">"Activité solaire"</string>
+    <string name="sun_daylight">"Durée du jour"</string>
+    <string name="sun_orbit_caption">"Orbite exagérée pour plus de clarté."</string>
+    <string name="sun_unavailable">"Heures solaires non disponibles."</string>
+    <string name="sun_def_astro_dawn">"Le Soleil est à 18° sous l’horizon et la première lueur atteint le ciel. À l’œil, il fait encore nuit."</string>
+    <string name="sun_def_naut_dawn">"Le Soleil est à 12° sous l’horizon. L’horizon en mer devient visible : les navigateurs peuvent faire le point aux étoiles."</string>
+    <string name="sun_def_civil_dawn">"Le Soleil est à 6° sous l’horizon. Il y a assez de lumière pour bien voir dehors sans éclairage."</string>
+    <string name="sun_def_blue">"L’heure bleue, c’est quand le Soleil est entre 4° et 8° sous l’horizon et que le ciel prend un bleu profond et uniforme."</string>
+    <string name="sun_def_rise">"Le bord supérieur du Soleil apparaît au-dessus de l’horizon. L’heure tient compte de l’atmosphère qui courbe la lumière par-dessus l’horizon."</string>
+    <string name="sun_def_golden">"L’heure dorée, c’est quand le Soleil est à moins de 6° au-dessus de l’horizon et donne une lumière basse, chaude et douce."</string>
+    <string name="sun_def_noon">"Le Soleil atteint son point le plus haut de la journée. Avec les fuseaux horaires et l’heure avancée, il est rarement midi pile à l’horloge."</string>
+    <string name="sun_def_set">"Le bord supérieur du Soleil passe sous l’horizon. Comme pour le lever, l’heure tient compte de l’atmosphère qui courbe la lumière."</string>
+    <string name="sun_def_civil_dusk">"Le Soleil descend à 6° sous l’horizon. Ensuite, il faut de l’éclairage pour bien voir dehors et les étoiles les plus brillantes apparaissent."</string>
+    <string name="sun_def_naut_dusk">"Le Soleil descend à 12° sous l’horizon. L’horizon en mer disparaît, ce qui met fin au créneau du soir pour le point aux étoiles."</string>
+    <string name="sun_def_astro_dusk">"Le Soleil descend à 18° sous l’horizon et la dernière trace de crépuscule quitte le ciel. La nuit noire commence."</string>
 </resources>

@@ -432,4 +432,19 @@
     <string name="moon_tide_spring">"태양과 달이 일렬로 놓여 조석 효과가 더해집니다. 조차가 커지며 만조는 높고 간조는 낮아지는 경향이 있습니다."</string>
     <string name="moon_tide_neap">"태양과 달이 직각을 이루어 조석 효과가 일부 상쇄됩니다. 조차가 작아지며 만조는 낮고 간조는 높아지는 경향이 있습니다."</string>
     <string name="moon_tide_changing">"대조와 소조 사이에는 조차가 변합니다. 달의 거리도 영향을 줍니다. 근지점에서는 가까운 달이 조차를 키우고 원지점에서는 먼 달이 조차를 줄이는 경향이 있습니다."</string>
+    <string name="sun_activity">"태양 활동"</string>
+    <string name="sun_daylight">"낮 길이"</string>
+    <string name="sun_orbit_caption">"이해를 돕기 위해 궤도를 과장했습니다."</string>
+    <string name="sun_unavailable">"태양 시각을 확인할 수 없습니다."</string>
+    <string name="sun_def_astro_dawn">"태양이 지평선 아래 18°에 있으며 하늘에 첫 희미한 빛이 닿습니다. 눈으로 보기에는 아직 밤입니다."</string>
+    <string name="sun_def_naut_dawn">"태양이 지평선 아래 12°에 있습니다. 바다의 수평선이 보이기 시작해 항해사가 별의 고도를 측정할 수 있습니다."</string>
+    <string name="sun_def_civil_dawn">"태양이 지평선 아래 6°에 있습니다. 조명 없이도 바깥이 잘 보일 만큼 밝습니다."</string>
+    <string name="sun_def_blue">"블루 아워는 태양이 지평선 아래 4°에서 8° 사이에 있어 하늘이 짙고 고른 파란색이 되는 시간입니다."</string>
+    <string name="sun_def_rise">"태양의 윗가장자리가 지평선 위로 나타납니다. 대기가 햇빛을 지평선 너머로 굴절시키는 효과를 반영한 시각입니다."</string>
+    <string name="sun_def_golden">"골든 아워는 태양이 지평선 위 6° 미만에 있어 낮고 따뜻하며 부드러운 빛을 주는 시간입니다."</string>
+    <string name="sun_def_noon">"태양이 하루 중 가장 높은 지점에 이릅니다. 시간대와 서머타임 때문에 시계상 정오와 일치하는 경우는 드뭅니다."</string>
+    <string name="sun_def_set">"태양의 윗가장자리가 지평선 아래로 내려갑니다. 일출처럼 대기의 빛 굴절을 반영한 시각입니다."</string>
+    <string name="sun_def_civil_dusk">"태양이 지평선 아래 6°로 내려갑니다. 이후에는 바깥을 잘 보려면 조명이 필요하고 가장 밝은 별들이 나타납니다."</string>
+    <string name="sun_def_naut_dusk">"태양이 지평선 아래 12°로 내려갑니다. 바다의 수평선이 보이지 않게 되어 저녁 별 고도 측정 시간이 끝납니다."</string>
+    <string name="sun_def_astro_dusk">"태양이 지평선 아래 18°로 내려가고 박명의 마지막 흔적이 하늘에서 사라집니다. 완전한 밤이 시작됩니다."</string>
 </resources>

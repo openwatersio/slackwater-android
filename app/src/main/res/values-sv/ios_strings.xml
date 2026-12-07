@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"Solen och månen står på linje och förstärker varandras tidvattenpåverkan. Den större skillnaden tenderar att ge högre högvatten och lägre lågvatten."</string>
     <string name="moon_tide_neap">"Solen och månen står i rät vinkel, så deras tidvattenpåverkan motverkar delvis varandra. Den mindre skillnaden tenderar att ge lägre högvatten och högre lågvatten."</string>
     <string name="moon_tide_changing">"Mellan springflod och nipflod förändras tidvattenskillnaden. Månens avstånd spelar också roll: närmare vid perigeum tenderar att öka skillnaden, längre bort vid apogeum att minska den."</string>
+    <string name="sun_activity">"Solaktivitet"</string>
+    <string name="sun_daylight">"Dagsljus"</string>
+    <string name="sun_orbit_caption">"Banan är överdriven för tydlighetens skull."</string>
+    <string name="sun_unavailable">"Soltider är inte tillgängliga."</string>
+    <string name="sun_def_astro_dawn">"Solen står 18° under horisonten och det första svaga ljuset når himlen. För ögat ser det fortfarande ut som natt."</string>
+    <string name="sun_def_naut_dawn">"Solen står 12° under horisonten. Horisonten till sjöss blir synlig, så navigatörer kan ta stjärnhöjder."</string>
+    <string name="sun_def_civil_dawn">"Solen står 6° under horisonten. Det är ljust nog att se tydligt utomhus utan belysning."</string>
+    <string name="sun_def_blue">"Blå timmen är när solen står mellan 4° och 8° under horisonten och himlen blir djupt och jämnt blå."</string>
+    <string name="sun_def_rise">"Solens övre kant syns ovanför horisonten. Tiden tar hänsyn till att atmosfären böjer solljuset över horisonten."</string>
+    <string name="sun_def_golden">"Gyllene timmen är när solen står lägre än 6° över horisonten och ger lågt, varmt och mjukt ljus."</string>
+    <string name="sun_def_noon">"Solen når dagens högsta punkt. På grund av tidszoner och sommartid är klockan sällan exakt tolv."</string>
+    <string name="sun_def_set">"Solens övre kant sjunker under horisonten. Som vid soluppgången tar tiden hänsyn till att atmosfären böjer ljuset."</string>
+    <string name="sun_def_civil_dusk">"Solen sjunker 6° under horisonten. Därefter behövs belysning för att se tydligt utomhus, och de ljusaste stjärnorna syns."</string>
+    <string name="sun_def_naut_dusk">"Solen sjunker 12° under horisonten. Horisonten till sjöss försvinner ur sikte, och kvällens tid för stjärnhöjder tar slut."</string>
+    <string name="sun_def_astro_dusk">"Solen sjunker 18° under horisonten och det sista spåret av skymning lämnar himlen. Full natt börjar."</string>
 </resources>

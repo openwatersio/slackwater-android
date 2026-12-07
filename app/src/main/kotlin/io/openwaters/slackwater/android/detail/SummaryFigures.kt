@@ -6,8 +6,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -84,21 +82,4 @@ internal fun LevelFigure(levels: List<Pair<String, Double>>, quantity: (Double) 
         drawLine(ink, Offset(size.width * .11f, y(high)), Offset(size.width * .11f, y(low)), 1.dp.toPx())
     }
     levels.sortedByDescending { it.second }.forEach { (label, value) -> Text("$label · ${quantity(value)}") }
-}
-
-@Composable
-internal fun OrbitFigure(kilometres: Long, closest: Double?, farthest: Double?, outbound: Boolean) {
-    if (closest == null || farthest == null || farthest <= closest) return
-    val fraction = ((kilometres - closest) / (farthest - closest)).coerceIn(0.0, 1.0)
-    val ink = MaterialTheme.colorScheme.primary
-    val warm = MaterialTheme.colorScheme.tertiary
-    Canvas(Modifier.fillMaxWidth().height(80.dp)) {
-        val a = size.width * .40f
-        val b = size.height * .40f
-        drawOval(ink, Offset(center.x - a, center.y - b), Size(a * 2, b * 2), style = Stroke(1.dp.toPx()))
-        drawCircle(warm, 7.dp.toPx(), Offset(center.x + a * .32f, center.y))
-        val angle = acos(1 - 2 * fraction) * if (outbound) 1 else -1
-        drawCircle(ink, 4.dp.toPx(), Offset(center.x + a * cos(angle).toFloat(), center.y - b * sin(angle).toFloat()))
-    }
-    Text(stringResource(R.string.panel_orbit_scale), style = MaterialTheme.typography.bodySmall)
 }

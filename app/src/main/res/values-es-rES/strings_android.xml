@@ -86,7 +86,6 @@
     <string name="panel_reference">"Estimado a partir de las mareas de referencia"</string>
     <string name="panel_daylight">"%1$d h %2$d min de luz diurna"</string>
     <string name="panel_lit">"%1$d%% iluminada"</string>
-    <string name="panel_earth_distance">"Distancia a la Tierra · %1$s km"</string>
     <string name="panel_at">"%1$s a las %2$s"</string>
     <string name="panel_biggest">"La mayor de la quincena"</string>
     <string name="panel_marked">"Fuera de lo habitual aquí"</string>
@@ -106,12 +105,6 @@
         <item>"Cuarto menguante"</item>
         <item>"Luna menguante"</item>
     </string-array>
-    <string name="panel_rise_def">"El borde superior del Sol aparece sobre un horizonte despejado."</string>
-    <string name="panel_set_def">"El borde superior del Sol desciende bajo un horizonte despejado."</string>
-    <string name="panel_noon_def">"El Sol cruza el meridiano local."</string>
-    <string name="panel_twilight_rising">"El Sol, al ascender, alcanza %1$d° bajo el horizonte."</string>
-    <string name="panel_twilight_setting">"El Sol, al descender, alcanza %1$d° bajo el horizonte."</string>
-    <string name="panel_edge_def">"El centro del Sol cruza %1$d° respecto al horizonte."</string>
     <string name="panel_mostly">"Principalmente estacional"</string>
     <string name="panel_partly">"Parcialmente estacional"</string>
     <string name="panel_ends">"Frente a los extremos de esta estación"</string>
@@ -122,7 +115,6 @@
     <string name="panel_ratio">"Cambio anual · %1$.1f× la marea diaria"</string>
     <string name="panel_swing_explain">"La diferencia entre la pleamar y la bajamar de esta oscilación, %1$s."</string>
     <string name="panel_springs_follow">"Las mareas vivas siguen a la luna nueva y la luna llena."</string>
-    <string name="panel_orbit_scale">"Se exagera la forma de la órbita para mostrar el cambio de distancia."</string>
     <string name="panel_hat_label">"Máxima marea astronómica"</string>
     <string name="panel_lat_label">"Mínima marea astronómica"</string>
     <string name="panel_high_label">"Pleamar más alta de la quincena"</string>

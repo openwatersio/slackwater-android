@@ -432,4 +432,19 @@
     <string name="moon_tide_spring">"太陽と月が一直線に並び、潮汐への作用が重なります。潮差が大きくなり、満潮が高く、干潮が低くなる傾向があります。"</string>
     <string name="moon_tide_neap">"太陽と月が直角に位置し、潮汐への作用が一部打ち消し合います。潮差が小さくなり、満潮が低く、干潮が高くなる傾向があります。"</string>
     <string name="moon_tide_changing">"大潮と小潮の間では、潮差が変化しています。月までの距離も影響し、近地点では潮差が大きく、遠地点では小さくなる傾向があります。"</string>
+    <string name="sun_activity">"太陽の動き"</string>
+    <string name="sun_daylight">"昼の長さ"</string>
+    <string name="sun_orbit_caption">"わかりやすくするため、軌道を誇張しています。"</string>
+    <string name="sun_unavailable">"太陽の時刻を取得できません。"</string>
+    <string name="sun_def_astro_dawn">"太陽が地平線の下18°にあり、空にかすかな光が届き始めます。目にはまだ夜のように見えます。"</string>
+    <string name="sun_def_naut_dawn">"太陽が地平線の下12°にあります。海上で水平線が見え始め、航海士は星の高度を測れます。"</string>
+    <string name="sun_def_civil_dawn">"太陽が地平線の下6°にあります。屋外で明かりなしでもはっきり見えるほど明るくなります。"</string>
+    <string name="sun_def_blue">"ブルーアワーは、太陽が地平線の下4°〜8°にあり、空が深く均一な青色になる時間です。"</string>
+    <string name="sun_def_rise">"太陽の上端が地平線の上に現れます。大気が太陽光を地平線の向こうから屈折させる分も考慮した時刻です。"</string>
+    <string name="sun_def_golden">"ゴールデンアワーは、太陽が地平線から6°未満の高さにあり、低く暖かくやわらかな光になる時間です。"</string>
+    <string name="sun_def_noon">"太陽がその日の最も高い位置に達します。時間帯や夏時間の影響で、時計の正午と一致することはまれです。"</string>
+    <string name="sun_def_set">"太陽の上端が地平線の下に沈みます。日の出と同じく、大気による光の屈折を考慮した時刻です。"</string>
+    <string name="sun_def_civil_dusk">"太陽が地平線の下6°まで沈みます。この後は屋外ではっきり見るには明かりが必要になり、明るい星が見え始めます。"</string>
+    <string name="sun_def_naut_dusk">"太陽が地平線の下12°まで沈みます。海上の水平線が見えなくなり、夕方の星の高度観測ができる時間が終わります。"</string>
+    <string name="sun_def_astro_dusk">"太陽が地平線の下18°まで沈み、薄明の最後の名残が空から消えます。完全な夜が始まります。"</string>
 </resources>

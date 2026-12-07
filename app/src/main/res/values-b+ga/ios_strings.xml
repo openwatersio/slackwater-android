@@ -436,4 +436,19 @@
     <string name="moon_tide_spring">"Tá an Ghrian agus an Ghealach ar aon líne, ag neartú iarmhairtí taoide a chéile. Is gnách go mbíonn lán mara níos airde agus lag trá níos ísle leis an raon níos leithne."</string>
     <string name="moon_tide_neap">"Tá an Ghrian agus an Ghealach ar dronuillinn, mar sin cealaíonn a n-iarmhairtí taoide a chéile go páirteach. Is gnách go mbíonn lán mara níos ísle agus lag trá níos airde leis an raon níos cúinge."</string>
     <string name="moon_tide_changing">"Idir ailínithe rabharta agus mallmhara, bíonn an raon taoide ag athrú. Bíonn tionchar ag fad na Gealaí freisin: nuair is gaire í ag an bpeirigí, is gnách go leathnaíonn an raon; nuair is faide í ag an apaigí, is gnách go gcúngaíonn sé."</string>
+    <string name="sun_activity">"Gníomhaíocht na gréine"</string>
+    <string name="sun_daylight">"Solas an lae"</string>
+    <string name="sun_orbit_caption">"Tá an fhithis áibhéalaithe ar mhaithe le soiléireacht."</string>
+    <string name="sun_unavailable">"Níl amanna na gréine ar fáil."</string>
+    <string name="sun_def_astro_dawn">"Tá an ghrian 18° faoi bhun na spéire agus sroicheann an chéad solas lag an spéir. Don tsúil, is cosúil gur oíche í fós."</string>
+    <string name="sun_def_naut_dawn">"Tá an ghrian 12° faoi bhun na spéire. Bíonn fíor na spéire ar muir le feiceáil, ionas gur féidir le loingseoirí réaltaí a thomhas."</string>
+    <string name="sun_def_civil_dawn">"Tá an ghrian 6° faoi bhun na spéire. Tá go leor solais ann le feiceáil go soiléir amuigh gan soilse."</string>
+    <string name="sun_def_blue">"Is í an uair ghorm an t-am a mbíonn an ghrian idir 4° agus 8° faoi bhun na spéire, agus casann an spéir gorm domhain cothrom."</string>
+    <string name="sun_def_rise">"Nochtar imeall uachtair na gréine os cionn na spéire. Cuirtear san áireamh go lúbann an t-atmaisféar solas na gréine thar fhíor na spéire."</string>
+    <string name="sun_def_golden">"Is í an uair órga an t-am a mbíonn an ghrian níos lú ná 6° os cionn na spéire, ag tabhairt solas íseal, te, bog."</string>
+    <string name="sun_def_noon">"Sroicheann an ghrian a pointe is airde sa lá. De bharr criosanna ama agus am samhraidh, is annamh a bhíonn sé meán lae ar an gclog."</string>
+    <string name="sun_def_set">"Téann imeall uachtair na gréine faoi bhun na spéire. Mar le héirí na gréine, cuirtear san áireamh go lúbann an t-atmaisféar an solas."</string>
+    <string name="sun_def_civil_dusk">"Téann an ghrian 6° faoi bhun na spéire. Ina dhiaidh seo, teastaíonn soilse le feiceáil go soiléir amuigh agus tagann na réaltaí is gile amach."</string>
+    <string name="sun_def_naut_dusk">"Téann an ghrian 12° faoi bhun na spéire. Imíonn fíor na spéire ar muir as radharc, rud a chuireann deireadh le deis an tráthnóna réaltaí a thomhas."</string>
+    <string name="sun_def_astro_dusk">"Téann an ghrian 18° faoi bhun na spéire agus fágann an rian deireanach den chlapsholas an spéir. Tosaíonn an oíche iomlán."</string>
 </resources>

@@ -84,7 +84,6 @@
     <string name="panel_reference">"Anslått fra referansetidevann"</string>
     <string name="panel_daylight">"%1$d h %2$d min dagslys"</string>
     <string name="panel_lit">"%1$d%% belyst"</string>
-    <string name="panel_earth_distance">"Avstand fra jorden · %1$s km"</string>
     <string name="panel_at">"%1$s kl. %2$s"</string>
     <string name="panel_biggest">"De to ukenes største"</string>
     <string name="panel_marked">"Utover det normale her"</string>
@@ -104,12 +103,6 @@
         <item>"Siste kvarter"</item>
         <item>"Avtakende månesigd"</item>
     </string-array>
-    <string name="panel_rise_def">"Solens øvre kant kommer over en uhindret horisont."</string>
-    <string name="panel_set_def">"Solens øvre kant synker under en uhindret horisont."</string>
-    <string name="panel_noon_def">"Solen passerer den lokale meridianen."</string>
-    <string name="panel_twilight_rising">"Den stigende solen når %1$d° under horisonten."</string>
-    <string name="panel_twilight_setting">"Den synkende solen når %1$d° under horisonten."</string>
-    <string name="panel_edge_def">"Solens sentrum passerer %1$d° i forhold til horisonten."</string>
     <string name="panel_mostly">"Hovedsakelig sesongbestemt"</string>
     <string name="panel_partly">"Delvis sesongbestemt"</string>
     <string name="panel_ends">"Sammenlignet med stasjonens egne ytterpunkter"</string>
@@ -120,7 +113,6 @@
     <string name="panel_ratio">"Årlig endring · %1$.1f× det daglige tidevannet"</string>
     <string name="panel_swing_explain">"Forskjellen mellom høy- og lavvann i dette tidevannsutslaget, %1$s."</string>
     <string name="panel_springs_follow">"Springflo følger ny- og fullmåne."</string>
-    <string name="panel_orbit_scale">"Banens form er overdrevet for å vise endringen i avstand."</string>
     <string name="panel_hat_label">"Høyeste astronomiske tidevann"</string>
     <string name="panel_lat_label">"Laveste astronomiske tidevann"</string>
     <string name="panel_high_label">"De to ukenes høyeste høyvann"</string>

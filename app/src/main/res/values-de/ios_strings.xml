@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"Sonne und Mond stehen in einer Linie und verstärken ihre Gezeitenwirkungen gegenseitig. Der größere Tidenhub führt tendenziell zu höheren Hochwassern und niedrigeren Niedrigwassern."</string>
     <string name="moon_tide_neap">"Sonne und Mond stehen im rechten Winkel zueinander, daher gleichen sich ihre Gezeitenwirkungen teilweise aus. Der kleinere Tidenhub führt tendenziell zu niedrigeren Hochwassern und höheren Niedrigwassern."</string>
     <string name="moon_tide_changing">"Zwischen Spring- und Nipptide verändert sich der Tidenhub. Auch die Entfernung des Mondes spielt eine Rolle: Im näheren Perigäum wird der Tidenhub tendenziell größer, im ferneren Apogäum kleiner."</string>
+    <string name="sun_activity">"Sonnenverlauf"</string>
+    <string name="sun_daylight">"Tageslicht"</string>
+    <string name="sun_orbit_caption">"Umlaufbahn zur Verdeutlichung überzeichnet."</string>
+    <string name="sun_unavailable">"Sonnenzeiten nicht verfügbar."</string>
+    <string name="sun_def_astro_dawn">"Die Sonne steht 18° unter dem Horizont, und das erste schwache Licht erreicht den Himmel. Für das Auge wirkt es noch wie Nacht."</string>
+    <string name="sun_def_naut_dawn">"Die Sonne steht 12° unter dem Horizont. Die Kimm auf See wird sichtbar, sodass Navigatoren Sternhöhen messen können."</string>
+    <string name="sun_def_civil_dawn">"Die Sonne steht 6° unter dem Horizont. Es ist hell genug, um draußen ohne Licht klar zu sehen."</string>
+    <string name="sun_def_blue">"Die blaue Stunde dauert, solange die Sonne zwischen 4° und 8° unter dem Horizont steht und der Himmel tief und gleichmäßig blau wird."</string>
+    <string name="sun_def_rise">"Der obere Rand der Sonne erscheint über dem Horizont. Die Zeit berücksichtigt, dass die Atmosphäre das Sonnenlicht über den Horizont beugt."</string>
+    <string name="sun_def_golden">"Die goldene Stunde dauert, solange die Sonne weniger als 6° über dem Horizont steht und tiefes, warmes, weiches Licht gibt."</string>
+    <string name="sun_def_noon">"Die Sonne erreicht ihren höchsten Punkt des Tages. Wegen Zeitzonen und Sommerzeit ist es dann selten genau zwölf Uhr."</string>
+    <string name="sun_def_set">"Der obere Rand der Sonne verschwindet unter dem Horizont. Wie beim Sonnenaufgang berücksichtigt die Zeit, dass die Atmosphäre das Licht beugt."</string>
+    <string name="sun_def_civil_dusk">"Die Sonne sinkt 6° unter den Horizont. Danach braucht man draußen Licht, um klar zu sehen, und die hellsten Sterne erscheinen."</string>
+    <string name="sun_def_naut_dusk">"Die Sonne sinkt 12° unter den Horizont. Die Kimm auf See verschwindet, und die abendliche Zeit für Sternhöhen endet."</string>
+    <string name="sun_def_astro_dusk">"Die Sonne sinkt 18° unter den Horizont, und die letzte Spur der Dämmerung verschwindet vom Himmel. Die volle Nacht beginnt."</string>
 </resources>

@@ -84,7 +84,6 @@
     <string name="panel_reference">"Estimated from reference tides"</string>
     <string name="panel_daylight">"%1$d h %2$d min daylight"</string>
     <string name="panel_lit">"%1$d%% lit"</string>
-    <string name="panel_earth_distance">"Distance from Earth · %1$s km"</string>
     <string name="panel_at">"%1$s at %2$s"</string>
     <string name="panel_biggest">"The fortnight’s biggest"</string>
     <string name="panel_marked">"Beyond normal here"</string>
@@ -104,12 +103,6 @@
         <item>"Last Quarter"</item>
         <item>"Waning Crescent"</item>
     </string-array>
-    <string name="panel_rise_def">"The upper edge of the Sun comes above an unobstructed horizon."</string>
-    <string name="panel_set_def">"The upper edge of the Sun drops below an unobstructed horizon."</string>
-    <string name="panel_noon_def">"The Sun crosses the local meridian."</string>
-    <string name="panel_twilight_rising">"The rising Sun reaches %1$d° below the horizon."</string>
-    <string name="panel_twilight_setting">"The setting Sun reaches %1$d° below the horizon."</string>
-    <string name="panel_edge_def">"The Sun’s centre crosses %1$d° relative to the horizon."</string>
     <string name="panel_mostly">"Mostly seasonal"</string>
     <string name="panel_partly">"Partly seasonal"</string>
     <string name="panel_ends">"Against this station’s own ends"</string>
@@ -120,7 +113,6 @@
     <string name="panel_ratio">"Yearly change · %1$.1f× the daily tide"</string>
     <string name="panel_swing_explain">"The difference between this swing’s high and low, %1$s."</string>
     <string name="panel_springs_follow">"Springs follow the new and full moon."</string>
-    <string name="panel_orbit_scale">"The orbit’s shape is exaggerated to show the change in distance."</string>
     <string name="panel_hat_label">"Highest astronomical tide"</string>
     <string name="panel_lat_label">"Lowest astronomical tide"</string>
     <string name="panel_high_label">"Fortnight’s highest high"</string>

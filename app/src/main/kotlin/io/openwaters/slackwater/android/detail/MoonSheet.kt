@@ -1,18 +1,14 @@
 package io.openwaters.slackwater.android.detail
 
-import android.text.format.DateFormat
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -32,7 +28,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.openwaters.almanac.*
@@ -43,20 +38,17 @@ import java.text.NumberFormat
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val Foam = Color(0xFFE4F0E4)
-private val Leaf = Color(0xFF88B868)
-private val Steel = Color(0xFF5888A8)
-private val Flood = Color(0xFF4A9FD8)
-private val Sun = Color(0xFFF0C860)
+private val Foam = SheetInk.Foam
+private val Steel = SheetInk.Steel
+private val Flood = SheetInk.Flood
+private val Sun = SheetInk.Sun
 private val Umbra = Color(0xF06B2A18)
 private val UmbraLabel = Color(0xFFD98A66)
-private val Night = Color(0xFF05122A)
+private val Night = SheetInk.Night
 
 /** The Moon's look at one instant: its lit fraction and how it stands in this sky. */
 private data class MoonLook(val fraction: Double, val waxing: Boolean, val tilt: Double?)
@@ -176,16 +168,6 @@ internal fun MoonSheet(
     Spacer(Modifier.height(16.dp))
 }
 
-/** Month and day, with the year only when it is not the selected instant's, and the local clock. */
-private class SheetDates(locale: Locale, private val zone: ZoneId, selected: Instant) {
-    private val year = selected.atZone(zone).year
-    private val monthDay = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale).withZone(zone)
-    private val monthDayYear = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale).withZone(zone)
-    private val time = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "jm"), locale).withZone(zone)
-    fun day(at: Instant): String = (if (at.atZone(zone).year == year) monthDay else monthDayYear).format(at)
-    fun clock(at: Instant): String = time.format(at)
-}
-
 @Composable
 private fun Head(name: String, phase: Int?, tide: MoonTide, data: MoonSheetFacts, lunarNow: LunarEclipse?, solarNow: Boolean, selected: Instant) {
     val lit = stringResource(R.string.panel_lit, (data.now.fraction * 100).roundToInt())
@@ -206,25 +188,6 @@ private fun Head(name: String, phase: Int?, tide: MoonTide, data: MoonSheetFacts
     Text(stringResource(tide.label ?: R.string.moon_tidal_range), Modifier.padding(top = 10.dp).testTag("moon-tide-label"),
         style = MaterialTheme.typography.titleSmall)
     Text(stringResource(tide.explanation), style = MaterialTheme.typography.bodyMedium, color = Foam.copy(alpha = .7f))
-}
-
-/** Rows that belong together share one card, so rise and set read as one fact about tonight. */
-@Composable
-private fun RowCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = .05f),
-        border = BorderStroke(0.5.dp, Leaf.copy(alpha = .16f))) {
-        Column(content = content)
-    }
-}
-
-@Composable
-private fun RowDivider() = HorizontalDivider(Modifier.padding(horizontal = 14.dp), 0.5.dp, Leaf.copy(alpha = .16f))
-
-/** The section-label role: small uppercase monospace, heard in its written case. */
-@Composable
-private fun MonoLabel(text: String, color: Color = Foam.copy(alpha = .55f), modifier: Modifier = Modifier) {
-    Text(text.uppercase(), modifier.semantics { this.contentDescription = text }, style = MaterialTheme.typography.labelSmall,
-        fontFamily = FontFamily.Monospace, color = color)
 }
 
 /**
@@ -434,17 +397,9 @@ private fun DistanceCard(data: MoonSheetFacts, selected: Instant, text: SheetDat
                 // Labels go below the orbit, not beside its ends, where the Moon sits whenever it is near either. Each is
                 // centred under its end and kept inside the card, and grows with the text rather than clipping.
                 val centres = listOfNotNull(data.perigee?.let { near.x }, data.apogee?.let { far.x })
-                Layout(content = {
+                OrbitEndLabels(centres) {
                     data.perigee?.let { OrbitLabel(stringResource(R.string.panel_closest), stringResource(R.string.moon_closest_on, text.day(it)), text.day(it), "moon-perigee") { onJump(it) } }
                     data.apogee?.let { OrbitLabel(stringResource(R.string.panel_farthest), stringResource(R.string.moon_farthest_on, text.day(it)), text.day(it), "moon-apogee") { onJump(it) } }
-                }, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
-                    val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-                    layout(constraints.maxWidth, placeables.maxOfOrNull { it.height } ?: 0) {
-                        placeables.forEachIndexed { index, label ->
-                            val x = centres[index].dp.roundToPx() - label.width / 2
-                            label.place(x.coerceIn(0, max(0, constraints.maxWidth - label.width)), 0)
-                        }
-                    }
                 }
             }
         }
@@ -461,4 +416,15 @@ private fun OrbitLabel(label: String, spoken: String, date: String, tag: String,
         MonoLabel(label, Foam.copy(alpha = .55f))
         Text(date, style = MaterialTheme.typography.labelSmall)
     }
+}
+
+/** The best night to see the Moon near [phase]: its highest between nautical dusk and dawn. */
+internal fun phaseNight(phase: Instant, observer: Observer): Instant {
+    val twilight = sunEvents(phase.minus(Duration.ofHours(36)), phase.plus(Duration.ofHours(36)), observer)
+        .filter { it.kind == SunEventKind.NAUTICAL_DUSK || it.kind == SunEventKind.NAUTICAL_DAWN }
+    val night = twilight.zipWithNext().filter { (a, b) -> a.kind == SunEventKind.NAUTICAL_DUSK && b.kind == SunEventKind.NAUTICAL_DAWN }
+        .minByOrNull { (a, b) -> Duration.between(phase.coerceIn(a.time, b.time), phase).abs() } ?: return phase
+    val (dusk, dawn) = night
+    val transits = moonTransits(dusk.time, dawn.time, observer).filter { it.kind == TransitEventKind.UPPER }.map { it.time }
+    return (transits + listOf(dusk.time, dawn.time)).maxBy { moonAltAz(it, observer).altDeg }
 }

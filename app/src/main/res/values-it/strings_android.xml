@@ -86,7 +86,6 @@
     <string name="panel_reference">"Stimato dalle maree di riferimento"</string>
     <string name="panel_daylight">"%1$d h %2$d min di luce diurna"</string>
     <string name="panel_lit">"%1$d%% illuminata"</string>
-    <string name="panel_earth_distance">"Distanza dalla Terra · %1$s km"</string>
     <string name="panel_at">"%1$s alle %2$s"</string>
     <string name="panel_biggest">"La maggiore della quindicina"</string>
     <string name="panel_marked">"Oltre la norma qui"</string>
@@ -106,12 +105,6 @@
         <item>"Ultimo quarto"</item>
         <item>"Luna calante"</item>
     </string-array>
-    <string name="panel_rise_def">"Il bordo superiore del Sole compare sopra un orizzonte libero da ostacoli."</string>
-    <string name="panel_set_def">"Il bordo superiore del Sole scende sotto un orizzonte libero da ostacoli."</string>
-    <string name="panel_noon_def">"Il Sole attraversa il meridiano locale."</string>
-    <string name="panel_twilight_rising">"Il Sole in salita raggiunge %1$d° sotto l\'orizzonte."</string>
-    <string name="panel_twilight_setting">"Il Sole in discesa raggiunge %1$d° sotto l\'orizzonte."</string>
-    <string name="panel_edge_def">"Il centro del Sole attraversa %1$d° rispetto all\'orizzonte."</string>
     <string name="panel_mostly">"Prevalentemente stagionale"</string>
     <string name="panel_partly">"Parzialmente stagionale"</string>
     <string name="panel_ends">"Rispetto agli estremi di questa stazione"</string>
@@ -122,7 +115,6 @@
     <string name="panel_ratio">"Variazione annuale · %1$.1f× la marea giornaliera"</string>
     <string name="panel_swing_explain">"La differenza tra l\'alta e la bassa marea di questa escursione, %1$s."</string>
     <string name="panel_springs_follow">"Le maree sizigiali seguono la luna nuova e la luna piena."</string>
-    <string name="panel_orbit_scale">"La forma dell\'orbita è esagerata per mostrare la variazione di distanza."</string>
     <string name="panel_hat_label">"Massima marea astronomica"</string>
     <string name="panel_lat_label">"Minima marea astronomica"</string>
     <string name="panel_high_label">"Alta marea più alta della quindicina"</string>

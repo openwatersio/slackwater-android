@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"The Sun and Moon line up, reinforcing each other\'s tidal effects. The wider range tends to bring higher highs and lower lows."</string>
     <string name="moon_tide_neap">"The Sun and Moon are at right angles, so their tidal effects partly offset. The narrower range tends to bring lower highs and higher lows."</string>
     <string name="moon_tide_changing">"Between spring and neap alignments, the tidal range is changing. The Moon\'s distance also matters: closer at perigee tends to widen the range, farther at apogee to narrow it."</string>
+    <string name="sun_activity">"Sun activity"</string>
+    <string name="sun_daylight">"Daylight"</string>
+    <string name="sun_orbit_caption">"Orbit exaggerated for clarity."</string>
+    <string name="sun_unavailable">"Sun times unavailable."</string>
+    <string name="sun_def_astro_dawn">"The Sun is 18° below the horizon and the first faint light reaches the sky. To the eye it still looks like night."</string>
+    <string name="sun_def_naut_dawn">"The Sun is 12° below the horizon. The horizon at sea becomes visible, so navigators can take star sights."</string>
+    <string name="sun_def_civil_dawn">"The Sun is 6° below the horizon. There is enough light to see clearly outside without lights."</string>
+    <string name="sun_def_blue">"Blue hour is while the Sun is between 4° and 8° below the horizon, and the sky turns a deep, even blue."</string>
+    <string name="sun_def_rise">"The top edge of the Sun appears above the horizon. The time allows for the atmosphere bending sunlight over the horizon."</string>
+    <string name="sun_def_golden">"Golden hour is while the Sun is less than 6° above the horizon, giving low, warm, soft light."</string>
+    <string name="sun_def_noon">"The Sun reaches its highest point of the day. Time zones and daylight saving time mean it is rarely noon on the clock."</string>
+    <string name="sun_def_set">"The top edge of the Sun drops below the horizon. Like sunrise, the time allows for the atmosphere bending the light."</string>
+    <string name="sun_def_civil_dusk">"The Sun sinks 6° below the horizon. After this, you need lights to see clearly outside and the brightest stars appear."</string>
+    <string name="sun_def_naut_dusk">"The Sun sinks 12° below the horizon. The horizon at sea fades from view, ending the evening window for star sights."</string>
+    <string name="sun_def_astro_dusk">"The Sun sinks 18° below the horizon and the last trace of twilight leaves the sky. Full night begins."</string>
 </resources>
