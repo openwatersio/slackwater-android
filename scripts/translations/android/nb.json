@@ -275,7 +275,7 @@
   "tide_download_network": "Venter på nettverkstilkobling",
   "tide_download_restricted": "Venter på et nettverk uten begrensninger",
   "tide_download_failed": "Kunne ikke laste ned tidevannsoversikten",
-  "tide_download_saved": "Tidevannsoversikten er lagret for bruk uten nett",
+  "tide_download_compact": "Laster ned data for mer nøyaktige prognoser.",
   "tide_download_edit_failed": "Kunne ikke lagre endringen i nedlastingene. Prøv igjen.",
   "widget_snapshot_time": "Oppdatert %1$s",
   "settings_decrease": "Senk strømgrensen",

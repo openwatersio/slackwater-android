@@ -277,7 +277,7 @@
     <string name="tide_download_network">"Venter på netværksforbindelse"</string>
     <string name="tide_download_restricted">"Venter på et netværk uden begrænsninger"</string>
     <string name="tide_download_failed">"Kunne ikke hente tidevandsoversigten"</string>
-    <string name="tide_download_saved">"Tidevandsoversigten er gemt til offlinebrug"</string>
+    <string name="tide_download_compact">"Henter data til mere præcise forudsigelser."</string>
     <string name="tide_download_edit_failed">"Ændringen af dine downloads kunne ikke gemmes. Prøv igen."</string>
     <string name="widget_snapshot_time">"Opdateret %1$s"</string>
     <string name="settings_decrease">"Sænk strømgrænsen"</string>

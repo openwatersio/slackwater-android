@@ -279,7 +279,7 @@
     <string name="tide_download_network">"In attesa di una connessione di rete"</string>
     <string name="tide_download_restricted">"In attesa di una rete senza restrizioni"</string>
     <string name="tide_download_failed">"Impossibile scaricare l’anteprima delle maree"</string>
-    <string name="tide_download_saved">"Anteprima delle maree salvata per l’uso offline"</string>
+    <string name="tide_download_compact">"Download dei dati per previsioni più precise."</string>
     <string name="tide_download_edit_failed">"Impossibile salvare la modifica ai download. Riprova."</string>
     <string name="widget_snapshot_time">"Aggiornato: %1$s"</string>
     <string name="settings_decrease">"Riduci il limite di corrente"</string>

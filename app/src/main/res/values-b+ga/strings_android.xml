@@ -283,7 +283,7 @@
     <string name="tide_download_network">"Ag fanacht le nasc líonra"</string>
     <string name="tide_download_restricted">"Ag fanacht le líonra gan srianta"</string>
     <string name="tide_download_failed">"Níorbh fhéidir an réamhamharc taoide a íoslódáil"</string>
-    <string name="tide_download_saved">"Sábháladh an réamhamharc taoide lena úsáid as líne"</string>
+    <string name="tide_download_compact">"Sonraí á n-íoslódáil le haghaidh tuar níos cruinne."</string>
     <string name="tide_download_edit_failed">"Níorbh fhéidir an t-athrú ar d’íoslódálacha a shábháil. Bain triail eile as."</string>
     <string name="widget_snapshot_time">"Nuashonraithe %1$s"</string>
     <string name="settings_decrease">"Laghdaigh an teorainn srutha"</string>
