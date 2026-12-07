@@ -34,7 +34,7 @@ class SearchBackFocusTest {
     @Test fun nativeBackReturnsKeyboardFocusToSearch() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val label = instrumentation.targetContext.getString(R.string.list_search)
-        val button = compose.onNodeWithText(label)
+        val button = compose.onNodeWithContentDescription(label)
         compose.setContent { StationsHome(onDownloads = {}) }
         val model = StationListModel.get(instrumentation.targetContext)
         compose.waitUntil(60_000) { model.state.value != null }
@@ -64,7 +64,7 @@ class SearchBackFocusTest {
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         val childPage = heading and hasText(child)
         val parentPage = heading and hasText(parent)
-        val search = compose.onNodeWithText(context.getString(R.string.list_search))
+        val search = compose.onNodeWithContentDescription(context.getString(R.string.list_search))
         val device = UiDevice.getInstance(instrumentation)
         try {
             compose.setContent {

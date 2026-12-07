@@ -74,14 +74,15 @@ class MapLayoutTest {
                     else StationListScreen(isolated, {}, {}, {}, now)
                 }
             }
-            compose.onNodeWithText("My Location").performClick()
+            compose.onNodeWithContentDescription("My Location").performClick()
             compose.waitUntil { prompts == 1 }
             assertFalse(isolated.claimLocationAsk(storedAsked = false))
-            compose.waitUntil { isolated.preferences.value?.locationAsked == true }
+            // The stored write can take over a second on a busy emulator.
+            compose.waitUntil(10_000) { isolated.preferences.value?.locationAsked == true }
             compose.onNodeWithText("Close").performClick()
-            compose.onNodeWithText("List").performClick()
+            compose.onNodeWithContentDescription("List").performClick()
             compose.waitUntil(30_000) { isolated.state.value != null }
-            compose.onNodeWithText("Search").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Search").assertIsDisplayed()
             assertEquals(1, prompts)
         } finally {
             scope.cancel()
@@ -103,16 +104,16 @@ class MapLayoutTest {
         compose.waitUntil(60_000) {
             compose.onAllNodesWithTag("detailTimeline").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Search").assertIsDisplayed()
-        compose.onNodeWithText("Map").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Search").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Map").assertIsDisplayed()
         compose.runOnIdle { wide.value = false }
         compose.waitUntil { compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("Map").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Map").assertIsDisplayed()
         assertEquals(before, runBlocking { model.places.places.first().getOrThrow().recents })
         compose.runOnIdle { wide.value = true }
-        compose.onNodeWithText("Map").performClick()
+        compose.onNodeWithContentDescription("Map").performClick()
         compose.onNodeWithTag("station-map").assertExists()
-        compose.onNodeWithText("Search").assertIsDisplayed()
-        compose.onNodeWithText("List").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Search").assertIsDisplayed()
+        compose.onNodeWithContentDescription("List").assertDoesNotExist()
     }
 }

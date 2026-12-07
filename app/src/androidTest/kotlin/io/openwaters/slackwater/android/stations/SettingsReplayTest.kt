@@ -92,7 +92,7 @@ class SettingsReplayTest {
         compose.onNodeWithText("Nanaimo Harbour").assertIsDisplayed()
         compose.onNodeWithTag("tour-mark").assertDoesNotExist()
         compose.onNodeWithContentDescription(context.getString(R.string.station_back)).performClick()
-        compose.onNodeWithText(context.getString(R.string.list_search)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.list_search)).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("Seattle")
         compose.waitUntil(30_000) {
             compose.onAllNodes(hasContentDescription("Seattle,", substring = true)).fetchSemanticsNodes().isNotEmpty()

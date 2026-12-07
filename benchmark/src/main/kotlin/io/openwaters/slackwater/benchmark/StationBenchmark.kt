@@ -57,7 +57,7 @@ class StationBenchmark {
                 startActivityAndWait()
                 awaitPreparedList()
                 if (journey != SearchJourney.FOCUS) {
-                    await(By.text("Search")).click()
+                    await(By.desc("Search")).click()
                     val input = await(searchField)
                     if (journey == SearchJourney.REPEAT) {
                         val previous = By.descStartsWith("Seattle,").clickable(true)
@@ -69,7 +69,7 @@ class StationBenchmark {
             },
         ) {
             if (journey == SearchJourney.FOCUS) {
-                val button = await(By.text("Search"))
+                val button = await(By.desc("Search"))
                 measured(section) {
                     button.click()
                     await(searchField)

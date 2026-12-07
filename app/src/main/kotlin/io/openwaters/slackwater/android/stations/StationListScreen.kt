@@ -1,5 +1,6 @@
 package io.openwaters.slackwater.android.stations
 
+import io.openwaters.slackwater.android.FloatingIconButton
 import io.openwaters.slackwater.android.StationDialogContent
 import io.openwaters.slackwater.android.rememberStationDialog
 import android.Manifest
@@ -29,7 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -109,8 +109,10 @@ fun StationListScreen(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 88.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            // Cards scroll under the floating buttons. List §3's clearance (a 56 dp button, 24 below it and 16 above)
+            // lets the last row scroll clear of them.
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (current == null) {
@@ -133,13 +135,10 @@ fun StationListScreen(
                 listFooter(onDownloads, onSettings, onSupport)
             }
         }
-        if (onMap != null) ExtendedFloatingActionButton(
-            onClick = onMap, modifier = Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 16.dp, bottom = 24.dp).heightIn(min = 56.dp)
-        ) { Text(stringResource(R.string.map_open)) }
-        ExtendedFloatingActionButton(
-            onClick = onSearch,
-            modifier = searchButtonModifier.align(Alignment.BottomStart).safeDrawingPadding().padding(start = 16.dp, bottom = 24.dp).heightIn(min = 56.dp),
-        ) { Text(stringResource(R.string.list_search)) }
+        if (onMap != null) FloatingIconButton(R.drawable.ic_map, stringResource(R.string.map_open), onMap,
+            Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(end = 16.dp, bottom = 24.dp))
+        FloatingIconButton(R.drawable.ic_search, stringResource(R.string.list_search), onSearch,
+            searchButtonModifier.align(Alignment.BottomStart).safeDrawingPadding().padding(start = 16.dp, bottom = 24.dp))
     }
 
     val removedStation = chooser?.let { current?.removed?.get(StationId(it)) }

@@ -9,9 +9,11 @@ import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -23,8 +25,8 @@ import androidx.compose.ui.test.performTextInput
  * spoken description, so a station whose region merely mentions the name is never picked instead.
  */
 fun ComposeTestRule.openStation(name: String, region: String) {
-    waitUntil(30_000) { onAllNodesWithText("Search").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
-    onNodeWithText("Search").performClick()
+    waitUntil(30_000) { onAllNodesWithContentDescription("Search").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+    onNodeWithContentDescription("Search").performClick()
     onNode(hasSetTextAction()).performTextInput(name)
     val card = hasContentDescription("$name, $region", substring = true)
     // Search answers once the catalog has loaded, which a cold emulator can take most of a minute to do.
