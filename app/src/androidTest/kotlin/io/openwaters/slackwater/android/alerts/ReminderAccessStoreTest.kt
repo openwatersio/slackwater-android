@@ -61,9 +61,34 @@ class ReminderAccessStoreTest {
             store.syncPurchase(true)
             assertEquals(ReminderEntitlement.Purchased, store.current())
             assertFalse(store.startFreeDay(start, utc))
-            store.syncPurchase(false)
+            store.syncPurchase(false, start)
+            store.syncPurchase(false, start.plusSeconds(60))
             assertTrue(store.current().activeAt(start))
             assertFalse(store.startFreeDay(end, utc))
+        }
+    }
+
+    @Test fun anEmptyPlayCacheKeepsPremiumUntilASecondSeparatedEmptyAnswer() = runBlocking {
+        openStore { store, _ ->
+            store.syncPurchase(true)
+            store.syncPurchase(false, start)
+            assertEquals(ReminderEntitlement.Purchased, store.current())
+        }
+        openStore { store, _ ->
+            store.syncPurchase(false, start.plusSeconds(59))
+            assertEquals(ReminderEntitlement.Purchased, store.current())
+            store.syncPurchase(false, start.plusSeconds(60))
+            assertEquals(ReminderEntitlement.Free, store.current())
+        }
+    }
+
+    @Test fun aRecoveredPlayCacheResetsConfirmation() = runBlocking {
+        openStore { store, _ ->
+            store.syncPurchase(true)
+            store.syncPurchase(false, start)
+            store.syncPurchase(true)
+            store.syncPurchase(false, end)
+            assertEquals(ReminderEntitlement.Purchased, store.current())
         }
     }
 
@@ -95,7 +120,8 @@ class ReminderAccessStoreTest {
             store.syncPurchase(true)
             assertEquals(ReminderEntitlement.Purchased, store.current())
             assertTrue(store.freeDayRecord.first().purchased)
-            store.syncPurchase(false)
+            store.syncPurchase(false, start)
+            store.syncPurchase(false, start.plusSeconds(60))
             assertEquals(ReminderEntitlement.Free, store.current())
             assertFalse(store.startFreeDay(start, utc))
             assertEquals(123, data.data.first()[intPreferencesKey("freeDayStart")])
@@ -107,7 +133,8 @@ class ReminderAccessStoreTest {
             assertTrue(store.startFreeDay(start, utc))
             assertTrue(runCatching { store.syncPurchase(true) }.exceptionOrNull() is IOException)
             assertEquals(ReminderEntitlement.Purchased, store.current())
-            assertTrue(runCatching { store.syncPurchase(false) }.exceptionOrNull() is IOException)
+            assertTrue(runCatching { store.syncPurchase(false, start) }.exceptionOrNull() is IOException)
+            assertTrue(runCatching { store.syncPurchase(false, start.plusSeconds(60)) }.exceptionOrNull() is IOException)
             assertFalse(store.freeDayRecord.first().purchased)
             assertFalse(store.current().activeAt(end))
         }

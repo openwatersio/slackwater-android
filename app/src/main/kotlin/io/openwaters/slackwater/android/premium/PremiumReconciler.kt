@@ -30,14 +30,13 @@ enum class Follow { ACKNOWLEDGEMENT, PENDING_PAYMENT }
  */
 class PremiumReconciler(
     private val ledger: PurchaseLedger,
-    private val save: suspend (Boolean) -> Unit,
+    private val save: suspend (Boolean) -> Boolean,
     private val follow: (Follow) -> Unit,
 ) {
     private val lock = Mutex()
 
     /**
-     * True after a pass that may have left a paid purchase unacknowledged: the store refused one, or could not be
-     * asked about one of its lists.
+     * True when acknowledgement, a purchase list, or confirmation of entitlement loss still needs a retry.
      */
     @Volatile var unsettled = false
         private set
@@ -69,11 +68,17 @@ class PremiumReconciler(
         if (pending) follow(Follow.PENDING_PAYMENT)
 
         val owns = premiumOwned(subscriptions, oneTime) ?: return@withLock StoreAnswer.UNKNOWN
-        try {
+        val saved = try {
             save(owns)
         } catch (_: IOException) {
+            null
+        }
+        if (!owns && saved != false) {
+            unsettled = true
+            follow(Follow.ACKNOWLEDGEMENT)
             return@withLock StoreAnswer.UNKNOWN
         }
+        if (saved == null) return@withLock StoreAnswer.UNKNOWN
         if (owns) StoreAnswer.OWNED else StoreAnswer.NOT_OWNED
     }
 }
