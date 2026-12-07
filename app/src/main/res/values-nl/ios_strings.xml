@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"De zon en de maan staan op één lijn en versterken elkaars getijwerking. Het grotere getijverschil leidt doorgaans tot hogere hoogwaters en lagere laagwaters."</string>
     <string name="moon_tide_neap">"De zon en de maan staan haaks op elkaar, waardoor hun getijwerkingen elkaar deels opheffen. Het kleinere getijverschil leidt doorgaans tot lagere hoogwaters en hogere laagwaters."</string>
     <string name="moon_tide_changing">"Tussen springtij en doodtij verandert het getijverschil. De afstand van de maan telt ook mee: dichterbij, bij het perigeum, wordt het verschil doorgaans groter; verder weg, bij het apogeum, kleiner."</string>
+    <string name="sun_activity">"Zonverloop"</string>
+    <string name="sun_daylight">"Daglicht"</string>
+    <string name="sun_orbit_caption">"Baan overdreven weergegeven voor de duidelijkheid."</string>
+    <string name="sun_unavailable">"Zontijden niet beschikbaar."</string>
+    <string name="sun_def_astro_dawn">"De zon staat 18° onder de horizon en het eerste zwakke licht bereikt de hemel. Voor het oog lijkt het nog nacht."</string>
+    <string name="sun_def_naut_dawn">"De zon staat 12° onder de horizon. De kim op zee wordt zichtbaar, zodat navigators sterrenhoogten kunnen meten."</string>
+    <string name="sun_def_civil_dawn">"De zon staat 6° onder de horizon. Er is genoeg licht om buiten zonder verlichting goed te zien."</string>
+    <string name="sun_def_blue">"Het blauwe uur is wanneer de zon tussen 4° en 8° onder de horizon staat en de lucht diep en egaal blauw kleurt."</string>
+    <string name="sun_def_rise">"De bovenrand van de zon verschijnt boven de horizon. De tijd houdt rekening met de atmosfeer die het zonlicht over de horizon buigt."</string>
+    <string name="sun_def_golden">"Het gouden uur is wanneer de zon minder dan 6° boven de horizon staat en laag, warm en zacht licht geeft."</string>
+    <string name="sun_def_noon">"De zon bereikt haar hoogste punt van de dag. Door tijdzones en zomertijd is het dan zelden precies twaalf uur."</string>
+    <string name="sun_def_set">"De bovenrand van de zon zakt onder de horizon. Net als bij zonsopkomst houdt de tijd rekening met de atmosfeer die het licht buigt."</string>
+    <string name="sun_def_civil_dusk">"De zon zakt 6° onder de horizon. Daarna heb je buiten licht nodig om goed te zien en verschijnen de helderste sterren."</string>
+    <string name="sun_def_naut_dusk">"De zon zakt 12° onder de horizon. De kim op zee verdwijnt uit zicht en de avondperiode voor sterrenhoogten eindigt."</string>
+    <string name="sun_def_astro_dusk">"De zon zakt 18° onder de horizon en het laatste spoor van schemering verdwijnt van de hemel. De volle nacht begint."</string>
 </resources>

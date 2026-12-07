@@ -84,7 +84,6 @@
     <string name="panel_reference">"Uppskattat från referenstidvatten"</string>
     <string name="panel_daylight">"%1$d h %2$d min dagsljus"</string>
     <string name="panel_lit">"%1$d%% belyst"</string>
-    <string name="panel_earth_distance">"Avstånd från jorden · %1$s km"</string>
     <string name="panel_at">"%1$s kl. %2$s"</string>
     <string name="panel_biggest">"De två veckornas största"</string>
     <string name="panel_marked">"Utöver det normala här"</string>
@@ -104,12 +103,6 @@
         <item>"Sista kvarteret"</item>
         <item>"Avtagande månskära"</item>
     </string-array>
-    <string name="panel_rise_def">"Solens övre kant kommer över en fri horisont."</string>
-    <string name="panel_set_def">"Solens övre kant sjunker under en fri horisont."</string>
-    <string name="panel_noon_def">"Solen passerar den lokala meridianen."</string>
-    <string name="panel_twilight_rising">"Den uppgående solen når %1$d° under horisonten."</string>
-    <string name="panel_twilight_setting">"Den nedgående solen når %1$d° under horisonten."</string>
-    <string name="panel_edge_def">"Solens centrum passerar %1$d° i förhållande till horisonten."</string>
     <string name="panel_mostly">"Mestadels säsongsbundet"</string>
     <string name="panel_partly">"Delvis säsongsbundet"</string>
     <string name="panel_ends">"Jämfört med stationens egna ytterligheter"</string>
@@ -120,7 +113,6 @@
     <string name="panel_ratio">"Årlig förändring · %1$.1f× det dagliga tidvattnet"</string>
     <string name="panel_swing_explain">"Skillnaden mellan hög- och lågvatten i denna tidvattensvängning, %1$s."</string>
     <string name="panel_springs_follow">"Springflod följer ny- och fullmåne."</string>
-    <string name="panel_orbit_scale">"Omloppsbanans form är överdriven för att visa förändringen i avstånd."</string>
     <string name="panel_hat_label">"Högsta astronomiska tidvatten"</string>
     <string name="panel_lat_label">"Lägsta astronomiska tidvatten"</string>
     <string name="panel_high_label">"De två veckornas högsta högvatten"</string>

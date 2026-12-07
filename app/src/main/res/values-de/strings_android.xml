@@ -84,7 +84,6 @@
     <string name="panel_reference">"Aus Referenzgezeiten geschätzt"</string>
     <string name="panel_daylight">"%1$d h %2$d min Tageslicht"</string>
     <string name="panel_lit">"%1$d%% beleuchtet"</string>
-    <string name="panel_earth_distance">"Entfernung zur Erde · %1$s km"</string>
     <string name="panel_at">"%1$s um %2$s"</string>
     <string name="panel_biggest">"Größter Wert dieser zwei Wochen"</string>
     <string name="panel_marked">"Über dem hier Üblichen"</string>
@@ -104,12 +103,6 @@
         <item>"Letztes Viertel"</item>
         <item>"Abnehmende Sichel"</item>
     </string-array>
-    <string name="panel_rise_def">"Der obere Sonnenrand steigt über einen freien Horizont."</string>
-    <string name="panel_set_def">"Der obere Sonnenrand sinkt unter einen freien Horizont."</string>
-    <string name="panel_noon_def">"Die Sonne passiert den örtlichen Meridian."</string>
-    <string name="panel_twilight_rising">"Die aufgehende Sonne erreicht %1$d° unter dem Horizont."</string>
-    <string name="panel_twilight_setting">"Die untergehende Sonne erreicht %1$d° unter dem Horizont."</string>
-    <string name="panel_edge_def">"Der Sonnenmittelpunkt passiert %1$d° relativ zum Horizont."</string>
     <string name="panel_mostly">"Überwiegend jahreszeitlich"</string>
     <string name="panel_partly">"Teilweise jahreszeitlich"</string>
     <string name="panel_ends">"Im Vergleich zu den eigenen Extremwerten der Station"</string>
@@ -120,7 +113,6 @@
     <string name="panel_ratio">"Jährliche Änderung · %1$.1f× die tägliche Tide"</string>
     <string name="panel_swing_explain">"Der Unterschied zwischen Hoch- und Niedrigwasser dieses Tidenhubs, %1$s."</string>
     <string name="panel_springs_follow">"Springtiden folgen auf Neu- und Vollmond."</string>
-    <string name="panel_orbit_scale">"Die Form der Umlaufbahn ist übertrieben dargestellt, um die Entfernungsänderung zu zeigen."</string>
     <string name="panel_hat_label">"Höchster astronomischer Wasserstand"</string>
     <string name="panel_lat_label">"Niedrigster astronomischer Wasserstand"</string>
     <string name="panel_high_label">"Höchstes Hochwasser dieser zwei Wochen"</string>

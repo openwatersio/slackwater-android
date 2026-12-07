@@ -85,7 +85,6 @@ internal fun DetailSummary(
     val selected = timeline.state.selected
     val day = selected.atZone(zone).toLocalDate()
     val clock = remember(locale, zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone) }
-    val stamp = remember(locale, zone) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(zone) }
     val series = timeline.series
     val tide = series is PredictionSeries.Tide
     val marks = remember(series) { series.waterMarks() }
@@ -168,9 +167,10 @@ internal fun DetailSummary(
     val next = solar.firstOrNull { it.first > selected }
     val metadata = timeline.days.firstOrNull { it.date == day }
     val duration = metadata?.sunrise?.let { rise -> metadata.sunset?.let { set ->
-        if (rise <= set) Duration.between(rise, set).toMinutes()
-        else Duration.between(day.atStartOfDay(zone).toInstant(), set)
-            .plus(Duration.between(rise, day.plusDays(1).atStartOfDay(zone).toInstant())).toMinutes()
+        // Rounded to the nearest minute, as the Sun sheet's Daylight row is.
+        val span = if (rise <= set) Duration.between(rise, set)
+            else Duration.between(day.atStartOfDay(zone).toInstant(), set).plus(Duration.between(rise, day.plusDays(1).atStartOfDay(zone).toInstant()))
+        (span.seconds + 30) / 60
     } }
     val sunValue = next?.let { stringResource(R.string.panel_at, stringResource(it.second), clock.format(it.first)) } ?: "—"
     val sunCaption = duration?.let { stringResource(R.string.panel_daylight, it / 60, it % 60) } ?: "—"
@@ -217,7 +217,7 @@ internal fun DetailSummary(
         ModalBottomSheet(onDismissRequest = { sheet = null }) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(when (open) { Sheet.WATER -> waterTitle; Sheet.MOON -> stringResource(R.string.panel_moon); Sheet.SUN -> stringResource(R.string.panel_sun) },
+                    Text(when (open) { Sheet.WATER -> waterTitle; Sheet.MOON -> stringResource(R.string.panel_moon); Sheet.SUN -> stringResource(R.string.sun_activity) },
                         Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                     TextButton(onClick = { sheet = null }) { Text(stringResource(android.R.string.ok)) }
                 }
@@ -259,12 +259,8 @@ internal fun DetailSummary(
                 } else if (open == Sheet.MOON) {
                     MoonSheet(moonName, phase, moonTide, lunar, solarNow != null, selected, station, zone, ::jump)
                 } else if (open == Sheet.SUN) {
-                    Text(sunValue, style = MaterialTheme.typography.headlineMedium)
-                    Text(sunCaption)
-                    listOfNotNull(solar.lastOrNull { it.first < selected }, next).forEach { (time, label) ->
-                        TextButton(onClick = { jump(time) }) { Text(stringResource(label) + " · " + stamp.format(time)) }
-                    }
-                    SummarySkyFacts(selected, station, zone, stamp, ::jump)
+                    SunSheet(selected, timeline.state.now, station, zone, solar.lastOrNull { it.first < selected }?.let { SunEventLink(it.first, it.second == R.string.panel_rise) },
+                        next?.let { SunEventLink(it.first, it.second == R.string.panel_rise) }, ::jump)
                 }
             }
         }

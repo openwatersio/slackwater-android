@@ -84,7 +84,6 @@
     <string name="panel_reference">"Arvioitu vertailuaseman vuorovedestä"</string>
     <string name="panel_daylight">"%1$d h %2$d min päivänvaloa"</string>
     <string name="panel_lit">"%1$d%% valaistu"</string>
-    <string name="panel_earth_distance">"Etäisyys Maasta · %1$s km"</string>
     <string name="panel_at">"%1$s klo %2$s"</string>
     <string name="panel_biggest">"Kahden viikon suurin"</string>
     <string name="panel_marked">"Tavanomaista suurempi täällä"</string>
@@ -104,12 +103,6 @@
         <item>"Viimeinen neljännes"</item>
         <item>"Vähenevä sirppi"</item>
     </string-array>
-    <string name="panel_rise_def">"Auringon yläreuna nousee esteettömän horisontin yläpuolelle."</string>
-    <string name="panel_set_def">"Auringon yläreuna laskee esteettömän horisontin alapuolelle."</string>
-    <string name="panel_noon_def">"Aurinko ylittää paikallisen meridiaanin."</string>
-    <string name="panel_twilight_rising">"Nouseva Aurinko saavuttaa %1$d° horisontin alapuolella."</string>
-    <string name="panel_twilight_setting">"Laskeva Aurinko saavuttaa %1$d° horisontin alapuolella."</string>
-    <string name="panel_edge_def">"Auringon keskipiste ylittää %1$d° suhteessa horisonttiin."</string>
     <string name="panel_mostly">"Enimmäkseen vuodenaikaista"</string>
     <string name="panel_partly">"Osittain vuodenaikaista"</string>
     <string name="panel_ends">"Verrattuna aseman omiin ääriarvoihin"</string>
@@ -120,7 +113,6 @@
     <string name="panel_ratio">"Vuotuinen vaihtelu · %1$.1f× päivittäinen vuorovesi"</string>
     <string name="panel_swing_explain">"Tämän vuorovesivaihtelun ylä- ja alaveden ero, %1$s."</string>
     <string name="panel_springs_follow">"Suuri vuorovesivaihtelu seuraa uutta- ja täysikuuta."</string>
-    <string name="panel_orbit_scale">"Kiertoradan muotoa on liioiteltu etäisyyden muutoksen havainnollistamiseksi."</string>
     <string name="panel_hat_label">"Korkein tähtitieteellinen vuorovesi"</string>
     <string name="panel_lat_label">"Matalin tähtitieteellinen vuorovesi"</string>
     <string name="panel_high_label">"Kahden viikon korkein ylävesi"</string>

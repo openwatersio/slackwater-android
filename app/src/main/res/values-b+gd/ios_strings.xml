@@ -435,4 +435,19 @@
     <string name="moon_tide_spring">"Tha a\' ghrian is a\' ghealach ann an loidhne, a\' neartachadh buaidh a chèile air an t-seòl-mara. Leis an raon nas leatha, bidh làin nas àirde is tràighean nas ìsle ann mar as trice."</string>
     <string name="moon_tide_neap">"Tha a\' ghrian is a\' ghealach aig ceart-cheàrn, mar sin tha am buaidhean air an t-seòl-mara a\' cur an aghaidh a chèile gu ìre. Leis an raon nas cumhainge, bidh làin nas ìsle is tràighean nas àirde ann mar as trice."</string>
     <string name="moon_tide_changing">"Eadar reothart is conntraigh, tha raon an t-siùil-mhara ag atharrachadh. Tha astar na gealaich cudromach cuideachd: nas fhaisge aig peirigidh, leudaichidh e an raon mar as trice; nas fhaide air falbh aig apoigidh, lùghdaichidh e e."</string>
+    <string name="sun_activity">"Gnìomhachd na grèine"</string>
+    <string name="sun_daylight">"Solas an latha"</string>
+    <string name="sun_orbit_caption">"Tha an reul-chuairt air a sìneadh airson soilleireachd."</string>
+    <string name="sun_unavailable">"Chan eil amannan na grèine ri fhaighinn."</string>
+    <string name="sun_def_astro_dawn">"Tha a’ ghrian 18° fon fhàire agus ruigidh a’ chiad solas fann an speur. Don t-sùil, tha i fhathast coltach ri oidhche."</string>
+    <string name="sun_def_naut_dawn">"Tha a’ ghrian 12° fon fhàire. Thig fàire na mara am fradharc, ’s mar sin ’s urrainn do sheòladairean àirde nan rionnag a thomhas."</string>
+    <string name="sun_def_civil_dawn">"Tha a’ ghrian 6° fon fhàire. Tha solas gu leòr ann airson faicinn gu soilleir a-muigh gun solais."</string>
+    <string name="sun_def_blue">"’S e an uair ghorm an t-àm nuair a tha a’ ghrian eadar 4° is 8° fon fhàire, agus fàsaidh an speur gorm domhainn rèidh."</string>
+    <string name="sun_def_rise">"Nochdaidh oir àrd na grèine os cionn na fàire. Tha an t-àm a’ toirt aire gun lùb an àile solas na grèine thar na fàire."</string>
+    <string name="sun_def_golden">"’S e an uair òir an t-àm nuair a tha a’ ghrian nas lugha na 6° os cionn na fàire, a’ toirt solas ìosal, blàth, bog."</string>
+    <string name="sun_def_noon">"Ruigidh a’ ghrian an t-àite as àirde aice san latha. Air sàillibh roinnean-ama is tìde samhraidh, ’s ann ainneamh a bhios e meadhan-latha air a’ ghleoc."</string>
+    <string name="sun_def_set">"Thèid oir àrd na grèine fon fhàire. Mar le èirigh na grèine, tha an t-àm a’ toirt aire gun lùb an àile an solas."</string>
+    <string name="sun_def_civil_dusk">"Thèid a’ ghrian 6° fon fhàire. Às dèidh seo, feumaidh tu solais airson faicinn gu soilleir a-muigh agus nochdaidh na rionnagan as soilleire."</string>
+    <string name="sun_def_naut_dusk">"Thèid a’ ghrian 12° fon fhàire. Falbhaidh fàire na mara à sealladh, agus thig crìoch air cothrom an fheasgair àirde nan rionnag a thomhas."</string>
+    <string name="sun_def_astro_dusk">"Thèid a’ ghrian 18° fon fhàire agus fàgaidh an lorg mu dheireadh den chamhanaich an speur. Tòisichidh an làn-oidhche."</string>
 </resources>

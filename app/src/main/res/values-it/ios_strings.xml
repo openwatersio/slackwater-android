@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"Sole e Luna si allineano, rafforzando a vicenda gli effetti sulle maree. L’escursione maggiore tende a produrre alte maree più alte e basse maree più basse."</string>
     <string name="moon_tide_neap">"Sole e Luna formano un angolo retto, quindi i loro effetti sulle maree si compensano in parte. L’escursione ridotta tende a produrre alte maree più basse e basse maree più alte."</string>
     <string name="moon_tide_changing">"Tra sizigia e quadratura, l’escursione di marea cambia. Conta anche la distanza della Luna: più vicina al perigeo tende ad aumentarla, più lontana all’apogeo a ridurla."</string>
+    <string name="sun_activity">"Attività solare"</string>
+    <string name="sun_daylight">"Luce diurna"</string>
+    <string name="sun_orbit_caption">"Orbita esagerata per maggiore chiarezza."</string>
+    <string name="sun_unavailable">"Orari solari non disponibili."</string>
+    <string name="sun_def_astro_dawn">"Il Sole è 18° sotto l’orizzonte e la prima debole luce raggiunge il cielo. A occhio nudo sembra ancora notte."</string>
+    <string name="sun_def_naut_dawn">"Il Sole è 12° sotto l’orizzonte. L’orizzonte in mare diventa visibile e i navigatori possono misurare l’altezza delle stelle."</string>
+    <string name="sun_def_civil_dawn">"Il Sole è 6° sotto l’orizzonte. C’è abbastanza luce per vedere bene all’aperto senza luci."</string>
+    <string name="sun_def_blue">"L’ora blu è quando il Sole è tra 4° e 8° sotto l’orizzonte e il cielo diventa di un blu intenso e uniforme."</string>
+    <string name="sun_def_rise">"Il bordo superiore del Sole compare sopra l’orizzonte. L’orario tiene conto dell’atmosfera che piega la luce solare oltre l’orizzonte."</string>
+    <string name="sun_def_golden">"L’ora d’oro è quando il Sole è a meno di 6° sopra l’orizzonte e dà una luce bassa, calda e morbida."</string>
+    <string name="sun_def_noon">"Il Sole raggiunge il punto più alto della giornata. Per via dei fusi orari e dell’ora legale, raramente sull’orologio è mezzogiorno."</string>
+    <string name="sun_def_set">"Il bordo superiore del Sole scende sotto l’orizzonte. Come per l’alba, l’orario tiene conto dell’atmosfera che piega la luce."</string>
+    <string name="sun_def_civil_dusk">"Il Sole scende 6° sotto l’orizzonte. Da qui servono luci per vedere bene all’aperto e compaiono le stelle più luminose."</string>
+    <string name="sun_def_naut_dusk">"Il Sole scende 12° sotto l’orizzonte. L’orizzonte in mare scompare alla vista e finisce la finestra serale per misurare le stelle."</string>
+    <string name="sun_def_astro_dusk">"Il Sole scende 18° sotto l’orizzonte e l’ultima traccia di crepuscolo lascia il cielo. Inizia la notte piena."</string>
 </resources>

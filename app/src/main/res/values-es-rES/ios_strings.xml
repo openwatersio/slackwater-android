@@ -433,4 +433,19 @@
     <string name="moon_tide_spring">"El Sol y la Luna están alineados y refuerzan mutuamente sus efectos de marea. La mayor amplitud tiende a producir pleamares más altas y bajamares más bajas."</string>
     <string name="moon_tide_neap">"El Sol y la Luna forman un ángulo recto, por lo que sus efectos de marea se compensan en parte. La menor amplitud tiende a producir pleamares más bajas y bajamares más altas."</string>
     <string name="moon_tide_changing">"Entre las alineaciones de marea viva y muerta, la amplitud de marea está cambiando. La distancia de la Luna también importa: más cerca en el perigeo tiende a ampliarla y más lejos en el apogeo, a reducirla."</string>
+    <string name="sun_activity">"Actividad solar"</string>
+    <string name="sun_daylight">"Luz diurna"</string>
+    <string name="sun_orbit_caption">"Órbita exagerada para mayor claridad."</string>
+    <string name="sun_unavailable">"Horarios solares no disponibles."</string>
+    <string name="sun_def_astro_dawn">"El Sol está 18° por debajo del horizonte y la primera luz tenue llega al cielo. A simple vista todavía parece de noche."</string>
+    <string name="sun_def_naut_dawn">"El Sol está 12° por debajo del horizonte. El horizonte en el mar se hace visible y los navegantes pueden tomar alturas de estrellas."</string>
+    <string name="sun_def_civil_dawn">"El Sol está 6° por debajo del horizonte. Hay luz suficiente para ver bien al aire libre sin luces."</string>
+    <string name="sun_def_blue">"La hora azul es mientras el Sol está entre 4° y 8° por debajo del horizonte y el cielo se vuelve de un azul intenso y uniforme."</string>
+    <string name="sun_def_rise">"El borde superior del Sol aparece sobre el horizonte. La hora tiene en cuenta que la atmósfera curva la luz solar sobre el horizonte."</string>
+    <string name="sun_def_golden">"La hora dorada es mientras el Sol está a menos de 6° sobre el horizonte y da una luz baja, cálida y suave."</string>
+    <string name="sun_def_noon">"El Sol alcanza su punto más alto del día. Por los husos horarios y el horario de verano, rara vez coincide con las doce en el reloj."</string>
+    <string name="sun_def_set">"El borde superior del Sol desaparece bajo el horizonte. Como en la salida del sol, la hora tiene en cuenta que la atmósfera curva la luz."</string>
+    <string name="sun_def_civil_dusk">"El Sol baja 6° por debajo del horizonte. A partir de aquí hacen falta luces para ver bien fuera y aparecen las estrellas más brillantes."</string>
+    <string name="sun_def_naut_dusk">"El Sol baja 12° por debajo del horizonte. El horizonte en el mar deja de verse y termina la ventana vespertina para tomar alturas de estrellas."</string>
+    <string name="sun_def_astro_dusk">"El Sol baja 18° por debajo del horizonte y el último rastro del crepúsculo deja el cielo. Empieza la noche cerrada."</string>
 </resources>

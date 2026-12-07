@@ -7,6 +7,12 @@ import java.time.Instant
 enum class SunWindow { DAYLIGHT, GOLDEN_HOUR, BLUE_HOUR }
 
 object SunWindows {
+    /** Golden hour is the Sun's centre between the horizon and this altitude, in degrees. */
+    const val GOLDEN_TOP_DEG = 6.0
+    /** Blue hour is the Sun's centre between these two altitudes, in degrees. */
+    const val BLUE_TOP_DEG = -4.0
+    const val BLUE_BOTTOM_DEG = -8.0
+
     private data class Edge(val time: Instant, val opens: Boolean)
 
     fun spans(window: SunWindow, span: TimeSpan, latitude: Double, longitude: Double): List<TimeSpan> {
@@ -26,8 +32,8 @@ object SunWindows {
             }
         val edges = when (window) {
             SunWindow.DAYLIGHT -> horizon()
-            SunWindow.GOLDEN_HOUR -> horizon() + crossings(6.0, false)
-            SunWindow.BLUE_HOUR -> crossings(-8.0, true) + crossings(-4.0, false)
+            SunWindow.GOLDEN_HOUR -> horizon() + crossings(GOLDEN_TOP_DEG, false)
+            SunWindow.BLUE_HOUR -> crossings(BLUE_BOTTOM_DEG, true) + crossings(BLUE_TOP_DEG, false)
         }
         return buildList {
             var open: Instant? = null
