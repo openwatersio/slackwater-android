@@ -19,6 +19,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -64,9 +66,6 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
     val fields = key(engine, fieldsEnabled) {
         if (fieldsEnabled) rememberCurrentFieldFeatures(now, revision) { time -> engine.currentFields(time).features() } else null
     }
-    val savedFilter = listState?.filter
-    var bypassFilter by rememberSaveable(savedFilter) { mutableStateOf(false) }
-    val filter = savedFilter.takeUnless { bypassFilter }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val fix = (listState?.slot as? LocationSlot.Located)?.fix?.coordinate
     val anchor = listState?.sections?.anchor?.coordinate
@@ -94,15 +93,12 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
         zoom = targetZoom
         cameraRequest++
     }
-    LaunchedEffect(focusId, focusGeneration, anchor, filter, listState != null) {
+    LaunchedEffect(focusId, focusGeneration, anchor, listState != null) {
         if (listState == null) return@LaunchedEffect
         if (handledFocus != focusGeneration && focusId != null) {
             val resolved = catalog.resolve(StationId(focusId)) as? StationResolution.Known
             if (resolved != null) {
                 val station = resolved.identity
-                if (filter != null && filter != (station.series ?: StationSeries.Tide)) {
-                    bypassFilter = true
-                }
                 selected = station.id.value
                 move(station.coordinate, 12.5)
             }
@@ -112,20 +108,15 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
     val selectedStation by produceState<StationIdentity?>(null, selected) {
         value = selected?.let { (catalog.resolve(StationId(it)) as? StationResolution.Known)?.identity }
     }
-    val resolvedSelection = selectedStation?.takeIf { it.id.value == selected }
-    val preview = resolvedSelection?.takeIf { filter == null || (it.series ?: StationSeries.Tide) == filter }
-    LaunchedEffect(filter, resolvedSelection) {
-        if (resolvedSelection != null && preview == null) selected = null
-    }
+    // The map always shows both series; the series filter belongs to the list (iOS list §5.2).
+    val preview = selectedStation?.takeIf { it.id.value == selected }
     var pins by remember { mutableStateOf(emptyList<StationMapPin>()) }
     val view = viewport
     val buildCamera = pinCamera
-    LaunchedEffect(buildCamera, filter, selected, revision, prefs, now) {
-        if (buildCamera != null) pins = engine.pins(buildCamera.bounds, buildCamera.zoom, filter, selected?.let(::StationId), now, prefs)
+    LaunchedEffect(buildCamera, selected, revision, prefs, now) {
+        if (buildCamera != null) pins = engine.pins(buildCamera.bounds, buildCamera.zoom, null, selected?.let(::StationId), now, prefs)
     }
-    val visiblePins = remember(pins, filter) {
-        pins.filter { filter == null || (it.station.series ?: StationSeries.Tide) == filter }
-    }
+    val visiblePins = pins
     fun choose(id: StationId?) {
         selected = id?.value
         if (id != null) {
@@ -155,9 +146,12 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
         list.location.promptAnswered(promptRefused(granted, rationale, after, SystemClock.elapsedRealtime() - started))
         if (granted) locating = true else locationError = true
     }
+    val zoomControls = rememberZoomControlsNeeded()
+    var topControls by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     var bottom by remember { mutableIntStateOf(8) }
-    Box(Modifier.fillMaxSize().testTag("station-map")) {
+    var mapTop by remember { mutableFloatStateOf(0f) }
+    Box(Modifier.fillMaxSize().testTag("station-map").onGloballyPositioned { mapTop = it.boundsInRoot().top }) {
         if (center != null) NativeStationMap(visiblePins, preview?.id, fix, center, requestedZoom, cameraRequest, reload,
             onViewport = { s, w, n, e, z, c ->
                 val next = MapViewport(PinBox(s, w, n, e), z, c)
@@ -166,25 +160,18 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                 latitude = c.latitude; longitude = c.longitude; zoom = z
             }, onSelect = ::choose, onBasemapStatus = { basemapStatus = it }, modifier = Modifier.fillMaxSize(),
             bottomMarginDp = bottom + 8, styleUrl = styleUrl, localOnly = localOnly,
-            fieldsEnabled = fieldsEnabled, fields = fields, showCurrentStations = filter != StationSeries.Tide)
-        Column(Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(8.dp)) {
-            Surface(shape = MaterialTheme.shapes.large, tonalElevation = 4.dp) {
-                Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    listOf(null to R.string.list_filter_all, StationSeries.Tide to R.string.list_filter_tides,
-                        StationSeries.Current to R.string.list_filter_currents).forEach { (choice, label) ->
-                        FilterChip(selected = filter == choice, label = { Text(stringResource(label)) },
-                            onClick = {
-                                if (choice != null && resolvedSelection != null &&
-                                    (resolvedSelection.series ?: StationSeries.Tide) != choice) selected = null
-                                if (choice == savedFilter) bypassFilter = false
-                                list.launchEdit { list.listPreferences.setSeriesFilter(choice) }
-                            })
-                    }
-                }
-            }
-            Surface(shape = MaterialTheme.shapes.large) {
+            fieldsEnabled = fieldsEnabled, fields = fields, compassTopPx = if (zoomControls) topControls else 0)
+        // The zoom panel and the basemap status share one column, so a long status never covers the panel.
+        // The compass moves below the whole column, the status message included, while the panel shows.
+        Column(Modifier.align(Alignment.TopStart).fillMaxWidth().safeDrawingPadding().padding(8.dp)
+            .onGloballyPositioned { topControls = (it.boundsInRoot().bottom - mapTop).toInt() },
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Pinching is the map's zoom; the buttons and the pin list are for people who can't pinch.
+            if (zoomControls) Surface(Modifier.align(Alignment.End).testTag("map-zoom-controls"),
+                shape = MaterialTheme.shapes.large) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { listing = true }) { Text(stringResource(R.string.map_stations)) }
+                    // At large text the label wraps; the zoom buttons keep their full size.
+                    TextButton(onClick = { listing = true }, modifier = Modifier.weight(1f, fill = false)) { Text(stringResource(R.string.map_stations)) }
                     for ((step, label) in listOf(-1 to R.string.map_zoom_out, 1 to R.string.map_zoom_in)) {
                         val description = stringResource(label)
                         IconButton(enabled = view != null, onClick = {
@@ -203,8 +190,9 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                 else -> null
             }
             if (statusMessage != null) Surface(shape = MaterialTheme.shapes.medium) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(statusMessage), Modifier.padding(start = 12.dp))
+                // The button moves under the message when both don't fit on one line.
+                FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(statusMessage), Modifier.padding(start = 12.dp, end = 12.dp))
                     if (basemapStatus == BasemapStatus.Retrying) {
                         TextButton(onClick = { localOnly = true }) { Text(stringResource(R.string.map_use_local)) }
                     } else {
@@ -232,15 +220,11 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
             }
             val height = stringResource(if (prefs.heightUnits(LocalConfiguration.current.locales[0]) == HeightUnits.IMPERIAL) R.string.unit_feet else R.string.unit_metres)
             val speed = stringResource(prefs.speedUnit.unitLabel)
+            val tides = stringResource(R.string.map_legend_tides, height)
+            val currents = stringResource(R.string.map_legend_currents, speed)
+            val disclaimer = stringResource(R.string.map_disclaimer)
             val spoken = stringResource(R.string.map_units_legend, height, speed)
-            Surface(onClick = settings, shape = MaterialTheme.shapes.large, tonalElevation = 6.dp,
-                modifier = Modifier.heightIn(min = 48.dp).testTag("map-disclaimer").semantics { contentDescription = spoken }) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.map_legend, height, speed), style = MaterialTheme.typography.labelLarge)
-                    Text(stringResource(R.string.map_disclaimer), style = MaterialTheme.typography.labelSmall)
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            MapBottomRow(modifier = Modifier.fillMaxWidth(), start = {
                 FloatingIconButton(R.drawable.ic_location_arrow, stringResource(R.string.map_locate), onClick = {
                     when (list.location.slot()) {
                         LocationSlot.NotDetermined -> {
@@ -253,8 +237,8 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                         else -> locating = true
                     }
                 })
-                if (showListButton) FloatingIconButton(R.drawable.ic_list, stringResource(R.string.map_list), close)
-            }
+            }, legend = { MapLegend(tides, currents, disclaimer, spoken, settings) },
+                end = if (showListButton) ({ FloatingIconButton(R.drawable.ic_list, stringResource(R.string.map_list), close) }) else null)
         }
     }
     if (listing) StationDialogContent {
@@ -263,7 +247,11 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                 .sortedBy { distanceKm(it.station.coordinate, requireNotNull(view).center) } }
             if (rows.isEmpty()) Text(stringResource(R.string.map_empty)) else LazyColumn {
                 items(rows, key = { it.station.id.value }) { pin ->
-                    TextButton(onClick = { choose(pin.station.id); listing = false }) { Text(pin.station.name + " · " + pin.station.region) }
+                    val kind = stringResource(if ((pin.station.series ?: StationSeries.Tide) == StationSeries.Current) R.string.kind_current else R.string.kind_tide)
+                    // The kind tells a tide gauge from a current station of the same name and region.
+                    TextButton(onClick = { choose(pin.station.id); listing = false }, modifier = Modifier.testTag("map-station:${pin.station.id.value}")) {
+                        Text(pin.station.name + " · " + pin.station.region + " · " + kind)
+                    }
                 }
             }
         }, confirmButton = { TextButton(onClick = { listing = false }) { Text(stringResource(R.string.close)) } })

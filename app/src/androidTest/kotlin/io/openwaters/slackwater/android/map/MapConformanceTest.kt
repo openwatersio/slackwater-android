@@ -24,7 +24,8 @@ class MapConformanceTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test fun stationHeaderOpensSelectedPinAndPreviewReturnsToDetail() {
-        val model = StationListModel.get(InstrumentationRegistry.getInstrumentation().targetContext)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val model = StationListModel.get(context)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.openStation("Friday Harbor", "San Juan Island")
             val previous = model.state.value?.filter
@@ -36,9 +37,12 @@ class MapConformanceTest {
                 compose.waitUntil(60_000) { compose.onAllNodes(preview).fetchSemanticsNodes().isNotEmpty() }
                 assertEquals(StationSeries.Current, model.state.value?.filter)
                 compose.onNodeWithTag("station-map").assertIsDisplayed()
-                compose.onNodeWithText("All").performClick()
-                compose.waitUntil(30_000) { model.state.value?.filter == null }
+                // The map has no series filter of its own, so the tide station's preview shows under a list set to
+                // currents, and the list keeps its filter.
                 compose.onNode(preview).assertExists()
+                compose.onNode(hasText(context.getString(R.string.list_filter_all)) and hasAnyAncestor(hasTestTag("station-map")))
+                    .assertDoesNotExist()
+                assertEquals(StationSeries.Current, model.state.value?.filter)
                 compose.onNodeWithTag("map-disclaimer").performClick()
                 compose.onNodeWithText("Tide heights").assertIsDisplayed()
                 compose.onNode(hasText("Close") and hasAnyAncestor(isDialog())).performClick()
@@ -51,8 +55,8 @@ class MapConformanceTest {
     }
 
     // Search raises the keyboard and opening a result closes it. Before MainActivity resized for the keyboard, Android 8
-    // left the keyboard's height in the page's bottom inset after it closed, so the map stacked its preview, legend and
-    // buttons a keyboard's height up, and on a 320 dp phone the preview covered the series chips.
+    // left the keyboard's height in the page's bottom inset after it closed, so the map stacked its preview and its row
+    // of buttons and legend a keyboard's height up.
     @Test fun mapControlsSitOnTheBottomEdgeAfterSearchClosesTheKeyboard() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -77,19 +81,20 @@ class MapConformanceTest {
 
             val systemBottom = scenario.read { it.systemBarsBottom() }
             val map = compose.onNodeWithTag("station-map").fetchSemanticsNode().boundsInRoot
-            // The buttons share a top-aligned row, so the lower of their touch targets marks the row's bottom.
+            // The buttons and legend share a row centred on its tallest member, which ends on the row's bottom edge.
             val buttons = listOf(R.string.map_locate, R.string.map_list).flatMap { label ->
                 compose.onAllNodesWithContentDescription(context.getString(label)).fetchSemanticsNodes()
             }
             assertTrue("No map buttons", buttons.isNotEmpty())
-            val buttonsBottom = buttons.maxOf { it.touchBoundsInRoot.bottom }
-            val chips = compose.onNodeWithText(context.getString(R.string.list_filter_all)).fetchSemanticsNode().boundsInRoot
+            val legend = compose.onNodeWithTag("map-disclaimer").fetchSemanticsNode().boundsInRoot
+            val buttonsBottom = maxOf(buttons.maxOf { it.touchBoundsInRoot.bottom }, legend.bottom)
             val preview = compose.onNode(card).fetchSemanticsNode().boundsInRoot
             // The control column pads 12 dp above the system bars and nothing else.
             val padding = with(compose.density) { 12.dp.toPx() }
             val gap = map.bottom - systemBottom - buttonsBottom
             assertTrue("Buttons end $gap px above the system bars, not ${padding} px", kotlin.math.abs(gap - padding) <= 1)
-            assertTrue("Preview top ${preview.top} overlaps the series chips ending at ${chips.bottom}", preview.top >= chips.bottom)
+            val rowTop = minOf(buttons.minOf { it.touchBoundsInRoot.top }, legend.top)
+            assertTrue("Preview bottom ${preview.bottom} overlaps the bottom row from $rowTop", preview.bottom <= rowTop)
         }
     }
 }

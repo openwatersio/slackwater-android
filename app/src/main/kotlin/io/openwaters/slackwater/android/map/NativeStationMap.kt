@@ -55,6 +55,7 @@ internal fun NativeStationMap(
     stationNames: Boolean = true,
     fields: CurrentFieldFeatures? = null,
     showCurrentStations: Boolean = true,
+    compassTopPx: Int = 0,
     frame: List<Coordinate>? = null,
     onFrame: (List<Offset>) -> Unit = {},
 ) {
@@ -218,6 +219,12 @@ internal fun NativeStationMap(
                     Offset(screen.x, screen.y)
                 })
             }
+        }
+        // The compass sits at the top end, where the accessibility zoom panel goes; it moves below the panel.
+        val compassTop = remember(ready) { ready.uiSettings.compassMarginTop }
+        LaunchedEffect(ready, compassTopPx) {
+            val ui = ready.uiSettings
+            ui.setCompassMargins(ui.compassMarginLeft, compassTop + compassTopPx, ui.compassMarginRight, ui.compassMarginBottom)
         }
         LaunchedEffect(ready, margin) {
             val ui = ready.uiSettings

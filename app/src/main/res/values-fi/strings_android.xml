@@ -231,7 +231,8 @@
     <string name="map_locate">"Oma sijainti"</string>
     <string name="map_pick">"Valitse asema"</string>
     <string name="map_pick_hint">"Vuorovedet ja virtaukset avautuvat tähän."</string>
-    <string name="map_legend">"● Vuorovedet (%1$s)   ➤ Virtaukset (%2$s)"</string>
+    <string name="map_legend_tides">"● Vuorovedet (%1$s)"</string>
+    <string name="map_legend_currents">"➤ Virtaukset (%1$s)"</string>
     <string name="map_disclaimer">"Ei navigointiin"</string>
     <string name="map_tide_units">"Vuorovesikorkeudet"</string>
     <string name="map_current_units">"Virtausnopeudet"</string>

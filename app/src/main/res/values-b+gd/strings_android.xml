@@ -235,7 +235,8 @@
     <string name="map_locate">"Mo shuidheachadh"</string>
     <string name="map_pick">"Tagh stèisean"</string>
     <string name="map_pick_hint">"Fosglaidh làn-mara is sruthan an seo."</string>
-    <string name="map_legend">"● Làn-mara (%1$s)   ➤ Sruthan (%2$s)"</string>
+    <string name="map_legend_tides">"● Làn-mara (%1$s)"</string>
+    <string name="map_legend_currents">"➤ Sruthan (%1$s)"</string>
     <string name="map_disclaimer">"Chan ann airson seòladh"</string>
     <string name="map_tide_units">"Àirdean làn-mara"</string>
     <string name="map_current_units">"Astar nan sruthan"</string>

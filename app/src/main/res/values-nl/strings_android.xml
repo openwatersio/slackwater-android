@@ -231,7 +231,8 @@
     <string name="map_locate">"Mijn locatie"</string>
     <string name="map_pick">"Kies een station"</string>
     <string name="map_pick_hint">"Getijden en stromingen worden hier geopend."</string>
-    <string name="map_legend">"● Getijden (%1$s)   ➤ Stromingen (%2$s)"</string>
+    <string name="map_legend_tides">"● Getijden (%1$s)"</string>
+    <string name="map_legend_currents">"➤ Stromingen (%1$s)"</string>
     <string name="map_disclaimer">"Niet voor navigatie"</string>
     <string name="map_tide_units">"Getijdenhoogten"</string>
     <string name="map_current_units">"Stroomsnelheden"</string>

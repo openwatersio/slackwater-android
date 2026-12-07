@@ -231,7 +231,8 @@
     <string name="map_locate">"Min posisjon"</string>
     <string name="map_pick">"Velg en stasjon"</string>
     <string name="map_pick_hint">"Tidevann og strøm åpnes her."</string>
-    <string name="map_legend">"● Tidevann (%1$s)   ➤ Strøm (%2$s)"</string>
+    <string name="map_legend_tides">"● Tidevann (%1$s)"</string>
+    <string name="map_legend_currents">"➤ Strøm (%1$s)"</string>
     <string name="map_disclaimer">"Ikke til navigasjon"</string>
     <string name="map_tide_units">"Tidevannshøyder"</string>
     <string name="map_current_units">"Strømhastigheter"</string>

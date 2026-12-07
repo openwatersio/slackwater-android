@@ -231,7 +231,8 @@
     <string name="map_locate">"Mein Standort"</string>
     <string name="map_pick">"Station auswählen"</string>
     <string name="map_pick_hint">"Gezeiten und Strömungen werden hier geöffnet."</string>
-    <string name="map_legend">"● Gezeiten (%1$s)   ➤ Strömungen (%2$s)"</string>
+    <string name="map_legend_tides">"● Gezeiten (%1$s)"</string>
+    <string name="map_legend_currents">"➤ Strömungen (%1$s)"</string>
     <string name="map_disclaimer">"Nicht zur Navigation"</string>
     <string name="map_tide_units">"Gezeitenhöhen"</string>
     <string name="map_current_units">"Strömungsgeschwindigkeiten"</string>

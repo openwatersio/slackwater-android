@@ -233,7 +233,8 @@
     <string name="map_locate">"La mia posizione"</string>
     <string name="map_pick">"Scegli una stazione"</string>
     <string name="map_pick_hint">"Le maree e le correnti si aprono qui."</string>
-    <string name="map_legend">"● Maree (%1$s)   ➤ Correnti (%2$s)"</string>
+    <string name="map_legend_tides">"● Maree (%1$s)"</string>
+    <string name="map_legend_currents">"➤ Correnti (%1$s)"</string>
     <string name="map_disclaimer">"Non usare per la navigazione"</string>
     <string name="map_tide_units">"Altezze di marea"</string>
     <string name="map_current_units">"Velocità delle correnti"</string>

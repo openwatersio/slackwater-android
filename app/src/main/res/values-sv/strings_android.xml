@@ -231,7 +231,8 @@
     <string name="map_locate">"Min plats"</string>
     <string name="map_pick">"Välj en station"</string>
     <string name="map_pick_hint">"Tidvatten och strömmar öppnas här."</string>
-    <string name="map_legend">"● Tidvatten (%1$s)   ➤ Strömmar (%2$s)"</string>
+    <string name="map_legend_tides">"● Tidvatten (%1$s)"</string>
+    <string name="map_legend_currents">"➤ Strömmar (%1$s)"</string>
     <string name="map_disclaimer">"Inte för navigering"</string>
     <string name="map_tide_units">"Tidvattenhöjder"</string>
     <string name="map_current_units">"Strömhastigheter"</string>
