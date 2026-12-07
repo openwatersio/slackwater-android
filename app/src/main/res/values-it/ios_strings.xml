@@ -407,4 +407,30 @@
         <item quantity="other">"Offline, ancora %1$d da scaricare"</item>
     </plurals>
     <string name="footer_supporter">"Sostenitore di Slackwater"</string>
+    <string name="moon_rise">"Sorgere"</string>
+    <string name="moon_set">"Tramontare"</string>
+    <string name="moon_next_full">"Prossima piena"</string>
+    <string name="moon_next_new">"Prossima nuova"</string>
+    <string name="moon_last_lunar">"Ultima eclissi lunare"</string>
+    <string name="moon_last_solar">"Ultima eclissi solare"</string>
+    <string name="moon_next_lunar">"Prossima eclissi lunare"</string>
+    <string name="moon_then">"Poi"</string>
+    <string name="moon_none_visible">"Nessuna visibile da qui."</string>
+    <string name="moon_distance">"Distanza dalla Terra"</string>
+    <string name="moon_tidal_range">"Escursione di marea"</string>
+    <string name="moon_solar_partial">"Eclissi solare parziale"</string>
+    <string name="moon_solar_annular">"Eclissi solare anulare"</string>
+    <string name="moon_solar_total">"Eclissi solare totale"</string>
+    <string name="moon_closest_on">"più vicina %1$s"</string>
+    <string name="moon_farthest_on">"più lontana %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Con la luna nuova o piena, Sole e Luna si rafforzano a vicenda, aumentando l’escursione di marea. Vicino al perigeo, la Luna è più vicina e il suo effetto è più forte: alte maree più alte e basse maree più basse rispetto a una marea sizigiale all’apogeo."</string>
+    <string name="moon_tide_apogean_spring">"Con la luna nuova o piena, Sole e Luna si rafforzano a vicenda, aumentando l’escursione di marea. Vicino all’apogeo, la Luna è più lontana e il suo effetto è più debole: alte maree più basse e basse maree più alte rispetto a una marea sizigiale al perigeo."</string>
+    <string name="moon_tide_perigean_neap">"Ai quarti di luna, gli effetti di Sole e Luna si compensano in parte, riducendo l’escursione. Vicino al perigeo, l’effetto più forte della Luna vicina attenua questa riduzione."</string>
+    <string name="moon_tide_apogean_neap">"Ai quarti di luna, gli effetti di Sole e Luna si compensano in parte, riducendo l’escursione. Vicino all’apogeo, l’effetto più debole della Luna lontana la riduce ulteriormente."</string>
+    <string name="moon_tide_perigean">"La Luna è vicina al perigeo, il punto più vicino alla Terra. Il suo effetto più forte tende ad aumentare l’escursione di marea, alzando le alte maree e abbassando le basse rispetto all’apogeo."</string>
+    <string name="moon_tide_apogean">"La Luna è vicina all’apogeo, il punto più lontano dalla Terra. Il suo effetto più debole tende a ridurre l’escursione di marea, abbassando le alte maree e alzando le basse rispetto al perigeo."</string>
+    <string name="moon_tide_spring">"Sole e Luna si allineano, rafforzando a vicenda gli effetti sulle maree. L’escursione maggiore tende a produrre alte maree più alte e basse maree più basse."</string>
+    <string name="moon_tide_neap">"Sole e Luna formano un angolo retto, quindi i loro effetti sulle maree si compensano in parte. L’escursione ridotta tende a produrre alte maree più basse e basse maree più alte."</string>
+    <string name="moon_tide_changing">"Tra sizigia e quadratura, l’escursione di marea cambia. Conta anche la distanza della Luna: più vicina al perigeo tende ad aumentarla, più lontana all’apogeo a ridurla."</string>
 </resources>

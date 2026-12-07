@@ -84,8 +84,6 @@
     <string name="panel_reference">"Arvioitu vertailuaseman vuorovedestä"</string>
     <string name="panel_daylight">"%1$d h %2$d min päivänvaloa"</string>
     <string name="panel_lit">"%1$d%% valaistu"</string>
-    <string name="panel_moonrise">"Kuunnousu"</string>
-    <string name="panel_moonset">"Kuunlasku"</string>
     <string name="panel_earth_distance">"Etäisyys Maasta · %1$s km"</string>
     <string name="panel_at">"%1$s klo %2$s"</string>
     <string name="panel_biggest">"Kahden viikon suurin"</string>
@@ -106,19 +104,12 @@
         <item>"Viimeinen neljännes"</item>
         <item>"Vähenevä sirppi"</item>
     </string-array>
-    <string name="panel_full">"Seuraava täysikuu"</string>
-    <string name="panel_new">"Seuraava uusikuu"</string>
-    <string name="panel_last_lunar">"Viimeisin näkyvä kuunpimennys"</string>
-    <string name="panel_last_solar">"Viimeisin näkyvä auringonpimennys"</string>
     <string name="panel_rise_def">"Auringon yläreuna nousee esteettömän horisontin yläpuolelle."</string>
     <string name="panel_set_def">"Auringon yläreuna laskee esteettömän horisontin alapuolelle."</string>
     <string name="panel_noon_def">"Aurinko ylittää paikallisen meridiaanin."</string>
     <string name="panel_twilight_rising">"Nouseva Aurinko saavuttaa %1$d° horisontin alapuolella."</string>
     <string name="panel_twilight_setting">"Laskeva Aurinko saavuttaa %1$d° horisontin alapuolella."</string>
     <string name="panel_edge_def">"Auringon keskipiste ylittää %1$d° suhteessa horisonttiin."</string>
-    <string name="panel_next_total">"Seuraava täydellinen kuunpimennys"</string>
-    <string name="panel_next_partial">"Seuraava osittainen kuunpimennys"</string>
-    <string name="panel_next_penumbral">"Seuraava Kuun puolivarjopimennys"</string>
     <string name="panel_mostly">"Enimmäkseen vuodenaikaista"</string>
     <string name="panel_partly">"Osittain vuodenaikaista"</string>
     <string name="panel_ends">"Verrattuna aseman omiin ääriarvoihin"</string>
@@ -139,10 +130,6 @@
     <string name="panel_season_equal">"Vuotuinen vaihtelu on suunnilleen päivittäisen vuoroveden suuruista."</string>
     <string name="panel_season_river">"Vedenkorkeus paikassa %1$s vaihtelee paljon enemmän vuoden kuin vuorokauden aikana. Valunta, sade ja tuuli voivat nostaa tai laskea koko päivittäistä vuorovettä."</string>
     <string name="panel_season_tide">"Vedenkorkeus paikassa %1$s seuraa päivittäistä vuorovettä ja samansuuruista vuotuista kiertoa. Ylä- ja alaveden ajankohdat pysyvät ennustettavina vuodenaikaisen tason muuttuessa."</string>
-    <string name="panel_spring_explain">"Aurinko ja Kuu vetävät samalla linjalla. Niiden yhteisvaikutus yleensä kasvattaa vuorovesivaihtelua."</string>
-    <string name="panel_neap_explain">"Puolikuun aikaan Auringon ja Kuun vetovoimat vaikuttavat suorassa kulmassa toisiinsa. Vuorovesivaihtelu yleensä pienenee."</string>
-    <string name="panel_perigee_explain">"Kuu on lähellä Maata lähintä pistettään, jossa sen vuorovesivoima on voimakkaampi."</string>
-    <string name="panel_apogee_explain">"Kuu on lähellä Maasta kaukaisinta pistettään, jossa sen vuorovesivoima on heikompi."</string>
     <string-array name="panel_phase_explanation">
         <item>"Kuu on lähes Maan ja Auringon välissä."</item>
         <item>"Kuun auringonvalaisemasta puoliskosta näkyy Maahan kasvava sirppi."</item>
@@ -307,4 +294,5 @@
     <string name="detail_add_to_calendar">"Lisää kalenteriin"</string>
     <string name="kind_tide">"Vuorovesi"</string>
     <string name="kind_current">"Virtaus"</string>
+    <string name="panel_show_time">"Näytä tämä aika"</string>
 </resources>

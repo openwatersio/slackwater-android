@@ -82,8 +82,6 @@
   "panel_reference": "기준 조석에서 추정",
   "panel_daylight": "낮 길이 %1$d시간 %2$d분",
   "panel_lit": "밝은 면 %1$d%%",
-  "panel_moonrise": "월출",
-  "panel_moonset": "월몰",
   "panel_earth_distance": "지구와의 거리 · %1$s km",
   "panel_at": "%2$s의 %1$s",
   "panel_biggest": "이번 2주 중 최대",
@@ -104,19 +102,12 @@
     "하현",
     "기우는 그믐달"
   ],
-  "panel_full": "다음 보름달",
-  "panel_new": "다음 삭",
-  "panel_last_lunar": "지난 관측 가능한 월식",
-  "panel_last_solar": "지난 관측 가능한 일식",
   "panel_rise_def": "태양의 위쪽 가장자리가 장애물이 없는 지평선 위로 올라옵니다.",
   "panel_set_def": "태양의 위쪽 가장자리가 장애물이 없는 지평선 아래로 내려갑니다.",
   "panel_noon_def": "태양이 현지 자오선을 통과합니다.",
   "panel_twilight_rising": "떠오르는 태양이 지평선 아래 %1$d°에 도달합니다.",
   "panel_twilight_setting": "지는 태양이 지평선 아래 %1$d°에 도달합니다.",
   "panel_edge_def": "태양의 중심이 지평선 기준 %1$d°를 통과합니다.",
-  "panel_next_total": "다음 개기월식",
-  "panel_next_partial": "다음 부분월식",
-  "panel_next_penumbral": "다음 반영월식",
   "panel_mostly": "주로 계절적 변화",
   "panel_partly": "부분적으로 계절적 변화",
   "panel_ends": "이 관측소 자체의 양 극값과 비교",
@@ -137,10 +128,6 @@
   "panel_season_equal": "연간 변화는 일일 조석과 크기가 비슷합니다.",
   "panel_season_river": "%1$s의 수위는 하루보다 일 년에 걸쳐 훨씬 크게 변합니다. 유출수, 강수, 바람이 하루의 전체 조위를 높이거나 낮출 수 있습니다.",
   "panel_season_tide": "%1$s의 수위는 비슷한 크기의 일일 조석과 연간 주기를 따릅니다. 계절에 따라 수위가 변해도 만조와 간조 시각은 예측할 수 있습니다.",
-  "panel_spring_explain": "태양과 달이 같은 직선 방향으로 당깁니다. 두 힘이 합쳐져 조차가 커지는 경향이 있습니다.",
-  "panel_neap_explain": "상현과 하현에는 태양과 달이 직각 방향으로 당깁니다. 조차가 작아지는 경향이 있습니다.",
-  "panel_perigee_explain": "달이 지구에 가장 가까운 지점 근처에 있어 기조력이 더 강합니다.",
-  "panel_apogee_explain": "달이 지구에서 가장 먼 지점 근처에 있어 기조력이 더 약합니다.",
   "panel_phase_explanation": [
     "달이 지구와 태양의 거의 사이에 있습니다.",
     "달의 햇빛을 받는 반구 중 지구를 향한 초승달 모양 부분이 커집니다.",
@@ -304,5 +291,6 @@
   "detail_print_table": "표 인쇄",
   "detail_add_to_calendar": "캘린더에 추가",
   "kind_tide": "조석",
-  "kind_current": "조류"
+  "kind_current": "조류",
+  "panel_show_time": "이 시간 보기"
 }

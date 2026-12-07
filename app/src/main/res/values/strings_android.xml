@@ -84,8 +84,6 @@
     <string name="panel_reference">"Estimated from reference tides"</string>
     <string name="panel_daylight">"%1$d h %2$d min daylight"</string>
     <string name="panel_lit">"%1$d%% lit"</string>
-    <string name="panel_moonrise">"Moonrise"</string>
-    <string name="panel_moonset">"Moonset"</string>
     <string name="panel_earth_distance">"Distance from Earth · %1$s km"</string>
     <string name="panel_at">"%1$s at %2$s"</string>
     <string name="panel_biggest">"The fortnight’s biggest"</string>
@@ -106,19 +104,12 @@
         <item>"Last Quarter"</item>
         <item>"Waning Crescent"</item>
     </string-array>
-    <string name="panel_full">"Next full Moon"</string>
-    <string name="panel_new">"Next new Moon"</string>
-    <string name="panel_last_lunar">"Last visible lunar eclipse"</string>
-    <string name="panel_last_solar">"Last visible solar eclipse"</string>
     <string name="panel_rise_def">"The upper edge of the Sun comes above an unobstructed horizon."</string>
     <string name="panel_set_def">"The upper edge of the Sun drops below an unobstructed horizon."</string>
     <string name="panel_noon_def">"The Sun crosses the local meridian."</string>
     <string name="panel_twilight_rising">"The rising Sun reaches %1$d° below the horizon."</string>
     <string name="panel_twilight_setting">"The setting Sun reaches %1$d° below the horizon."</string>
     <string name="panel_edge_def">"The Sun’s centre crosses %1$d° relative to the horizon."</string>
-    <string name="panel_next_total">"Next total lunar eclipse"</string>
-    <string name="panel_next_partial">"Next partial lunar eclipse"</string>
-    <string name="panel_next_penumbral">"Next penumbral lunar eclipse"</string>
     <string name="panel_mostly">"Mostly seasonal"</string>
     <string name="panel_partly">"Partly seasonal"</string>
     <string name="panel_ends">"Against this station’s own ends"</string>
@@ -139,10 +130,6 @@
     <string name="panel_season_equal">"Yearly change is about the same size as the daily tide."</string>
     <string name="panel_season_river">"Water at %1$s varies much more across a year than across a day. Runoff, rainfall and wind can lift or lower the entire daily tide."</string>
     <string name="panel_season_tide">"The water at %1$s follows a daily tide and a yearly cycle of comparable size. The timing of a high or low stays predictable as the seasonal level changes."</string>
-    <string name="panel_spring_explain">"The Sun and Moon pull along the same line. Their combined effect tends to widen the tidal range."</string>
-    <string name="panel_neap_explain">"At quarter moon the Sun and Moon pull at right angles. The tidal range tends to narrow."</string>
-    <string name="panel_perigee_explain">"The Moon is near its closest point to Earth, where its tidal pull is stronger."</string>
-    <string name="panel_apogee_explain">"The Moon is near its farthest point from Earth, where its tidal pull is weaker."</string>
     <string-array name="panel_phase_explanation">
         <item>"The Moon lies nearly between Earth and Sun."</item>
         <item>"A growing crescent of the Moon’s sunlit half faces Earth."</item>
@@ -307,4 +294,5 @@
     <string name="detail_add_to_calendar">"Add to Calendar"</string>
     <string name="kind_tide">"Tide"</string>
     <string name="kind_current">"Current"</string>
+    <string name="panel_show_time">"Show this time"</string>
 </resources>

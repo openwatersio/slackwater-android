@@ -407,4 +407,30 @@
         <item quantity="other">"Offline, noch %1$d Stationen zu laden"</item>
     </plurals>
     <string name="footer_supporter">"Slackwater-Unterstützer"</string>
+    <string name="moon_rise">"Aufgang"</string>
+    <string name="moon_set">"Untergang"</string>
+    <string name="moon_next_full">"Nächster Vollmond"</string>
+    <string name="moon_next_new">"Nächster Neumond"</string>
+    <string name="moon_last_lunar">"Letzte Mondfinsternis"</string>
+    <string name="moon_last_solar">"Letzte Sonnenfinsternis"</string>
+    <string name="moon_next_lunar">"Nächste Mondfinsternis"</string>
+    <string name="moon_then">"Danach"</string>
+    <string name="moon_none_visible">"Von hier aus keine sichtbar."</string>
+    <string name="moon_distance">"Entfernung zur Erde"</string>
+    <string name="moon_tidal_range">"Tidenhub"</string>
+    <string name="moon_solar_partial">"Partielle Sonnenfinsternis"</string>
+    <string name="moon_solar_annular">"Ringförmige Sonnenfinsternis"</string>
+    <string name="moon_solar_total">"Totale Sonnenfinsternis"</string>
+    <string name="moon_closest_on">"Erdnähe am %1$s"</string>
+    <string name="moon_farthest_on">"Erdferne am %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Bei Neu- oder Vollmond verstärken Sonne und Mond einander und vergrößern den Tidenhub. Nahe dem Perigäum ist der Mond näher, sein Einfluss auf die Gezeiten ist also stärker: höhere Hochwasser und niedrigere Niedrigwasser als bei einer Springtide im Apogäum."</string>
+    <string name="moon_tide_apogean_spring">"Bei Neu- oder Vollmond verstärken Sonne und Mond einander und vergrößern den Tidenhub. Nahe dem Apogäum ist der Mond weiter entfernt, sein Einfluss auf die Gezeiten ist also schwächer: niedrigere Hochwasser und höhere Niedrigwasser als bei einer Springtide im Perigäum."</string>
+    <string name="moon_tide_perigean_neap">"Bei Halbmond gleichen sich die Gezeitenwirkungen von Sonne und Mond teilweise aus und verringern den Tidenhub. Nahe dem Perigäum gleicht der stärkere Einfluss des näheren Mondes einen Teil dieser Verringerung aus."</string>
+    <string name="moon_tide_apogean_neap">"Bei Halbmond gleichen sich die Gezeitenwirkungen von Sonne und Mond teilweise aus und verringern den Tidenhub. Nahe dem Apogäum verringert der schwächere Einfluss des weiter entfernten Mondes den Tidenhub zusätzlich."</string>
+    <string name="moon_tide_perigean">"Der Mond ist nahe dem Perigäum, seinem erdnächsten Punkt. Sein stärkerer Gezeiteneinfluss vergrößert tendenziell den Tidenhub: höhere Hochwasser und niedrigere Niedrigwasser als im Apogäum."</string>
+    <string name="moon_tide_apogean">"Der Mond ist nahe dem Apogäum, seinem erdfernsten Punkt. Sein schwächerer Gezeiteneinfluss verringert tendenziell den Tidenhub: niedrigere Hochwasser und höhere Niedrigwasser als im Perigäum."</string>
+    <string name="moon_tide_spring">"Sonne und Mond stehen in einer Linie und verstärken ihre Gezeitenwirkungen gegenseitig. Der größere Tidenhub führt tendenziell zu höheren Hochwassern und niedrigeren Niedrigwassern."</string>
+    <string name="moon_tide_neap">"Sonne und Mond stehen im rechten Winkel zueinander, daher gleichen sich ihre Gezeitenwirkungen teilweise aus. Der kleinere Tidenhub führt tendenziell zu niedrigeren Hochwassern und höheren Niedrigwassern."</string>
+    <string name="moon_tide_changing">"Zwischen Spring- und Nipptide verändert sich der Tidenhub. Auch die Entfernung des Mondes spielt eine Rolle: Im näheren Perigäum wird der Tidenhub tendenziell größer, im ferneren Apogäum kleiner."</string>
 </resources>

@@ -407,4 +407,30 @@
         <item quantity="other">"Offline, %1$d återstår att hämta"</item>
     </plurals>
     <string name="footer_supporter">"Slackwater-supporter"</string>
+    <string name="moon_rise">"Uppgång"</string>
+    <string name="moon_set">"Nedgång"</string>
+    <string name="moon_next_full">"Nästa fullmåne"</string>
+    <string name="moon_next_new">"Nästa nymåne"</string>
+    <string name="moon_last_lunar">"Senaste månförmörkelsen"</string>
+    <string name="moon_last_solar">"Senaste solförmörkelsen"</string>
+    <string name="moon_next_lunar">"Nästa månförmörkelse"</string>
+    <string name="moon_then">"Då"</string>
+    <string name="moon_none_visible">"Inga synliga härifrån."</string>
+    <string name="moon_distance">"Avstånd från jorden"</string>
+    <string name="moon_tidal_range">"Tidvattenskillnad"</string>
+    <string name="moon_solar_partial">"Partiell solförmörkelse"</string>
+    <string name="moon_solar_annular">"Ringformig solförmörkelse"</string>
+    <string name="moon_solar_total">"Total solförmörkelse"</string>
+    <string name="moon_closest_on">"närmast %1$s"</string>
+    <string name="moon_farthest_on">"längst bort %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Vid ny- eller fullmåne förstärker solen och månen varandra, vilket ökar tidvattenskillnaden. Nära perigeum är månen närmare och dess tidvattenpåverkan starkare: högre högvatten och lägre lågvatten än vid springflod nära apogeum."</string>
+    <string name="moon_tide_apogean_spring">"Vid ny- eller fullmåne förstärker solen och månen varandra, vilket ökar tidvattenskillnaden. Nära apogeum är månen längre bort och dess tidvattenpåverkan svagare: lägre högvatten och högre lågvatten än vid springflod nära perigeum."</string>
+    <string name="moon_tide_perigean_neap">"Vid halvmåne motverkar solens och månens tidvattenpåverkan delvis varandra, vilket minskar tidvattenskillnaden. Nära perigeum motverkar den närmare månens starkare påverkan en del av nipflodens minskning."</string>
+    <string name="moon_tide_apogean_neap">"Vid halvmåne motverkar solens och månens tidvattenpåverkan delvis varandra, vilket minskar tidvattenskillnaden. Nära apogeum minskar den mer avlägsna månens svagare påverkan skillnaden ytterligare."</string>
+    <string name="moon_tide_perigean">"Månen är nära perigeum, närmast jorden. Dess starkare tidvattenpåverkan tenderar att öka skillnaden, med högre högvatten och lägre lågvatten jämfört med apogeum."</string>
+    <string name="moon_tide_apogean">"Månen är nära apogeum, längst bort från jorden. Dess svagare tidvattenpåverkan tenderar att minska skillnaden, med lägre högvatten och högre lågvatten jämfört med perigeum."</string>
+    <string name="moon_tide_spring">"Solen och månen står på linje och förstärker varandras tidvattenpåverkan. Den större skillnaden tenderar att ge högre högvatten och lägre lågvatten."</string>
+    <string name="moon_tide_neap">"Solen och månen står i rät vinkel, så deras tidvattenpåverkan motverkar delvis varandra. Den mindre skillnaden tenderar att ge lägre högvatten och högre lågvatten."</string>
+    <string name="moon_tide_changing">"Mellan springflod och nipflod förändras tidvattenskillnaden. Månens avstånd spelar också roll: närmare vid perigeum tenderar att öka skillnaden, längre bort vid apogeum att minska den."</string>
 </resources>

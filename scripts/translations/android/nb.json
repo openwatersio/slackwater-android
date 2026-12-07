@@ -82,8 +82,6 @@
   "panel_reference": "Anslått fra referansetidevann",
   "panel_daylight": "%1$d h %2$d min dagslys",
   "panel_lit": "%1$d%% belyst",
-  "panel_moonrise": "Måneoppgang",
-  "panel_moonset": "Månenedgang",
   "panel_earth_distance": "Avstand fra jorden · %1$s km",
   "panel_at": "%1$s kl. %2$s",
   "panel_biggest": "De to ukenes største",
@@ -104,19 +102,12 @@
     "Siste kvarter",
     "Avtakende månesigd"
   ],
-  "panel_full": "Neste fullmåne",
-  "panel_new": "Neste nymåne",
-  "panel_last_lunar": "Siste synlige måneformørkelse",
-  "panel_last_solar": "Siste synlige solformørkelse",
   "panel_rise_def": "Solens øvre kant kommer over en uhindret horisont.",
   "panel_set_def": "Solens øvre kant synker under en uhindret horisont.",
   "panel_noon_def": "Solen passerer den lokale meridianen.",
   "panel_twilight_rising": "Den stigende solen når %1$d° under horisonten.",
   "panel_twilight_setting": "Den synkende solen når %1$d° under horisonten.",
   "panel_edge_def": "Solens sentrum passerer %1$d° i forhold til horisonten.",
-  "panel_next_total": "Neste totale måneformørkelse",
-  "panel_next_partial": "Neste delvise måneformørkelse",
-  "panel_next_penumbral": "Neste halvskyggeformørkelse av månen",
   "panel_mostly": "Hovedsakelig sesongbestemt",
   "panel_partly": "Delvis sesongbestemt",
   "panel_ends": "Sammenlignet med stasjonens egne ytterpunkter",
@@ -137,10 +128,6 @@
   "panel_season_equal": "Den årlige endringen er omtrent like stor som det daglige tidevannet.",
   "panel_season_river": "Vannet ved %1$s varierer mye mer gjennom et år enn gjennom et døgn. Avrenning, nedbør og vind kan heve eller senke hele det daglige tidevannet.",
   "panel_season_tide": "Vannet ved %1$s følger et daglig tidevann og en årlig syklus av sammenlignbar størrelse. Tidspunktene for høy- og lavvann forblir forutsigbare når sesongnivået endrer seg.",
-  "panel_spring_explain": "Solen og månen trekker langs samme linje. Den samlede virkningen øker vanligvis tidevannsforskjellen.",
-  "panel_neap_explain": "Ved halvmåne trekker solen og månen i rett vinkel på hverandre. Tidevannsforskjellen blir vanligvis mindre.",
-  "panel_perigee_explain": "Månen er nær sitt nærmeste punkt til jorden, der tidevannskraften er sterkere.",
-  "panel_apogee_explain": "Månen er nær sitt fjerneste punkt fra jorden, der tidevannskraften er svakere.",
   "panel_phase_explanation": [
     "Månen er nesten mellom jorden og solen.",
     "En voksende sigd av månens solbelyste halvdel vender mot jorden.",
@@ -304,5 +291,6 @@
   "detail_print_table": "Skriv ut tabell",
   "detail_add_to_calendar": "Legg til i kalender",
   "kind_tide": "Tidevann",
-  "kind_current": "Strøm"
+  "kind_current": "Strøm",
+  "panel_show_time": "Vis dette tidspunktet"
 }

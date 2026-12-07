@@ -407,4 +407,30 @@
         <item quantity="other">"Offline, %1$d still to download"</item>
     </plurals>
     <string name="footer_supporter">"Slackwater supporter"</string>
+    <string name="moon_rise">"Rise"</string>
+    <string name="moon_set">"Set"</string>
+    <string name="moon_next_full">"Next full"</string>
+    <string name="moon_next_new">"Next new"</string>
+    <string name="moon_last_lunar">"Last lunar eclipse"</string>
+    <string name="moon_last_solar">"Last solar eclipse"</string>
+    <string name="moon_next_lunar">"Next lunar eclipse"</string>
+    <string name="moon_then">"Then"</string>
+    <string name="moon_none_visible">"None visible from here."</string>
+    <string name="moon_distance">"Distance from Earth"</string>
+    <string name="moon_tidal_range">"Tidal range"</string>
+    <string name="moon_solar_partial">"Partial Solar Eclipse"</string>
+    <string name="moon_solar_annular">"Annular Solar Eclipse"</string>
+    <string name="moon_solar_total">"Total Solar Eclipse"</string>
+    <string name="moon_closest_on">"closest %1$s"</string>
+    <string name="moon_farthest_on">"farthest %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"At a new or full moon, the Sun and Moon reinforce each other, widening the tidal range. Near perigee the Moon is closer, so its tidal effect is stronger: higher highs and lower lows than during an apogean spring tide."</string>
+    <string name="moon_tide_apogean_spring">"At a new or full moon, the Sun and Moon reinforce each other, widening the tidal range. Near apogee the Moon is farther away, so its tidal effect is weaker: lower highs and higher lows than during a perigean spring tide."</string>
+    <string name="moon_tide_perigean_neap">"At a quarter moon, the Sun and Moon\'s tidal effects partly offset, narrowing the range. Near perigee, the closer Moon\'s stronger effect offsets some of the neap narrowing."</string>
+    <string name="moon_tide_apogean_neap">"At a quarter moon, the Sun and Moon\'s tidal effects partly offset, narrowing the range. Near apogee, the farther Moon\'s weaker effect narrows the range further."</string>
+    <string name="moon_tide_perigean">"The Moon is near perigee, its closest point to Earth. Its stronger tidal effect tends to widen the range, raising highs and lowering lows compared with apogee."</string>
+    <string name="moon_tide_apogean">"The Moon is near apogee, its farthest point from Earth. Its weaker tidal effect tends to narrow the range, lowering highs and raising lows compared with perigee."</string>
+    <string name="moon_tide_spring">"The Sun and Moon line up, reinforcing each other\'s tidal effects. The wider range tends to bring higher highs and lower lows."</string>
+    <string name="moon_tide_neap">"The Sun and Moon are at right angles, so their tidal effects partly offset. The narrower range tends to bring lower highs and higher lows."</string>
+    <string name="moon_tide_changing">"Between spring and neap alignments, the tidal range is changing. The Moon\'s distance also matters: closer at perigee tends to widen the range, farther at apogee to narrow it."</string>
 </resources>

@@ -26,11 +26,11 @@ private data class SkyFacts(val kilometres: Long, val rows: List<Fact>)
 
 @Composable
 internal fun SummarySkyFacts(
-    moon: Boolean, selected: Instant, station: StationIdentity, zone: ZoneId, stamp: DateTimeFormatter, onJump: (Instant) -> Unit,
+    selected: Instant, station: StationIdentity, zone: ZoneId, stamp: DateTimeFormatter, onJump: (Instant) -> Unit,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val facts by key(moon, selected, station, locale) {
+    val facts by key(selected, station, locale) {
         produceState<Result<SkyFacts>?>(null) {
             value = withContext(Dispatchers.Default) {
                 try {
@@ -38,7 +38,7 @@ internal fun SummarySkyFacts(
                     val day = selected.atZone(zone).toLocalDate()
                     val start = day.atStartOfDay(zone).toInstant()
                     val end = day.plusDays(1).atStartOfDay(zone).toInstant()
-                    Result.success(if (moon) moonFacts(context, selected, start, end, observer) else sunFacts(context, selected, start, end, observer))
+                    Result.success(sunFacts(context, selected, start, end, observer))
                 } catch (error: AlmanacOutOfRangeException) { Result.failure(error) }
             }
         }
@@ -54,7 +54,7 @@ internal fun SummarySkyFacts(
     val outbound = if (near?.time != null && far?.time != null) {
         if (near.time < far.time) selected in near.time..far.time else selected !in far.time..near.time
     } else false
-    OrbitFigure(moon, data.kilometres, near?.orbitDistanceKm, far?.orbitDistanceKm, outbound)
+    OrbitFigure(data.kilometres, near?.orbitDistanceKm, far?.orbitDistanceKm, outbound)
     var info by remember { mutableStateOf<Fact?>(null) }
     for (fact in data.rows) {
         Row(Modifier.fillMaxWidth()) {
@@ -77,41 +77,6 @@ internal fun SummarySkyFacts(
             TextButton(onClick = { info = null }) { Text(stringResource(android.R.string.ok)) }
         }) }
     Spacer(Modifier.height(16.dp))
-}
-
-private fun moonFacts(context: Context, selected: Instant, start: Instant, end: Instant, observer: Observer): SkyFacts {
-    val rows = buildList {
-        val lunar = moonEvents(start, end, observer)
-        for (kind in MoonEventKind.entries) add(Fact(if (kind == MoonEventKind.RISE) context.getString(R.string.panel_moonrise) else context.getString(R.string.panel_moonset), lunar.firstOrNull { it.kind == kind }?.time))
-        val apsides = moonApsides(selected.minus(Duration.ofDays(31)), selected.plus(Duration.ofDays(31)))
-        for (kind in MoonApsisKind.entries) {
-            val nearest = apsides.filter { it.kind == kind }.minByOrNull { Duration.between(it.time, selected).abs() }
-            add(Fact(if (kind == MoonApsisKind.PERIGEE) context.getString(R.string.panel_closest) else context.getString(R.string.panel_farthest), nearest?.time, orbitDistanceKm = nearest?.distanceKm))
-        }
-        val phases = searchMoonPhases(selected, selected.plus(Duration.ofDays(32)))
-        for (kind in listOf(MoonPhaseName.FULL, MoonPhaseName.NEW)) {
-            val phase = phases.firstOrNull { it.phase == kind } ?: continue
-            add(Fact(if (kind == MoonPhaseName.FULL) context.getString(R.string.panel_full) else context.getString(R.string.panel_new),
-                phaseNight(phase.time, observer)))
-        }
-        fun visible(e: LunarEclipse): Boolean {
-            val v = lunarEclipseVisibility(e, observer)
-            val c = v.contactsVisible
-            return v.visibleAtPeak || c.p1 || c.p4 || listOf(c.u1, c.u2, c.u3, c.u4).any { it == true }
-        }
-        val previous = lunarEclipses(selected.minus(Duration.ofDays(5 * 366L)), selected).lastOrNull(::visible)
-        add(Fact(context.getString(R.string.panel_last_lunar), previous?.let { it.u1 ?: it.p1 }))
-        add(Fact(context.getString(R.string.panel_last_solar), previousSolarEclipse(selected, observer).c1))
-        lunarEclipses(selected, selected.plus(Duration.ofDays(5 * 366L))).filter(::visible).distinctBy { it.kind }.forEach {
-            add(Fact(context.getString(when (it.kind) {
-                LunarEclipseKind.TOTAL -> R.string.panel_next_total
-                LunarEclipseKind.PARTIAL -> R.string.panel_next_partial
-                LunarEclipseKind.PENUMBRAL -> R.string.panel_next_penumbral
-            }), it.u1 ?: it.p1))
-        }
-        add(Fact(context.getString(R.string.panel_next_solar), nextSolarEclipse(selected, observer).c1))
-    }
-    return SkyFacts((moonPosition(selected).distanceKm / 100).roundToLong() * 100, rows)
 }
 
 private fun sunFacts(context: Context, selected: Instant, start: Instant, end: Instant, observer: Observer): SkyFacts {

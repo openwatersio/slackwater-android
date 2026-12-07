@@ -407,4 +407,30 @@
         <item quantity="other">"Hors ligne, %1$d reste à télécharger"</item>
     </plurals>
     <string name="footer_supporter">"Soutien de Slackwater"</string>
+    <string name="moon_rise">"Lever"</string>
+    <string name="moon_set">"Coucher"</string>
+    <string name="moon_next_full">"Pleine lune suivante"</string>
+    <string name="moon_next_new">"Nouvelle lune suivante"</string>
+    <string name="moon_last_lunar">"Dernière éclipse lunaire"</string>
+    <string name="moon_last_solar">"Dernière éclipse solaire"</string>
+    <string name="moon_next_lunar">"Éclipse lunaire suivante"</string>
+    <string name="moon_then">"Puis"</string>
+    <string name="moon_none_visible">"Aucune visible d’ici."</string>
+    <string name="moon_distance">"Distance de la Terre"</string>
+    <string name="moon_tidal_range">"Marnage"</string>
+    <string name="moon_solar_partial">"Éclipse solaire partielle"</string>
+    <string name="moon_solar_annular">"Éclipse solaire annulaire"</string>
+    <string name="moon_solar_total">"Éclipse solaire totale"</string>
+    <string name="moon_closest_on">"plus proche %1$s"</string>
+    <string name="moon_farthest_on">"plus éloignée %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"À la nouvelle lune ou à la pleine lune, le Soleil et la Lune renforcent mutuellement leurs effets, ce qui augmente le marnage. Près du périgée, la Lune est plus proche et son effet sur les marées est donc plus fort : les hautes eaux sont plus hautes et les basses eaux plus basses que pendant une marée de vive-eau apogéenne."</string>
+    <string name="moon_tide_apogean_spring">"À la nouvelle lune ou à la pleine lune, le Soleil et la Lune renforcent mutuellement leurs effets, ce qui augmente le marnage. Près de l’apogée, la Lune est plus éloignée et son effet sur les marées est donc plus faible : les hautes eaux sont moins hautes et les basses eaux moins basses que pendant une marée de vive-eau périgéenne."</string>
+    <string name="moon_tide_perigean_neap">"Au quartier de lune, les effets de marée du Soleil et de la Lune se compensent en partie, ce qui réduit le marnage. Près du périgée, l’effet plus fort de la Lune plus proche atténue une partie de la réduction des marées de morte-eau."</string>
+    <string name="moon_tide_apogean_neap">"Au quartier de lune, les effets de marée du Soleil et de la Lune se compensent en partie, ce qui réduit le marnage. Près de l’apogée, l’effet plus faible de la Lune plus éloignée le réduit davantage."</string>
+    <string name="moon_tide_perigean">"La Lune est près du périgée, son point le plus proche de la Terre. Son effet plus fort sur les marées tend à augmenter le marnage, avec des hautes eaux plus hautes et des basses eaux plus basses qu’à l’apogée."</string>
+    <string name="moon_tide_apogean">"La Lune est près de l’apogée, son point le plus éloigné de la Terre. Son effet plus faible sur les marées tend à réduire le marnage, avec des hautes eaux moins hautes et des basses eaux moins basses qu’au périgée."</string>
+    <string name="moon_tide_spring">"Le Soleil et la Lune sont alignés, ce qui renforce leurs effets sur les marées. Le marnage accru tend à produire des hautes eaux plus hautes et des basses eaux plus basses."</string>
+    <string name="moon_tide_neap">"Le Soleil et la Lune sont à angle droit, de sorte que leurs effets sur les marées se compensent en partie. Le marnage réduit tend à produire des hautes eaux moins hautes et des basses eaux moins basses."</string>
+    <string name="moon_tide_changing">"Entre les alignements de vive-eau et de morte-eau, le marnage évolue. La distance de la Lune compte aussi : plus proche au périgée, elle tend à augmenter le marnage; plus éloignée à l’apogée, elle tend à le réduire."</string>
 </resources>

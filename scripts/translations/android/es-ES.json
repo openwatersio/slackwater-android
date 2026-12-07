@@ -84,8 +84,6 @@
   "panel_reference": "Estimado a partir de las mareas de referencia",
   "panel_daylight": "%1$d h %2$d min de luz diurna",
   "panel_lit": "%1$d%% iluminada",
-  "panel_moonrise": "Salida de la Luna",
-  "panel_moonset": "Puesta de la Luna",
   "panel_earth_distance": "Distancia a la Tierra · %1$s km",
   "panel_at": "%1$s a las %2$s",
   "panel_biggest": "La mayor de la quincena",
@@ -106,19 +104,12 @@
     "Cuarto menguante",
     "Luna menguante"
   ],
-  "panel_full": "Próxima luna llena",
-  "panel_new": "Próxima luna nueva",
-  "panel_last_lunar": "Último eclipse lunar visible",
-  "panel_last_solar": "Último eclipse solar visible",
   "panel_rise_def": "El borde superior del Sol aparece sobre un horizonte despejado.",
   "panel_set_def": "El borde superior del Sol desciende bajo un horizonte despejado.",
   "panel_noon_def": "El Sol cruza el meridiano local.",
   "panel_twilight_rising": "El Sol, al ascender, alcanza %1$d° bajo el horizonte.",
   "panel_twilight_setting": "El Sol, al descender, alcanza %1$d° bajo el horizonte.",
   "panel_edge_def": "El centro del Sol cruza %1$d° respecto al horizonte.",
-  "panel_next_total": "Próximo eclipse lunar total",
-  "panel_next_partial": "Próximo eclipse lunar parcial",
-  "panel_next_penumbral": "Próximo eclipse lunar penumbral",
   "panel_mostly": "Principalmente estacional",
   "panel_partly": "Parcialmente estacional",
   "panel_ends": "Frente a los extremos de esta estación",
@@ -139,10 +130,6 @@
   "panel_season_equal": "El cambio anual es de un tamaño similar al de la marea diaria.",
   "panel_season_river": "El nivel del agua en %1$s varía mucho más a lo largo del año que a lo largo del día. La escorrentía, la lluvia y el viento pueden elevar o reducir toda la marea diaria.",
   "panel_season_tide": "El agua en %1$s sigue una marea diaria y un ciclo anual de magnitud similar. La hora de pleamar o bajamar sigue siendo predecible aunque cambie el nivel estacional.",
-  "panel_spring_explain": "El Sol y la Luna ejercen su atracción en la misma línea. Su efecto combinado tiende a aumentar la amplitud de marea.",
-  "panel_neap_explain": "En cuarto lunar, el Sol y la Luna ejercen su atracción en ángulo recto. La amplitud de marea tiende a reducirse.",
-  "panel_perigee_explain": "La Luna está cerca de su punto más próximo a la Tierra, donde su atracción mareal es más fuerte.",
-  "panel_apogee_explain": "La Luna está cerca de su punto más alejado de la Tierra, donde su atracción mareal es más débil.",
   "panel_phase_explanation": [
     "La Luna se sitúa casi entre la Tierra y el Sol.",
     "Una porción creciente de la mitad iluminada de la Luna mira hacia la Tierra.",
@@ -306,5 +293,6 @@
   "detail_print_table": "Imprimir tabla",
   "detail_add_to_calendar": "Añadir al calendario",
   "kind_tide": "Marea",
-  "kind_current": "Corriente"
+  "kind_current": "Corriente",
+  "panel_show_time": "Mostrar este momento"
 }

@@ -86,8 +86,6 @@
     <string name="panel_reference">"Stimato dalle maree di riferimento"</string>
     <string name="panel_daylight">"%1$d h %2$d min di luce diurna"</string>
     <string name="panel_lit">"%1$d%% illuminata"</string>
-    <string name="panel_moonrise">"Sorgere della Luna"</string>
-    <string name="panel_moonset">"Tramonto della Luna"</string>
     <string name="panel_earth_distance">"Distanza dalla Terra · %1$s km"</string>
     <string name="panel_at">"%1$s alle %2$s"</string>
     <string name="panel_biggest">"La maggiore della quindicina"</string>
@@ -108,19 +106,12 @@
         <item>"Ultimo quarto"</item>
         <item>"Luna calante"</item>
     </string-array>
-    <string name="panel_full">"Prossima luna piena"</string>
-    <string name="panel_new">"Prossima luna nuova"</string>
-    <string name="panel_last_lunar">"Ultima eclissi lunare visibile"</string>
-    <string name="panel_last_solar">"Ultima eclissi solare visibile"</string>
     <string name="panel_rise_def">"Il bordo superiore del Sole compare sopra un orizzonte libero da ostacoli."</string>
     <string name="panel_set_def">"Il bordo superiore del Sole scende sotto un orizzonte libero da ostacoli."</string>
     <string name="panel_noon_def">"Il Sole attraversa il meridiano locale."</string>
     <string name="panel_twilight_rising">"Il Sole in salita raggiunge %1$d° sotto l\'orizzonte."</string>
     <string name="panel_twilight_setting">"Il Sole in discesa raggiunge %1$d° sotto l\'orizzonte."</string>
     <string name="panel_edge_def">"Il centro del Sole attraversa %1$d° rispetto all\'orizzonte."</string>
-    <string name="panel_next_total">"Prossima eclissi lunare totale"</string>
-    <string name="panel_next_partial">"Prossima eclissi lunare parziale"</string>
-    <string name="panel_next_penumbral">"Prossima eclissi lunare penombrale"</string>
     <string name="panel_mostly">"Prevalentemente stagionale"</string>
     <string name="panel_partly">"Parzialmente stagionale"</string>
     <string name="panel_ends">"Rispetto agli estremi di questa stazione"</string>
@@ -141,10 +132,6 @@
     <string name="panel_season_equal">"La variazione annuale è circa della stessa entità della marea giornaliera."</string>
     <string name="panel_season_river">"Il livello dell\'acqua a %1$s varia molto più nell\'arco dell\'anno che nell\'arco del giorno. Deflusso, pioggia e vento possono alzare o abbassare l\'intera marea giornaliera."</string>
     <string name="panel_season_tide">"L\'acqua a %1$s segue una marea giornaliera e un ciclo annuale di entità simile. L\'orario dell\'alta o della bassa marea resta prevedibile mentre il livello stagionale cambia."</string>
-    <string name="panel_spring_explain">"Il Sole e la Luna esercitano la loro attrazione lungo la stessa linea. L\'effetto combinato tende ad ampliare l\'escursione di marea."</string>
-    <string name="panel_neap_explain">"Al quarto di luna, il Sole e la Luna esercitano la loro attrazione ad angolo retto. L\'escursione di marea tende a ridursi."</string>
-    <string name="panel_perigee_explain">"La Luna è vicina al punto più vicino alla Terra, dove la sua attrazione sulle maree è più forte."</string>
-    <string name="panel_apogee_explain">"La Luna è vicina al punto più lontano dalla Terra, dove la sua attrazione sulle maree è più debole."</string>
     <string-array name="panel_phase_explanation">
         <item>"La Luna si trova quasi tra la Terra e il Sole."</item>
         <item>"Una falce crescente della metà illuminata della Luna è rivolta verso la Terra."</item>
@@ -309,4 +296,5 @@
     <string name="detail_add_to_calendar">"Aggiungi al calendario"</string>
     <string name="kind_tide">"Marea"</string>
     <string name="kind_current">"Corrente"</string>
+    <string name="panel_show_time">"Mostra questo momento"</string>
 </resources>

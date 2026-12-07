@@ -407,4 +407,30 @@
         <item quantity="other">"Offline, %1$d mangler at blive hentet"</item>
     </plurals>
     <string name="footer_supporter">"Slackwater-støtte"</string>
+    <string name="moon_rise">"Opgang"</string>
+    <string name="moon_set">"Nedgang"</string>
+    <string name="moon_next_full">"Næste fuldmåne"</string>
+    <string name="moon_next_new">"Næste nymåne"</string>
+    <string name="moon_last_lunar">"Seneste måneformørkelse"</string>
+    <string name="moon_last_solar">"Seneste solformørkelse"</string>
+    <string name="moon_next_lunar">"Næste måneformørkelse"</string>
+    <string name="moon_then">"Da"</string>
+    <string name="moon_none_visible">"Ingen synlige herfra."</string>
+    <string name="moon_distance">"Afstand fra Jorden"</string>
+    <string name="moon_tidal_range">"Tidevandsforskel"</string>
+    <string name="moon_solar_partial">"Delvis solformørkelse"</string>
+    <string name="moon_solar_annular">"Ringformet solformørkelse"</string>
+    <string name="moon_solar_total">"Total solformørkelse"</string>
+    <string name="moon_closest_on">"nærmest %1$s"</string>
+    <string name="moon_farthest_on">"fjernest %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Ved ny- eller fuldmåne forstærker Solen og Månen hinanden, så tidevandsforskellen øges. Nær perigæum er Månen tættere på, så dens tidevandspåvirkning er stærkere: højere højvande og lavere lavvande end ved springflod nær apogæum."</string>
+    <string name="moon_tide_apogean_spring">"Ved ny- eller fuldmåne forstærker Solen og Månen hinanden, så tidevandsforskellen øges. Nær apogæum er Månen længere væk, så dens tidevandspåvirkning er svagere: lavere højvande og højere lavvande end ved springflod nær perigæum."</string>
+    <string name="moon_tide_perigean_neap">"Ved halvmåne modvirker Solens og Månens tidevandspåvirkninger delvis hinanden, så forskellen mindskes. Nær perigæum modvirker den nærmere Månes stærkere påvirkning en del af nipflodens mindskelse."</string>
+    <string name="moon_tide_apogean_neap">"Ved halvmåne modvirker Solens og Månens tidevandspåvirkninger delvis hinanden, så forskellen mindskes. Nær apogæum mindsker den fjernere Månes svagere påvirkning forskellen yderligere."</string>
+    <string name="moon_tide_perigean">"Månen er nær perigæum, tættest på Jorden. Dens stærkere tidevandspåvirkning øger typisk forskellen, med højere højvande og lavere lavvande sammenlignet med apogæum."</string>
+    <string name="moon_tide_apogean">"Månen er nær apogæum, længst væk fra Jorden. Dens svagere tidevandspåvirkning mindsker typisk forskellen, med lavere højvande og højere lavvande sammenlignet med perigæum."</string>
+    <string name="moon_tide_spring">"Solen og Månen står på linje og forstærker hinandens tidevandspåvirkning. Den større forskel giver typisk højere højvande og lavere lavvande."</string>
+    <string name="moon_tide_neap">"Solen og Månen står i rette vinkler, så deres tidevandspåvirkninger modvirker delvis hinanden. Den mindre forskel giver typisk lavere højvande og højere lavvande."</string>
+    <string name="moon_tide_changing">"Mellem springflod og nipflod ændrer tidevandsforskellen sig. Månens afstand har også betydning: tættere på ved perigæum øger typisk forskellen, længere væk ved apogæum mindsker den."</string>
 </resources>

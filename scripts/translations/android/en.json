@@ -82,8 +82,6 @@
   "panel_reference": "Estimated from reference tides",
   "panel_daylight": "%1$d h %2$d min daylight",
   "panel_lit": "%1$d%% lit",
-  "panel_moonrise": "Moonrise",
-  "panel_moonset": "Moonset",
   "panel_earth_distance": "Distance from Earth · %1$s km",
   "panel_at": "%1$s at %2$s",
   "panel_biggest": "The fortnight’s biggest",
@@ -104,19 +102,12 @@
     "Last Quarter",
     "Waning Crescent"
   ],
-  "panel_full": "Next full Moon",
-  "panel_new": "Next new Moon",
-  "panel_last_lunar": "Last visible lunar eclipse",
-  "panel_last_solar": "Last visible solar eclipse",
   "panel_rise_def": "The upper edge of the Sun comes above an unobstructed horizon.",
   "panel_set_def": "The upper edge of the Sun drops below an unobstructed horizon.",
   "panel_noon_def": "The Sun crosses the local meridian.",
   "panel_twilight_rising": "The rising Sun reaches %1$d° below the horizon.",
   "panel_twilight_setting": "The setting Sun reaches %1$d° below the horizon.",
   "panel_edge_def": "The Sun’s centre crosses %1$d° relative to the horizon.",
-  "panel_next_total": "Next total lunar eclipse",
-  "panel_next_partial": "Next partial lunar eclipse",
-  "panel_next_penumbral": "Next penumbral lunar eclipse",
   "panel_mostly": "Mostly seasonal",
   "panel_partly": "Partly seasonal",
   "panel_ends": "Against this station’s own ends",
@@ -137,10 +128,6 @@
   "panel_season_equal": "Yearly change is about the same size as the daily tide.",
   "panel_season_river": "Water at %1$s varies much more across a year than across a day. Runoff, rainfall and wind can lift or lower the entire daily tide.",
   "panel_season_tide": "The water at %1$s follows a daily tide and a yearly cycle of comparable size. The timing of a high or low stays predictable as the seasonal level changes.",
-  "panel_spring_explain": "The Sun and Moon pull along the same line. Their combined effect tends to widen the tidal range.",
-  "panel_neap_explain": "At quarter moon the Sun and Moon pull at right angles. The tidal range tends to narrow.",
-  "panel_perigee_explain": "The Moon is near its closest point to Earth, where its tidal pull is stronger.",
-  "panel_apogee_explain": "The Moon is near its farthest point from Earth, where its tidal pull is weaker.",
   "panel_phase_explanation": [
     "The Moon lies nearly between Earth and Sun.",
     "A growing crescent of the Moon’s sunlit half faces Earth.",
@@ -304,5 +291,6 @@
   "detail_print_table": "Print Table",
   "detail_add_to_calendar": "Add to Calendar",
   "kind_tide": "Tide",
-  "kind_current": "Current"
+  "kind_current": "Current",
+  "panel_show_time": "Show this time"
 }

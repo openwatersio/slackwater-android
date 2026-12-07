@@ -86,8 +86,6 @@
     <string name="panel_reference">"Estimado a partir de las mareas de referencia"</string>
     <string name="panel_daylight">"%1$d h %2$d min de luz diurna"</string>
     <string name="panel_lit">"%1$d%% iluminada"</string>
-    <string name="panel_moonrise">"Salida de la Luna"</string>
-    <string name="panel_moonset">"Puesta de la Luna"</string>
     <string name="panel_earth_distance">"Distancia a la Tierra · %1$s km"</string>
     <string name="panel_at">"%1$s a las %2$s"</string>
     <string name="panel_biggest">"La mayor de la quincena"</string>
@@ -108,19 +106,12 @@
         <item>"Cuarto menguante"</item>
         <item>"Luna menguante"</item>
     </string-array>
-    <string name="panel_full">"Próxima luna llena"</string>
-    <string name="panel_new">"Próxima luna nueva"</string>
-    <string name="panel_last_lunar">"Último eclipse lunar visible"</string>
-    <string name="panel_last_solar">"Último eclipse solar visible"</string>
     <string name="panel_rise_def">"El borde superior del Sol aparece sobre un horizonte despejado."</string>
     <string name="panel_set_def">"El borde superior del Sol desciende bajo un horizonte despejado."</string>
     <string name="panel_noon_def">"El Sol cruza el meridiano local."</string>
     <string name="panel_twilight_rising">"El Sol, al ascender, alcanza %1$d° bajo el horizonte."</string>
     <string name="panel_twilight_setting">"El Sol, al descender, alcanza %1$d° bajo el horizonte."</string>
     <string name="panel_edge_def">"El centro del Sol cruza %1$d° respecto al horizonte."</string>
-    <string name="panel_next_total">"Próximo eclipse lunar total"</string>
-    <string name="panel_next_partial">"Próximo eclipse lunar parcial"</string>
-    <string name="panel_next_penumbral">"Próximo eclipse lunar penumbral"</string>
     <string name="panel_mostly">"Principalmente estacional"</string>
     <string name="panel_partly">"Parcialmente estacional"</string>
     <string name="panel_ends">"Frente a los extremos de esta estación"</string>
@@ -141,10 +132,6 @@
     <string name="panel_season_equal">"El cambio anual es de un tamaño similar al de la marea diaria."</string>
     <string name="panel_season_river">"El nivel del agua en %1$s varía mucho más a lo largo del año que a lo largo del día. La escorrentía, la lluvia y el viento pueden elevar o reducir toda la marea diaria."</string>
     <string name="panel_season_tide">"El agua en %1$s sigue una marea diaria y un ciclo anual de magnitud similar. La hora de pleamar o bajamar sigue siendo predecible aunque cambie el nivel estacional."</string>
-    <string name="panel_spring_explain">"El Sol y la Luna ejercen su atracción en la misma línea. Su efecto combinado tiende a aumentar la amplitud de marea."</string>
-    <string name="panel_neap_explain">"En cuarto lunar, el Sol y la Luna ejercen su atracción en ángulo recto. La amplitud de marea tiende a reducirse."</string>
-    <string name="panel_perigee_explain">"La Luna está cerca de su punto más próximo a la Tierra, donde su atracción mareal es más fuerte."</string>
-    <string name="panel_apogee_explain">"La Luna está cerca de su punto más alejado de la Tierra, donde su atracción mareal es más débil."</string>
     <string-array name="panel_phase_explanation">
         <item>"La Luna se sitúa casi entre la Tierra y el Sol."</item>
         <item>"Una porción creciente de la mitad iluminada de la Luna mira hacia la Tierra."</item>
@@ -309,4 +296,5 @@
     <string name="detail_add_to_calendar">"Añadir al calendario"</string>
     <string name="kind_tide">"Marea"</string>
     <string name="kind_current">"Corriente"</string>
+    <string name="panel_show_time">"Mostrar este momento"</string>
 </resources>

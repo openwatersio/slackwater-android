@@ -406,4 +406,30 @@
         <item quantity="other">"오프라인, %1$d개 다운로드 남음"</item>
     </plurals>
     <string name="footer_supporter">"Slackwater 후원자"</string>
+    <string name="moon_rise">"떠오름"</string>
+    <string name="moon_set">"짐"</string>
+    <string name="moon_next_full">"다음 보름"</string>
+    <string name="moon_next_new">"다음 삭"</string>
+    <string name="moon_last_lunar">"지난 월식"</string>
+    <string name="moon_last_solar">"지난 일식"</string>
+    <string name="moon_next_lunar">"다음 월식"</string>
+    <string name="moon_then">"그다음"</string>
+    <string name="moon_none_visible">"여기서 보이는 현상이 없습니다."</string>
+    <string name="moon_distance">"지구와의 거리"</string>
+    <string name="moon_tidal_range">"조차"</string>
+    <string name="moon_solar_partial">"부분일식"</string>
+    <string name="moon_solar_annular">"금환일식"</string>
+    <string name="moon_solar_total">"개기일식"</string>
+    <string name="moon_closest_on">"가장 가까운 날 %1$s"</string>
+    <string name="moon_farthest_on">"가장 먼 날 %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"삭이나 보름에는 태양과 달의 영향이 더해져 조차가 커집니다. 근지점 부근에서는 달이 가까워져 조석에 미치는 영향이 강해지므로 원지점 대조보다 만조는 높고 간조는 낮습니다."</string>
+    <string name="moon_tide_apogean_spring">"삭이나 보름에는 태양과 달의 영향이 더해져 조차가 커집니다. 원지점 부근에서는 달이 멀어져 조석에 미치는 영향이 약해지므로 근지점 대조보다 만조는 낮고 간조는 높습니다."</string>
+    <string name="moon_tide_perigean_neap">"반달일 때는 태양과 달의 조석 효과가 일부 상쇄되어 조차가 작아집니다. 근지점 부근에서는 가까운 달의 영향이 강해져 소조의 조차 감소를 일부 완화합니다."</string>
+    <string name="moon_tide_apogean_neap">"반달일 때는 태양과 달의 조석 효과가 일부 상쇄되어 조차가 작아집니다. 원지점 부근에서는 먼 달의 영향이 약해져 조차가 더 작아집니다."</string>
+    <string name="moon_tide_perigean">"달이 지구에서 가장 가까운 근지점 부근에 있습니다. 조석 효과가 강해져 원지점보다 만조가 높고 간조가 낮아지며 조차가 커지는 경향이 있습니다."</string>
+    <string name="moon_tide_apogean">"달이 지구에서 가장 먼 원지점 부근에 있습니다. 조석 효과가 약해져 근지점보다 만조가 낮고 간조가 높아지며 조차가 작아지는 경향이 있습니다."</string>
+    <string name="moon_tide_spring">"태양과 달이 일렬로 놓여 조석 효과가 더해집니다. 조차가 커지며 만조는 높고 간조는 낮아지는 경향이 있습니다."</string>
+    <string name="moon_tide_neap">"태양과 달이 직각을 이루어 조석 효과가 일부 상쇄됩니다. 조차가 작아지며 만조는 낮고 간조는 높아지는 경향이 있습니다."</string>
+    <string name="moon_tide_changing">"대조와 소조 사이에는 조차가 변합니다. 달의 거리도 영향을 줍니다. 근지점에서는 가까운 달이 조차를 키우고 원지점에서는 먼 달이 조차를 줄이는 경향이 있습니다."</string>
 </resources>

@@ -84,8 +84,6 @@
     <string name="panel_reference">"Anslått fra referansetidevann"</string>
     <string name="panel_daylight">"%1$d h %2$d min dagslys"</string>
     <string name="panel_lit">"%1$d%% belyst"</string>
-    <string name="panel_moonrise">"Måneoppgang"</string>
-    <string name="panel_moonset">"Månenedgang"</string>
     <string name="panel_earth_distance">"Avstand fra jorden · %1$s km"</string>
     <string name="panel_at">"%1$s kl. %2$s"</string>
     <string name="panel_biggest">"De to ukenes største"</string>
@@ -106,19 +104,12 @@
         <item>"Siste kvarter"</item>
         <item>"Avtakende månesigd"</item>
     </string-array>
-    <string name="panel_full">"Neste fullmåne"</string>
-    <string name="panel_new">"Neste nymåne"</string>
-    <string name="panel_last_lunar">"Siste synlige måneformørkelse"</string>
-    <string name="panel_last_solar">"Siste synlige solformørkelse"</string>
     <string name="panel_rise_def">"Solens øvre kant kommer over en uhindret horisont."</string>
     <string name="panel_set_def">"Solens øvre kant synker under en uhindret horisont."</string>
     <string name="panel_noon_def">"Solen passerer den lokale meridianen."</string>
     <string name="panel_twilight_rising">"Den stigende solen når %1$d° under horisonten."</string>
     <string name="panel_twilight_setting">"Den synkende solen når %1$d° under horisonten."</string>
     <string name="panel_edge_def">"Solens sentrum passerer %1$d° i forhold til horisonten."</string>
-    <string name="panel_next_total">"Neste totale måneformørkelse"</string>
-    <string name="panel_next_partial">"Neste delvise måneformørkelse"</string>
-    <string name="panel_next_penumbral">"Neste halvskyggeformørkelse av månen"</string>
     <string name="panel_mostly">"Hovedsakelig sesongbestemt"</string>
     <string name="panel_partly">"Delvis sesongbestemt"</string>
     <string name="panel_ends">"Sammenlignet med stasjonens egne ytterpunkter"</string>
@@ -139,10 +130,6 @@
     <string name="panel_season_equal">"Den årlige endringen er omtrent like stor som det daglige tidevannet."</string>
     <string name="panel_season_river">"Vannet ved %1$s varierer mye mer gjennom et år enn gjennom et døgn. Avrenning, nedbør og vind kan heve eller senke hele det daglige tidevannet."</string>
     <string name="panel_season_tide">"Vannet ved %1$s følger et daglig tidevann og en årlig syklus av sammenlignbar størrelse. Tidspunktene for høy- og lavvann forblir forutsigbare når sesongnivået endrer seg."</string>
-    <string name="panel_spring_explain">"Solen og månen trekker langs samme linje. Den samlede virkningen øker vanligvis tidevannsforskjellen."</string>
-    <string name="panel_neap_explain">"Ved halvmåne trekker solen og månen i rett vinkel på hverandre. Tidevannsforskjellen blir vanligvis mindre."</string>
-    <string name="panel_perigee_explain">"Månen er nær sitt nærmeste punkt til jorden, der tidevannskraften er sterkere."</string>
-    <string name="panel_apogee_explain">"Månen er nær sitt fjerneste punkt fra jorden, der tidevannskraften er svakere."</string>
     <string-array name="panel_phase_explanation">
         <item>"Månen er nesten mellom jorden og solen."</item>
         <item>"En voksende sigd av månens solbelyste halvdel vender mot jorden."</item>
@@ -307,4 +294,5 @@
     <string name="detail_add_to_calendar">"Legg til i kalender"</string>
     <string name="kind_tide">"Tidevann"</string>
     <string name="kind_current">"Strøm"</string>
+    <string name="panel_show_time">"Vis dette tidspunktet"</string>
 </resources>

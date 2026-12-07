@@ -9,15 +9,53 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import io.openwaters.almanac.*
+import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.timeline.moonTiltDegrees
 import java.time.*
 import kotlin.math.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private val AlmanacEarliest = Instant.parse("1950-01-01T00:00:00Z")
+private val AlmanacLatest = Instant.parse("2101-01-01T00:00:00Z")
+
+/** Keeps a search window inside the years Almanac covers, so a date near either end still gets what it can. */
+internal fun clipToAlmanac(at: Instant): Instant = at.coerceIn(AlmanacEarliest, AlmanacLatest)
+
 internal data class MoonContext(
     val apsides: List<MoonApsis> = emptyList(), val lunar: List<LunarEclipse> = emptyList(), val solar: List<SolarEclipse> = emptyList(),
 )
+
+/** The tide the Moon tends toward, as a label and a sentence. [label] is null on a day with nothing to name. */
+internal data class MoonTide(val label: Int?, val explanation: Int)
+
+/**
+ * Spring at new and full, neap at the quarters, perigean or apogean within two days of the nearer apsis: coastal
+ * tides can lag the astronomical event by a day or two. The Moon tile's caption and the Moon sheet both read this.
+ */
+internal fun moonTide(phase: Int?, apsides: List<MoonApsis>, selected: Instant): MoonTide {
+    val apsis = apsides.minByOrNull { Duration.between(it.time, selected).abs() }
+        ?.takeIf { Duration.between(it.time, selected).abs() <= Duration.ofDays(2) }?.kind
+    val spring = phase == 0 || phase == 4
+    val neap = phase == 2 || phase == 6
+    return when (apsis) {
+        MoonApsisKind.PERIGEE -> when {
+            spring -> MoonTide(R.string.panel_perigean_spring, R.string.moon_tide_perigean_spring)
+            neap -> MoonTide(R.string.panel_perigean_neap, R.string.moon_tide_perigean_neap)
+            else -> MoonTide(R.string.panel_perigean, R.string.moon_tide_perigean)
+        }
+        MoonApsisKind.APOGEE -> when {
+            spring -> MoonTide(R.string.panel_apogean_spring, R.string.moon_tide_apogean_spring)
+            neap -> MoonTide(R.string.panel_apogean_neap, R.string.moon_tide_apogean_neap)
+            else -> MoonTide(R.string.panel_apogean, R.string.moon_tide_apogean)
+        }
+        null -> when {
+            spring -> MoonTide(R.string.panel_spring, R.string.moon_tide_spring)
+            neap -> MoonTide(R.string.panel_neap, R.string.moon_tide_neap)
+            else -> MoonTide(null, R.string.moon_tide_changing)
+        }
+    }
+}
 
 @Composable
 internal fun rememberMoonContext(day: LocalDate, zone: ZoneId, observer: Observer): MoonContext {
@@ -27,12 +65,12 @@ internal fun rememberMoonContext(day: LocalDate, zone: ZoneId, observer: Observe
                 val start = day.minusDays(1).atStartOfDay(zone).toInstant()
                 val end = day.plusDays(2).atStartOfDay(zone).toInstant()
                 try {
-                    MoonContext(moonApsides(start.minus(Duration.ofDays(2)), end.plus(Duration.ofDays(2))),
-                        lunarEclipses(start, end).filter {
+                    MoonContext(moonApsides(clipToAlmanac(start.minus(Duration.ofDays(2))), clipToAlmanac(end.plus(Duration.ofDays(2)))),
+                        lunarEclipses(clipToAlmanac(start), clipToAlmanac(end)).filter {
                             val v = lunarEclipseVisibility(it, observer)
                             val c = v.contactsVisible
                             v.visibleAtPeak || c.p1 || c.p4 || listOf(c.u1, c.u2, c.u3, c.u4).any { contact -> contact == true }
-                        }, solarEclipses(start, end, observer))
+                        }, solarEclipses(clipToAlmanac(start), clipToAlmanac(end), observer))
                 } catch (_: AlmanacOutOfRangeException) { MoonContext() }
             }
         }
