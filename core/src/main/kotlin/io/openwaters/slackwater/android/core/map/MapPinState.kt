@@ -50,7 +50,10 @@ fun tidePinReadout(rising: Boolean, height: Double?, turns: List<TideExtreme>, n
 private val rampAnchors = listOf(3.0, 8.0, 12.0)
 private val rampColors = listOf(0xF5C96B, 0xE8763C, 0xC93A32)
 
-fun currentSpeedColor(speed: Double, lift: Double = 0.0): String {
+fun currentSpeedColor(speed: Double, lift: Double = 0.0): String = "#" + currentSpeedRgb(speed, lift).toString(16).padStart(6, '0')
+
+/** The speed ramp at [speed] as 0xRRGGBB, lifted toward white by [lift]: yellow to 3 kn, orange at 8, red from 12. */
+private fun currentSpeedRgb(speed: Double, lift: Double = 0.0): Int {
     val v = speed.coerceIn(rampAnchors.first(), rampAnchors.last())
     val hi = if (v <= rampAnchors[1]) 1 else 2
     val f = (v - rampAnchors[hi - 1]) / (rampAnchors[hi] - rampAnchors[hi - 1])
@@ -60,8 +63,20 @@ fun currentSpeedColor(speed: Double, lift: Double = 0.0): String {
         val c = a + f * (b - a)
         return (c + (255 - c) * lift).roundToInt()
     }
-    val rgb = (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
-    return "#" + rgb.toString(16).padStart(6, '0')
+    return (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+}
+
+/** Where the speed thread starts to show: clear below this, fading in to the ramp's yellow at its first anchor. */
+private const val THREAD_FADE_FROM_KN = 0.5
+
+/**
+ * The speed thread's ink at [speedKn], as ARGB: clear under 0.5 kn, the ramp's yellow fading in up to 3 kn, then the
+ * ramp itself, so the same speed threads the same colour on every station. Cards and the detail strip both draw it.
+ */
+fun speedThreadArgb(speedKn: Double): Int {
+    val kn = abs(speedKn)
+    val alpha = ((kn - THREAD_FADE_FROM_KN) / (rampAnchors.first() - THREAD_FADE_FROM_KN)).coerceIn(0.0, 1.0)
+    return ((alpha * 255).roundToInt() shl 24) or currentSpeedRgb(kn)
 }
 
 /**

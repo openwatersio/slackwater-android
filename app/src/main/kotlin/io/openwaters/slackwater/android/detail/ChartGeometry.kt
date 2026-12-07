@@ -2,6 +2,7 @@ package io.openwaters.slackwater.android.detail
 
 import android.graphics.*
 import io.openwaters.slackwater.TidePoint
+import io.openwaters.slackwater.android.core.map.speedThreadArgb
 import io.openwaters.slackwater.android.core.timeline.*
 import io.openwaters.slackwater.android.core.station.*
 import java.time.*
@@ -81,10 +82,12 @@ private fun opacity(color: Int, alpha: Double) = Color.argb(
 )
 
 internal fun ramp(v: Double, tide: Boolean): Int {
-    val start = if (tide) 0.6 else 0.5
-    val full = if (tide) 1.0 else 3.0
-    val orange = if (tide) 1.5 else 8.0
-    val end = if (tide) 1.8 else 12.0
+    // A current's thread is the cards' thread; a tide's rate of rise has its own m/h scale.
+    if (!tide) return speedThreadArgb(v)
+    val start = 0.6
+    val full = 1.0
+    val orange = 1.5
+    val end = 1.8
     return when {
         v < full -> opacity(yellow, (v - start) / (full - start))
         v < orange -> mix(yellow, 0xffe8763c.toInt(), (v - full) / (orange - full))

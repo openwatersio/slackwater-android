@@ -9,12 +9,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalConfiguration
@@ -25,6 +29,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
+import io.openwaters.slackwater.android.core.map.speedThreadArgb
 import io.openwaters.slackwater.android.core.station.CardCurve
 import io.openwaters.slackwater.android.core.station.CardCurveStyle
 import io.openwaters.slackwater.android.core.station.CurveExtreme
@@ -39,7 +44,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // List §6.4 colours: a tide line in sky blue, a current in yellow outside its slack windows and blue inside, slack
-// in go green, tide highs teal and lows amber.
+// in go green, tide highs teal and lows amber. A current's flood fill and speed thread follow current charts §15.1
+// and iOS `CurveDrawing.zeroFill` and `currentLine`.
 private val GraphLine = Color(0xFF38BDF8)
 private val CurrentLine = Color(0xFFF5C96B)
 private val GoGreen = Color(0xFF88B868)
@@ -48,6 +54,11 @@ private val GraphLow = Color(0xFFFBBF24)
 private val Uncertain = Color(0xFFEF6F4A)
 private const val PAST_LINE_OPACITY = 0.35f
 private const val FILL_OPACITY = 0.18f
+/** A current's flood fill at its strongest, where it starts to fade toward the zero line. */
+private const val CURRENT_FILL_OPACITY = 0.5f
+private const val SPEED_THREAD_DP = 2f
+/** iOS `CurveStyle.haloGap`: the clearance the yellow line leaves beyond a window or slack run's round end. */
+private const val HALO_GAP_DP = 2.5f
 private const val LINE_WIDTH_DP = 2.5f
 private const val RUN_WIDTH_DP = 3.5f
 private const val NOW_DOT_DP = 7f
@@ -137,18 +148,44 @@ internal fun DrawScope.drawCurve(
         close()
     }
     val lineColor = if (curve.includesZero && !curve.schematic) CurrentLine else GraphLine
-    drawPath(area, lineColor.copy(alpha = FILL_OPACITY))
+    if (curve.includesZero) {
+        // A current fills only its flood side, in graph blue fading to clear at slack: below the zero line the area
+        // lies over the ebb, where a tide chart never fills. The fade spans the larger half of the plot, so its rate
+        // does not depend on how strong the flood is against the ebb.
+        val half = maxOf(baseY, plotHeight - baseY)
+        clipRect(bottom = baseY) {
+            drawPath(area, Brush.verticalGradient(0f to GraphLine.copy(alpha = CURRENT_FILL_OPACITY), 1f to GraphLine.copy(alpha = 0f),
+                startY = baseY - half, endY = baseY))
+        }
+    } else drawPath(area, lineColor.copy(alpha = FILL_OPACITY))
     if (curve.includesZero || (lo < 0 && 0 < hi)) {
         drawLine(ink.copy(alpha = 0.35f), Offset(0f, y(0.0)), Offset(widthPx, y(0.0)), strokeWidth = dp,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(dp, 3 * dp)))
     }
-    split { past -> drawPath(line, lineColor.copy(alpha = if (past) PAST_LINE_OPACITY else 1f), style = Stroke(LINE_WIDTH_DP * dp, cap = StrokeCap.Round)) }
-
     // Slack windows as blue runs over the yellow line, and slack as a short green stroke centred on its zero.
-    if (curve.includesZero && !curve.schematic) {
-        val windows = curve.drawnWindows(dpPerHour)
-        val halfStroke = Duration.ofMillis((CardCurveStyle.SHORTEST_SLACK_STROKE / dpPerHour / 2 * 3_600_000).toLong())
-        val strokes = curve.slacks.map { CurveRun(it.minus(halfStroke), it.plus(halfStroke)) }
+    val measured = curve.includesZero && !curve.schematic
+    val windows = if (measured) curve.drawnWindows(dpPerHour) else emptyList()
+    val halfStroke = Duration.ofMillis((CardCurveStyle.SHORTEST_SLACK_STROKE / dpPerHour / 2 * 3_600_000).toLong())
+    val strokes = if (measured) curve.slacks.map { CurveRun(it.minus(halfStroke), it.plus(halfStroke)) } else emptyList()
+    // The yellow line and its thread stop short of every window and slack run, past its round end by iOS's halo gap,
+    // so neither shows through a run faded into the past and yellow never touches the run's colour.
+    val clearance = (RUN_WIDTH_DP / 2 + HALO_GAP_DP) * dp
+    val runBands = Path().apply {
+        for (run in windows + strokes) addRect(Rect(x(run.start) - clearance, 0f, x(run.end) + clearance, size.height))
+    }
+    fun DrawScope.offRuns(draw: DrawScope.() -> Unit) =
+        if (windows.isEmpty() && strokes.isEmpty()) draw() else clipPath(runBands, ClipOp.Difference) { draw() }
+    split { past -> offRuns { drawPath(line, lineColor.copy(alpha = if (past) PAST_LINE_OPACITY else 1f), style = Stroke(LINE_WIDTH_DP * dp, cap = StrokeCap.Round)) } }
+    // The speed thread: the absolute speed ramp down the middle of the current line, so a strong run shows orange to
+    // red. It is clear at slack.
+    if (measured) {
+        val stops = curve.samples.map { (x(it.time) / widthPx).coerceIn(0f, 1f) to Color(speedThreadArgb(it.value)) }
+        if (stops.size >= 2) {
+            val thread = Brush.horizontalGradient(*stops.toTypedArray(), startX = 0f, endX = widthPx)
+            split { past -> offRuns { drawPath(line, thread, alpha = if (past) PAST_LINE_OPACITY else 1f, style = Stroke(SPEED_THREAD_DP * dp, cap = StrokeCap.Round)) } }
+        }
+    }
+    if (measured) {
         split { past ->
             val alpha = if (past) PAST_LINE_OPACITY else 1f
             for (run in windows) drawPath(pathOver(run.start, run.end), GraphLine.copy(alpha = alpha), style = Stroke(RUN_WIDTH_DP * dp, cap = StrokeCap.Round))
