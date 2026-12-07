@@ -406,4 +406,30 @@
         <item quantity="other">"オフライン、残り%1$dか所をダウンロード"</item>
     </plurals>
     <string name="footer_supporter">"Slackwaterサポーター"</string>
+    <string name="moon_rise">"月の出"</string>
+    <string name="moon_set">"月の入り"</string>
+    <string name="moon_next_full">"次の満月"</string>
+    <string name="moon_next_new">"次の新月"</string>
+    <string name="moon_last_lunar">"前回の月食"</string>
+    <string name="moon_last_solar">"前回の日食"</string>
+    <string name="moon_next_lunar">"次の月食"</string>
+    <string name="moon_then">"その次"</string>
+    <string name="moon_none_visible">"ここからは見えません。"</string>
+    <string name="moon_distance">"地球からの距離"</string>
+    <string name="moon_tidal_range">"潮差"</string>
+    <string name="moon_solar_partial">"部分日食"</string>
+    <string name="moon_solar_annular">"金環日食"</string>
+    <string name="moon_solar_total">"皆既日食"</string>
+    <string name="moon_closest_on">"最接近：%1$s"</string>
+    <string name="moon_farthest_on">"最遠：%1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"新月や満月では太陽と月の作用が重なり、潮差が大きくなります。近地点付近では月が近く、潮汐への作用が強まるため、遠地点の大潮より満潮は高く、干潮は低くなります。"</string>
+    <string name="moon_tide_apogean_spring">"新月や満月では太陽と月の作用が重なり、潮差が大きくなります。遠地点付近では月が遠く、潮汐への作用が弱まるため、近地点の大潮より満潮は低く、干潮は高くなります。"</string>
+    <string name="moon_tide_perigean_neap">"上弦や下弦では太陽と月の作用が一部打ち消し合い、潮差が小さくなります。近地点付近では月が近く、その作用が強まるため、小潮による潮差の縮小がやや緩和されます。"</string>
+    <string name="moon_tide_apogean_neap">"上弦や下弦では太陽と月の作用が一部打ち消し合い、潮差が小さくなります。遠地点付近では月が遠く、その作用が弱まるため、潮差はさらに小さくなります。"</string>
+    <string name="moon_tide_perigean">"月は地球に最も近い近地点付近にあります。潮汐への作用が強まり、遠地点のときより潮差が大きく、満潮が高く、干潮が低くなる傾向があります。"</string>
+    <string name="moon_tide_apogean">"月は地球から最も遠い遠地点付近にあります。潮汐への作用が弱まり、近地点のときより潮差が小さく、満潮が低く、干潮が高くなる傾向があります。"</string>
+    <string name="moon_tide_spring">"太陽と月が一直線に並び、潮汐への作用が重なります。潮差が大きくなり、満潮が高く、干潮が低くなる傾向があります。"</string>
+    <string name="moon_tide_neap">"太陽と月が直角に位置し、潮汐への作用が一部打ち消し合います。潮差が小さくなり、満潮が低く、干潮が高くなる傾向があります。"</string>
+    <string name="moon_tide_changing">"大潮と小潮の間では、潮差が変化しています。月までの距離も影響し、近地点では潮差が大きく、遠地点では小さくなる傾向があります。"</string>
 </resources>

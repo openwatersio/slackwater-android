@@ -410,4 +410,30 @@
         <item quantity="other">"As líne, %1$d fós le híoslódáil"</item>
     </plurals>
     <string name="footer_supporter">"Tacadóir Slackwater"</string>
+    <string name="moon_rise">"Éirí"</string>
+    <string name="moon_set">"Luí"</string>
+    <string name="moon_next_full">"An chéad ghealach lán eile"</string>
+    <string name="moon_next_new">"An chéad ghealach úr eile"</string>
+    <string name="moon_last_lunar">"Éiclips gealaí is déanaí"</string>
+    <string name="moon_last_solar">"Éiclips gréine is déanaí"</string>
+    <string name="moon_next_lunar">"An chéad éiclips gealaí eile"</string>
+    <string name="moon_then">"Ansin"</string>
+    <string name="moon_none_visible">"Níl aon cheann le feiceáil as seo."</string>
+    <string name="moon_distance">"Fad ón Domhan"</string>
+    <string name="moon_tidal_range">"Raon taoide"</string>
+    <string name="moon_solar_partial">"Páirtéiclips na gréine"</string>
+    <string name="moon_solar_annular">"Éiclips Fáinneach na Gréine"</string>
+    <string name="moon_solar_total">"Lánéiclips na Gréine"</string>
+    <string name="moon_closest_on">"is gaire %1$s"</string>
+    <string name="moon_farthest_on">"is faide uainn %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Ag gealach úr nó lán, neartaíonn an Ghrian agus an Ghealach a chéile, rud a leathnaíonn an raon taoide. Gar don pheirigí bíonn an Ghealach níos gaire, mar sin is láidre a hiarmhairt taoide: lán mara níos airde agus lag trá níos ísle ná le linn rabharta gar don apaigí."</string>
+    <string name="moon_tide_apogean_spring">"Ag gealach úr nó lán, neartaíonn an Ghrian agus an Ghealach a chéile, rud a leathnaíonn an raon taoide. Gar don apaigí bíonn an Ghealach níos faide uainn, mar sin is laige a hiarmhairt taoide: lán mara níos ísle agus lag trá níos airde ná le linn rabharta gar don pheirigí."</string>
+    <string name="moon_tide_perigean_neap">"Ag ceathrú gealaí, cealaíonn iarmhairtí taoide na Gréine agus na Gealaí a chéile go páirteach, rud a chúngaíonn an raon. Gar don pheirigí, bíonn an Ghealach níos gaire agus a hiarmhairt níos láidre, rud a chealaíonn cuid den chúngú mallmhara."</string>
+    <string name="moon_tide_apogean_neap">"Ag ceathrú gealaí, cealaíonn iarmhairtí taoide na Gréine agus na Gealaí a chéile go páirteach, rud a chúngaíonn an raon. Gar don apaigí, bíonn an Ghealach níos faide uainn agus a hiarmhairt níos laige, rud a chúngaíonn an raon tuilleadh."</string>
+    <string name="moon_tide_perigean">"Tá an Ghealach gar don pheirigí, an pointe is gaire di don Domhan. Is gnách go leathnaíonn a hiarmhairt taoide níos láidre an raon: bíonn lán mara níos airde agus lag trá níos ísle ná mar a bhíonn gar don apaigí."</string>
+    <string name="moon_tide_apogean">"Tá an Ghealach gar don apaigí, an pointe is faide uaithi ón Domhan. Is gnách go gcúngaíonn a hiarmhairt taoide níos laige an raon: bíonn lán mara níos ísle agus lag trá níos airde ná mar a bhíonn gar don pheirigí."</string>
+    <string name="moon_tide_spring">"Tá an Ghrian agus an Ghealach ar aon líne, ag neartú iarmhairtí taoide a chéile. Is gnách go mbíonn lán mara níos airde agus lag trá níos ísle leis an raon níos leithne."</string>
+    <string name="moon_tide_neap">"Tá an Ghrian agus an Ghealach ar dronuillinn, mar sin cealaíonn a n-iarmhairtí taoide a chéile go páirteach. Is gnách go mbíonn lán mara níos ísle agus lag trá níos airde leis an raon níos cúinge."</string>
+    <string name="moon_tide_changing">"Idir ailínithe rabharta agus mallmhara, bíonn an raon taoide ag athrú. Bíonn tionchar ag fad na Gealaí freisin: nuair is gaire í ag an bpeirigí, is gnách go leathnaíonn an raon; nuair is faide í ag an apaigí, is gnách go gcúngaíonn sé."</string>
 </resources>

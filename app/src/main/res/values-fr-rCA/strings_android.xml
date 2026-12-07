@@ -86,8 +86,6 @@
     <string name="panel_reference">"Estimé à partir des marées de référence"</string>
     <string name="panel_daylight">"%1$d h %2$d min de jour"</string>
     <string name="panel_lit">"%1$d %% éclairée"</string>
-    <string name="panel_moonrise">"Lever de la lune"</string>
-    <string name="panel_moonset">"Coucher de la lune"</string>
     <string name="panel_earth_distance">"Distance de la Terre · %1$s km"</string>
     <string name="panel_at">"%1$s à %2$s"</string>
     <string name="panel_biggest">"Le plus grand de la quinzaine"</string>
@@ -108,19 +106,12 @@
         <item>"Dernier quartier"</item>
         <item>"Dernier croissant"</item>
     </string-array>
-    <string name="panel_full">"Prochaine pleine lune"</string>
-    <string name="panel_new">"Prochaine nouvelle lune"</string>
-    <string name="panel_last_lunar">"Dernière éclipse lunaire visible"</string>
-    <string name="panel_last_solar">"Dernière éclipse solaire visible"</string>
     <string name="panel_rise_def">"Le bord supérieur du Soleil apparaît au-dessus d’un horizon dégagé."</string>
     <string name="panel_set_def">"Le bord supérieur du Soleil disparaît sous un horizon dégagé."</string>
     <string name="panel_noon_def">"Le Soleil traverse le méridien local."</string>
     <string name="panel_twilight_rising">"Le Soleil montant se trouve à %1$d° sous l’horizon."</string>
     <string name="panel_twilight_setting">"Le Soleil descendant se trouve à %1$d° sous l’horizon."</string>
     <string name="panel_edge_def">"Le centre du Soleil franchit %1$d° par rapport à l’horizon."</string>
-    <string name="panel_next_total">"Prochaine éclipse lunaire totale"</string>
-    <string name="panel_next_partial">"Prochaine éclipse lunaire partielle"</string>
-    <string name="panel_next_penumbral">"Prochaine éclipse lunaire pénombrale"</string>
     <string name="panel_mostly">"Surtout saisonnier"</string>
     <string name="panel_partly">"En partie saisonnier"</string>
     <string name="panel_ends">"Par rapport aux limites de cette station"</string>
@@ -141,10 +132,6 @@
     <string name="panel_season_equal">"La variation annuelle est comparable à la marée quotidienne."</string>
     <string name="panel_season_river">"À %1$s, le niveau d’eau varie bien davantage au fil de l’année qu’au cours d’une journée. Le ruissellement, les précipitations et le vent peuvent déplacer toute la marée quotidienne."</string>
     <string name="panel_season_tide">"À %1$s, la marée quotidienne et le cycle annuel sont de taille comparable. L’heure de pleine ou basse mer reste prévisible malgré la variation saisonnière."</string>
-    <string name="panel_spring_explain">"Les attractions du Soleil et de la Lune sont alignées. Leurs effets combinés tendent à accroître le marnage."</string>
-    <string name="panel_neap_explain">"Au quartier, les attractions du Soleil et de la Lune forment un angle droit. Le marnage tend à diminuer."</string>
-    <string name="panel_perigee_explain">"La Lune est près de son point le plus proche de la Terre, où son effet sur les marées est plus fort."</string>
-    <string name="panel_apogee_explain">"La Lune est près de son point le plus éloigné de la Terre, où son effet sur les marées est plus faible."</string>
     <string-array name="panel_phase_explanation">
         <item>"La Lune se situe presque entre la Terre et le Soleil."</item>
         <item>"Un croissant de plus en plus large de la moitié éclairée fait face à la Terre."</item>
@@ -309,4 +296,5 @@
     <string name="detail_add_to_calendar">"Ajouter au calendrier"</string>
     <string name="kind_tide">"Marée"</string>
     <string name="kind_current">"Courant"</string>
+    <string name="panel_show_time">"Afficher ce moment"</string>
 </resources>

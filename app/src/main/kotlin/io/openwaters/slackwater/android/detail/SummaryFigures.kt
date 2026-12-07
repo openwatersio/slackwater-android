@@ -87,7 +87,7 @@ internal fun LevelFigure(levels: List<Pair<String, Double>>, quantity: (Double) 
 }
 
 @Composable
-internal fun OrbitFigure(moon: Boolean, kilometres: Long, closest: Double?, farthest: Double?, outbound: Boolean) {
+internal fun OrbitFigure(kilometres: Long, closest: Double?, farthest: Double?, outbound: Boolean) {
     if (closest == null || farthest == null || farthest <= closest) return
     val fraction = ((kilometres - closest) / (farthest - closest)).coerceIn(0.0, 1.0)
     val ink = MaterialTheme.colorScheme.primary
@@ -96,7 +96,7 @@ internal fun OrbitFigure(moon: Boolean, kilometres: Long, closest: Double?, fart
         val a = size.width * .40f
         val b = size.height * .40f
         drawOval(ink, Offset(center.x - a, center.y - b), Size(a * 2, b * 2), style = Stroke(1.dp.toPx()))
-        drawCircle(warm, if (moon) 5.dp.toPx() else 7.dp.toPx(), Offset(center.x + a * .32f, center.y))
+        drawCircle(warm, 7.dp.toPx(), Offset(center.x + a * .32f, center.y))
         val angle = acos(1 - 2 * fraction) * if (outbound) 1 else -1
         drawCircle(ink, 4.dp.toPx(), Offset(center.x + a * cos(angle).toFloat(), center.y - b * sin(angle).toFloat()))
     }

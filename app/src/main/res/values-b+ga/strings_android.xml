@@ -90,8 +90,6 @@
     <string name="panel_reference">"Measta ó thaoidí tagartha"</string>
     <string name="panel_daylight">"%1$d h %2$d min de sholas an lae"</string>
     <string name="panel_lit">"%1$d%% soilsithe"</string>
-    <string name="panel_moonrise">"Éirí na gealaí"</string>
-    <string name="panel_moonset">"Luí na gealaí"</string>
     <string name="panel_earth_distance">"Fad ón Domhan · %1$s km"</string>
     <string name="panel_at">"%1$s ag %2$s"</string>
     <string name="panel_biggest">"An ceann is mó sa choicís"</string>
@@ -112,19 +110,12 @@
         <item>"An cheathrú dheireanach"</item>
         <item>"Corrán gealaí ag meath"</item>
     </string-array>
-    <string name="panel_full">"An chéad ghealach lán eile"</string>
-    <string name="panel_new">"An chéad ghealach nua eile"</string>
-    <string name="panel_last_lunar">"An urú gealaí infheicthe is déanaí"</string>
-    <string name="panel_last_solar">"An urú gréine infheicthe is déanaí"</string>
     <string name="panel_rise_def">"Tagann imeall uachtarach na Gréine os cionn léaslíne gan bhac."</string>
     <string name="panel_set_def">"Téann imeall uachtarach na Gréine faoi léaslíne gan bhac."</string>
     <string name="panel_noon_def">"Trasnaíonn an Ghrian an fhadlíne áitiúil."</string>
     <string name="panel_twilight_rising">"Sroicheann an Ghrian atá ag éirí %1$d° faoi bhun na léaslíne."</string>
     <string name="panel_twilight_setting">"Sroicheann an Ghrian atá ag dul faoi %1$d° faoi bhun na léaslíne."</string>
     <string name="panel_edge_def">"Trasnaíonn lár na Gréine %1$d° i gcoibhneas leis an léaslíne."</string>
-    <string name="panel_next_total">"An chéad urú iomlán gealaí eile"</string>
-    <string name="panel_next_partial">"An chéad pháirturú gealaí eile"</string>
-    <string name="panel_next_penumbral">"An chéad urú leathscátha gealaí eile"</string>
     <string name="panel_mostly">"Séasúrach den chuid is mó"</string>
     <string name="panel_partly">"Séasúrach go páirteach"</string>
     <string name="panel_ends">"I gcomparáid le foircinn an stáisiúin féin"</string>
@@ -145,10 +136,6 @@
     <string name="panel_season_equal">"Tá an t-athrú bliantúil ar cóimhéid leis an taoide laethúil, a bheag nó a mhór."</string>
     <string name="panel_season_river">"Athraíonn an t-uisce ag %1$s i bhfad níos mó thar bhliain ná thar lá. Is féidir le rith chun srutha, báisteach agus gaoth an taoide laethúil iomlán a ardú nó a ísliú."</string>
     <string name="panel_season_tide">"Leanann an t-uisce ag %1$s taoide laethúil agus timthriall bliantúil atá ar cóimhéid, a bheag nó a mhór. Fanann amanna lán mara agus lag trá intuartha agus an leibhéal séasúrach ag athrú."</string>
-    <string name="panel_spring_explain">"Tarraingíonn an Ghrian agus an Ghealach feadh na líne céanna. Is gnách go méadaíonn a gcomhéifeacht an raon taoide."</string>
-    <string name="panel_neap_explain">"Ag an gceathrú gealaí, tarraingíonn an Ghrian agus an Ghealach ar dronuillinn. Is gnách go laghdaíonn an raon taoide."</string>
-    <string name="panel_perigee_explain">"Tá an Ghealach gar don phointe is gaire di don Domhan, áit a bhfuil a tarraingt taoide níos láidre."</string>
-    <string name="panel_apogee_explain">"Tá an Ghealach gar don phointe is faide di ón Domhan, áit a bhfuil a tarraingt taoide níos laige."</string>
     <string-array name="panel_phase_explanation">
         <item>"Tá an Ghealach beagnach idir an Domhan agus an Ghrian."</item>
         <item>"Tá corrán méadaitheach den leath den Ghealach atá faoi sholas na Gréine os comhair an Domhain."</item>
@@ -313,4 +300,5 @@
     <string name="detail_add_to_calendar">"Cuir leis an bhféilire"</string>
     <string name="kind_tide">"Taoide"</string>
     <string name="kind_current">"Sruth"</string>
+    <string name="panel_show_time">"Taispeáin an t-am seo"</string>
 </resources>

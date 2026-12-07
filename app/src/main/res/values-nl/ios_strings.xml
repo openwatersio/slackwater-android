@@ -407,4 +407,30 @@
         <item quantity="other">"Offline, nog %1$d stations te downloaden"</item>
     </plurals>
     <string name="footer_supporter">"Slackwater-supporter"</string>
+    <string name="moon_rise">"Opkomst"</string>
+    <string name="moon_set">"Ondergang"</string>
+    <string name="moon_next_full">"Volgende volle maan"</string>
+    <string name="moon_next_new">"Volgende nieuwe maan"</string>
+    <string name="moon_last_lunar">"Vorige maansverduistering"</string>
+    <string name="moon_last_solar">"Vorige zonsverduistering"</string>
+    <string name="moon_next_lunar">"Volgende maansverduistering"</string>
+    <string name="moon_then">"Daarna"</string>
+    <string name="moon_none_visible">"Geen zichtbaar vanaf hier."</string>
+    <string name="moon_distance">"Afstand tot de aarde"</string>
+    <string name="moon_tidal_range">"Getijverschil"</string>
+    <string name="moon_solar_partial">"Gedeeltelijke zonsverduistering"</string>
+    <string name="moon_solar_annular">"Ringvormige zonsverduistering"</string>
+    <string name="moon_solar_total">"Totale zonsverduistering"</string>
+    <string name="moon_closest_on">"het dichtstbij op %1$s"</string>
+    <string name="moon_farthest_on">"het verst weg op %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Bij nieuwe of volle maan versterken de zon en de maan elkaars invloed, waardoor het getijverschil groter wordt. Bij het perigeum staat de maan dichterbij en is haar invloed sterker: hogere hoogwaters en lagere laagwaters dan bij springtij rond het apogeum."</string>
+    <string name="moon_tide_apogean_spring">"Bij nieuwe of volle maan versterken de zon en de maan elkaars invloed, waardoor het getijverschil groter wordt. Bij het apogeum staat de maan verder weg en is haar invloed zwakker: lagere hoogwaters en hogere laagwaters dan bij springtij rond het perigeum."</string>
+    <string name="moon_tide_perigean_neap">"Bij halve maan heffen de getijwerkingen van de zon en de maan elkaar deels op, waardoor het getijverschil kleiner wordt. Bij het perigeum compenseert de sterkere invloed van de dichterbij staande maan een deel van die afname."</string>
+    <string name="moon_tide_apogean_neap">"Bij halve maan heffen de getijwerkingen van de zon en de maan elkaar deels op, waardoor het getijverschil kleiner wordt. Bij het apogeum verkleint de zwakkere invloed van de verder weg staande maan het verschil nog meer."</string>
+    <string name="moon_tide_perigean">"De maan staat bij het perigeum, haar dichtstbijzijnde punt bij de aarde. Haar sterkere getijwerking vergroot doorgaans het getijverschil, met hogere hoogwaters en lagere laagwaters dan bij het apogeum."</string>
+    <string name="moon_tide_apogean">"De maan staat bij het apogeum, haar verste punt van de aarde. Haar zwakkere getijwerking verkleint doorgaans het getijverschil, met lagere hoogwaters en hogere laagwaters dan bij het perigeum."</string>
+    <string name="moon_tide_spring">"De zon en de maan staan op één lijn en versterken elkaars getijwerking. Het grotere getijverschil leidt doorgaans tot hogere hoogwaters en lagere laagwaters."</string>
+    <string name="moon_tide_neap">"De zon en de maan staan haaks op elkaar, waardoor hun getijwerkingen elkaar deels opheffen. Het kleinere getijverschil leidt doorgaans tot lagere hoogwaters en hogere laagwaters."</string>
+    <string name="moon_tide_changing">"Tussen springtij en doodtij verandert het getijverschil. De afstand van de maan telt ook mee: dichterbij, bij het perigeum, wordt het verschil doorgaans groter; verder weg, bij het apogeum, kleiner."</string>
 </resources>

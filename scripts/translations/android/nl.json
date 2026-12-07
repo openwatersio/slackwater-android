@@ -82,8 +82,6 @@
   "panel_reference": "Geschat uit referentiegetijden",
   "panel_daylight": "%1$d h %2$d min daglicht",
   "panel_lit": "%1$d%% verlicht",
-  "panel_moonrise": "Maanopkomst",
-  "panel_moonset": "Maanondergang",
   "panel_earth_distance": "Afstand tot de aarde · %1$s km",
   "panel_at": "%1$s om %2$s",
   "panel_biggest": "Grootste van deze twee weken",
@@ -104,19 +102,12 @@
     "Laatste kwartier",
     "Afnemende maansikkel"
   ],
-  "panel_full": "Volgende volle maan",
-  "panel_new": "Volgende nieuwe maan",
-  "panel_last_lunar": "Laatste zichtbare maansverduistering",
-  "panel_last_solar": "Laatste zichtbare zonsverduistering",
   "panel_rise_def": "De bovenrand van de zon komt boven een onbelemmerde horizon.",
   "panel_set_def": "De bovenrand van de zon zakt onder een onbelemmerde horizon.",
   "panel_noon_def": "De zon passeert de plaatselijke meridiaan.",
   "panel_twilight_rising": "De opkomende zon bereikt %1$d° onder de horizon.",
   "panel_twilight_setting": "De ondergaande zon bereikt %1$d° onder de horizon.",
   "panel_edge_def": "Het middelpunt van de zon passeert %1$d° ten opzichte van de horizon.",
-  "panel_next_total": "Volgende totale maansverduistering",
-  "panel_next_partial": "Volgende gedeeltelijke maansverduistering",
-  "panel_next_penumbral": "Volgende maansverduistering in de bijschaduw",
   "panel_mostly": "Vooral seizoensgebonden",
   "panel_partly": "Deels seizoensgebonden",
   "panel_ends": "Vergeleken met de uitersten van dit station",
@@ -137,10 +128,6 @@
   "panel_season_equal": "De jaarlijkse verandering is ongeveer even groot als het dagelijkse getij.",
   "panel_season_river": "Het water bij %1$s varieert veel meer in een jaar dan in een dag. Afstroming, regen en wind kunnen het hele dagelijkse getij verhogen of verlagen.",
   "panel_season_tide": "Het water bij %1$s volgt een dagelijks getij en een jaarlijkse cyclus van vergelijkbare omvang. Het tijdstip van hoog- of laagwater blijft voorspelbaar terwijl het seizoensniveau verandert.",
-  "panel_spring_explain": "De zon en de maan trekken langs dezelfde lijn. Hun gezamenlijke effect vergroot doorgaans het getijverschil.",
-  "panel_neap_explain": "Bij halve maan trekken de zon en de maan onder een rechte hoek. Het getijverschil wordt doorgaans kleiner.",
-  "panel_perigee_explain": "De maan bevindt zich nabij haar dichtstbijzijnde punt tot de aarde, waar haar getijdenwerking sterker is.",
-  "panel_apogee_explain": "De maan bevindt zich nabij haar verste punt van de aarde, waar haar getijdenwerking zwakker is.",
   "panel_phase_explanation": [
     "De maan staat bijna tussen de aarde en de zon.",
     "Een groeiende sikkel van de verlichte maanhelft is naar de aarde gericht.",
@@ -304,5 +291,6 @@
   "detail_print_table": "Tabel afdrukken",
   "detail_add_to_calendar": "Aan agenda toevoegen",
   "kind_tide": "Getij",
-  "kind_current": "Stroming"
+  "kind_current": "Stroming",
+  "panel_show_time": "Dit tijdstip tonen"
 }

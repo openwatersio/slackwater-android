@@ -407,4 +407,30 @@
         <item quantity="other">"Ei verkkoyhteyttä, %1$d vielä lataamatta"</item>
     </plurals>
     <string name="footer_supporter">"Slackwaterin tukija"</string>
+    <string name="moon_rise">"Nousu"</string>
+    <string name="moon_set">"Lasku"</string>
+    <string name="moon_next_full">"Seuraava täysikuu"</string>
+    <string name="moon_next_new">"Seuraava uusikuu"</string>
+    <string name="moon_last_lunar">"Edellinen kuunpimennys"</string>
+    <string name="moon_last_solar">"Edellinen auringonpimennys"</string>
+    <string name="moon_next_lunar">"Seuraava kuunpimennys"</string>
+    <string name="moon_then">"Sitten"</string>
+    <string name="moon_none_visible">"Ei täältä näkyviä."</string>
+    <string name="moon_distance">"Etäisyys Maasta"</string>
+    <string name="moon_tidal_range">"Vuorovesivaihtelu"</string>
+    <string name="moon_solar_partial">"Osittainen auringonpimennys"</string>
+    <string name="moon_solar_annular">"Rengasmainen auringonpimennys"</string>
+    <string name="moon_solar_total">"Täydellinen auringonpimennys"</string>
+    <string name="moon_closest_on">"lähimpänä %1$s"</string>
+    <string name="moon_farthest_on">"kauimpana %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Uudenkuun ja täysikuun aikaan Auringon ja Kuun vaikutukset vahvistavat toisiaan ja kasvattavat vuorovesivaihtelua. Perigeumissa Kuu on lähempänä ja sen vaikutus voimakkaampi: ylävedet ovat korkeampia ja alavedet matalampia kuin apogeumin tulvavuoksen aikaan."</string>
+    <string name="moon_tide_apogean_spring">"Uudenkuun ja täysikuun aikaan Auringon ja Kuun vaikutukset vahvistavat toisiaan ja kasvattavat vuorovesivaihtelua. Apogeumissa Kuu on kauempana ja sen vaikutus heikompi: ylävedet ovat matalampia ja alavedet korkeampia kuin perigeumin tulvavuoksen aikaan."</string>
+    <string name="moon_tide_perigean_neap">"Puolikuun aikaan Auringon ja Kuun vuorovesivaikutukset kumoavat osittain toisensa ja vaihtelu pienenee. Perigeumissa lähempänä olevan Kuun voimakkaampi vaikutus lieventää osittain vajaavuoksen pienentymistä."</string>
+    <string name="moon_tide_apogean_neap">"Puolikuun aikaan Auringon ja Kuun vuorovesivaikutukset kumoavat osittain toisensa ja vaihtelu pienenee. Apogeumissa kauempana olevan Kuun heikompi vaikutus pienentää vaihtelua entisestään."</string>
+    <string name="moon_tide_perigean">"Kuu on lähellä perigeumia, lähimpänä Maata. Sen voimakkaampi vuorovesivaikutus yleensä kasvattaa vaihtelua, nostaa ylävesiä ja laskee alavesiä apogeumiin verrattuna."</string>
+    <string name="moon_tide_apogean">"Kuu on lähellä apogeumia, kauimpana Maasta. Sen heikompi vuorovesivaikutus yleensä pienentää vaihtelua, laskee ylävesiä ja nostaa alavesiä perigeumiin verrattuna."</string>
+    <string name="moon_tide_spring">"Aurinko ja Kuu ovat samalla linjalla, joten niiden vuorovesivaikutukset vahvistavat toisiaan. Suurempi vaihtelu yleensä nostaa ylävesiä ja laskee alavesiä."</string>
+    <string name="moon_tide_neap">"Aurinko ja Kuu ovat suorassa kulmassa, joten niiden vuorovesivaikutukset kumoavat osittain toisensa. Pienempi vaihtelu yleensä laskee ylävesiä ja nostaa alavesiä."</string>
+    <string name="moon_tide_changing">"Tulvavuoksen ja vajaavuoksen välillä vuorovesivaihtelu muuttuu. Myös Kuun etäisyys vaikuttaa: perigeumissa lähempi Kuu yleensä kasvattaa vaihtelua, apogeumissa kaukaisempi Kuu pienentää sitä."</string>
 </resources>

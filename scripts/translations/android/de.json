@@ -82,8 +82,6 @@
   "panel_reference": "Aus Referenzgezeiten geschätzt",
   "panel_daylight": "%1$d h %2$d min Tageslicht",
   "panel_lit": "%1$d%% beleuchtet",
-  "panel_moonrise": "Mondaufgang",
-  "panel_moonset": "Monduntergang",
   "panel_earth_distance": "Entfernung zur Erde · %1$s km",
   "panel_at": "%1$s um %2$s",
   "panel_biggest": "Größter Wert dieser zwei Wochen",
@@ -104,19 +102,12 @@
     "Letztes Viertel",
     "Abnehmende Sichel"
   ],
-  "panel_full": "Nächster Vollmond",
-  "panel_new": "Nächster Neumond",
-  "panel_last_lunar": "Letzte sichtbare Mondfinsternis",
-  "panel_last_solar": "Letzte sichtbare Sonnenfinsternis",
   "panel_rise_def": "Der obere Sonnenrand steigt über einen freien Horizont.",
   "panel_set_def": "Der obere Sonnenrand sinkt unter einen freien Horizont.",
   "panel_noon_def": "Die Sonne passiert den örtlichen Meridian.",
   "panel_twilight_rising": "Die aufgehende Sonne erreicht %1$d° unter dem Horizont.",
   "panel_twilight_setting": "Die untergehende Sonne erreicht %1$d° unter dem Horizont.",
   "panel_edge_def": "Der Sonnenmittelpunkt passiert %1$d° relativ zum Horizont.",
-  "panel_next_total": "Nächste totale Mondfinsternis",
-  "panel_next_partial": "Nächste partielle Mondfinsternis",
-  "panel_next_penumbral": "Nächste Halbschatten-Mondfinsternis",
   "panel_mostly": "Überwiegend jahreszeitlich",
   "panel_partly": "Teilweise jahreszeitlich",
   "panel_ends": "Im Vergleich zu den eigenen Extremwerten der Station",
@@ -137,10 +128,6 @@
   "panel_season_equal": "Die jährliche Änderung ist etwa so groß wie die tägliche Tide.",
   "panel_season_river": "Der Wasserstand bei %1$s schwankt im Jahresverlauf viel stärker als im Tagesverlauf. Abfluss, Regen und Wind können die gesamte tägliche Tide anheben oder absenken.",
   "panel_season_tide": "Der Wasserstand bei %1$s folgt einer täglichen Tide und einem Jahreszyklus von vergleichbarer Größe. Die Zeitpunkte von Hoch- und Niedrigwasser bleiben bei wechselndem saisonalem Wasserstand vorhersagbar.",
-  "panel_spring_explain": "Sonne und Mond ziehen entlang derselben Linie. Ihre gemeinsame Wirkung vergrößert meist den Tidenhub.",
-  "panel_neap_explain": "Bei Halbmond ziehen Sonne und Mond im rechten Winkel zueinander. Der Tidenhub wird meist kleiner.",
-  "panel_perigee_explain": "Der Mond befindet sich nahe seinem erdnächsten Punkt, wo seine Gezeitenkraft stärker ist.",
-  "panel_apogee_explain": "Der Mond befindet sich nahe seinem erdfernsten Punkt, wo seine Gezeitenkraft schwächer ist.",
   "panel_phase_explanation": [
     "Der Mond steht nahezu zwischen Erde und Sonne.",
     "Eine wachsende Sichel der sonnenbeschienenen Mondhälfte zeigt zur Erde.",
@@ -304,5 +291,6 @@
   "detail_print_table": "Tabelle drucken",
   "detail_add_to_calendar": "Zum Kalender hinzufügen",
   "kind_tide": "Gezeiten",
-  "kind_current": "Strömung"
+  "kind_current": "Strömung",
+  "panel_show_time": "Diesen Zeitpunkt anzeigen"
 }

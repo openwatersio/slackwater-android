@@ -84,8 +84,6 @@
     <string name="panel_reference">"Aus Referenzgezeiten geschätzt"</string>
     <string name="panel_daylight">"%1$d h %2$d min Tageslicht"</string>
     <string name="panel_lit">"%1$d%% beleuchtet"</string>
-    <string name="panel_moonrise">"Mondaufgang"</string>
-    <string name="panel_moonset">"Monduntergang"</string>
     <string name="panel_earth_distance">"Entfernung zur Erde · %1$s km"</string>
     <string name="panel_at">"%1$s um %2$s"</string>
     <string name="panel_biggest">"Größter Wert dieser zwei Wochen"</string>
@@ -106,19 +104,12 @@
         <item>"Letztes Viertel"</item>
         <item>"Abnehmende Sichel"</item>
     </string-array>
-    <string name="panel_full">"Nächster Vollmond"</string>
-    <string name="panel_new">"Nächster Neumond"</string>
-    <string name="panel_last_lunar">"Letzte sichtbare Mondfinsternis"</string>
-    <string name="panel_last_solar">"Letzte sichtbare Sonnenfinsternis"</string>
     <string name="panel_rise_def">"Der obere Sonnenrand steigt über einen freien Horizont."</string>
     <string name="panel_set_def">"Der obere Sonnenrand sinkt unter einen freien Horizont."</string>
     <string name="panel_noon_def">"Die Sonne passiert den örtlichen Meridian."</string>
     <string name="panel_twilight_rising">"Die aufgehende Sonne erreicht %1$d° unter dem Horizont."</string>
     <string name="panel_twilight_setting">"Die untergehende Sonne erreicht %1$d° unter dem Horizont."</string>
     <string name="panel_edge_def">"Der Sonnenmittelpunkt passiert %1$d° relativ zum Horizont."</string>
-    <string name="panel_next_total">"Nächste totale Mondfinsternis"</string>
-    <string name="panel_next_partial">"Nächste partielle Mondfinsternis"</string>
-    <string name="panel_next_penumbral">"Nächste Halbschatten-Mondfinsternis"</string>
     <string name="panel_mostly">"Überwiegend jahreszeitlich"</string>
     <string name="panel_partly">"Teilweise jahreszeitlich"</string>
     <string name="panel_ends">"Im Vergleich zu den eigenen Extremwerten der Station"</string>
@@ -139,10 +130,6 @@
     <string name="panel_season_equal">"Die jährliche Änderung ist etwa so groß wie die tägliche Tide."</string>
     <string name="panel_season_river">"Der Wasserstand bei %1$s schwankt im Jahresverlauf viel stärker als im Tagesverlauf. Abfluss, Regen und Wind können die gesamte tägliche Tide anheben oder absenken."</string>
     <string name="panel_season_tide">"Der Wasserstand bei %1$s folgt einer täglichen Tide und einem Jahreszyklus von vergleichbarer Größe. Die Zeitpunkte von Hoch- und Niedrigwasser bleiben bei wechselndem saisonalem Wasserstand vorhersagbar."</string>
-    <string name="panel_spring_explain">"Sonne und Mond ziehen entlang derselben Linie. Ihre gemeinsame Wirkung vergrößert meist den Tidenhub."</string>
-    <string name="panel_neap_explain">"Bei Halbmond ziehen Sonne und Mond im rechten Winkel zueinander. Der Tidenhub wird meist kleiner."</string>
-    <string name="panel_perigee_explain">"Der Mond befindet sich nahe seinem erdnächsten Punkt, wo seine Gezeitenkraft stärker ist."</string>
-    <string name="panel_apogee_explain">"Der Mond befindet sich nahe seinem erdfernsten Punkt, wo seine Gezeitenkraft schwächer ist."</string>
     <string-array name="panel_phase_explanation">
         <item>"Der Mond steht nahezu zwischen Erde und Sonne."</item>
         <item>"Eine wachsende Sichel der sonnenbeschienenen Mondhälfte zeigt zur Erde."</item>
@@ -307,4 +294,5 @@
     <string name="detail_add_to_calendar">"Zum Kalender hinzufügen"</string>
     <string name="kind_tide">"Gezeiten"</string>
     <string name="kind_current">"Strömung"</string>
+    <string name="panel_show_time">"Diesen Zeitpunkt anzeigen"</string>
 </resources>

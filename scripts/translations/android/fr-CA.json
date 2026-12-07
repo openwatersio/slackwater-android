@@ -84,8 +84,6 @@
   "panel_reference": "Estimé à partir des marées de référence",
   "panel_daylight": "%1$d h %2$d min de jour",
   "panel_lit": "%1$d %% éclairée",
-  "panel_moonrise": "Lever de la lune",
-  "panel_moonset": "Coucher de la lune",
   "panel_earth_distance": "Distance de la Terre · %1$s km",
   "panel_at": "%1$s à %2$s",
   "panel_biggest": "Le plus grand de la quinzaine",
@@ -106,19 +104,12 @@
     "Dernier quartier",
     "Dernier croissant"
   ],
-  "panel_full": "Prochaine pleine lune",
-  "panel_new": "Prochaine nouvelle lune",
-  "panel_last_lunar": "Dernière éclipse lunaire visible",
-  "panel_last_solar": "Dernière éclipse solaire visible",
   "panel_rise_def": "Le bord supérieur du Soleil apparaît au-dessus d’un horizon dégagé.",
   "panel_set_def": "Le bord supérieur du Soleil disparaît sous un horizon dégagé.",
   "panel_noon_def": "Le Soleil traverse le méridien local.",
   "panel_twilight_rising": "Le Soleil montant se trouve à %1$d° sous l’horizon.",
   "panel_twilight_setting": "Le Soleil descendant se trouve à %1$d° sous l’horizon.",
   "panel_edge_def": "Le centre du Soleil franchit %1$d° par rapport à l’horizon.",
-  "panel_next_total": "Prochaine éclipse lunaire totale",
-  "panel_next_partial": "Prochaine éclipse lunaire partielle",
-  "panel_next_penumbral": "Prochaine éclipse lunaire pénombrale",
   "panel_mostly": "Surtout saisonnier",
   "panel_partly": "En partie saisonnier",
   "panel_ends": "Par rapport aux limites de cette station",
@@ -139,10 +130,6 @@
   "panel_season_equal": "La variation annuelle est comparable à la marée quotidienne.",
   "panel_season_river": "À %1$s, le niveau d’eau varie bien davantage au fil de l’année qu’au cours d’une journée. Le ruissellement, les précipitations et le vent peuvent déplacer toute la marée quotidienne.",
   "panel_season_tide": "À %1$s, la marée quotidienne et le cycle annuel sont de taille comparable. L’heure de pleine ou basse mer reste prévisible malgré la variation saisonnière.",
-  "panel_spring_explain": "Les attractions du Soleil et de la Lune sont alignées. Leurs effets combinés tendent à accroître le marnage.",
-  "panel_neap_explain": "Au quartier, les attractions du Soleil et de la Lune forment un angle droit. Le marnage tend à diminuer.",
-  "panel_perigee_explain": "La Lune est près de son point le plus proche de la Terre, où son effet sur les marées est plus fort.",
-  "panel_apogee_explain": "La Lune est près de son point le plus éloigné de la Terre, où son effet sur les marées est plus faible.",
   "panel_phase_explanation": [
     "La Lune se situe presque entre la Terre et le Soleil.",
     "Un croissant de plus en plus large de la moitié éclairée fait face à la Terre.",
@@ -306,5 +293,6 @@
   "detail_print_table": "Imprimer le tableau",
   "detail_add_to_calendar": "Ajouter au calendrier",
   "kind_tide": "Marée",
-  "kind_current": "Courant"
+  "kind_current": "Courant",
+  "panel_show_time": "Afficher ce moment"
 }

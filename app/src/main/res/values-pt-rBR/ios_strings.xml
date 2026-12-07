@@ -408,4 +408,30 @@
         <item quantity="other">"Offline, faltam %1$d downloads"</item>
     </plurals>
     <string name="footer_supporter">"Apoiador do Slackwater"</string>
+    <string name="moon_rise">"Nascer"</string>
+    <string name="moon_set">"Pôr"</string>
+    <string name="moon_next_full">"Próxima cheia"</string>
+    <string name="moon_next_new">"Próxima nova"</string>
+    <string name="moon_last_lunar">"Último eclipse lunar"</string>
+    <string name="moon_last_solar">"Último eclipse solar"</string>
+    <string name="moon_next_lunar">"Próximo eclipse lunar"</string>
+    <string name="moon_then">"Depois"</string>
+    <string name="moon_none_visible">"Nenhum visível daqui."</string>
+    <string name="moon_distance">"Distância da Terra"</string>
+    <string name="moon_tidal_range">"Amplitude das marés"</string>
+    <string name="moon_solar_partial">"Eclipse solar parcial"</string>
+    <string name="moon_solar_annular">"Eclipse solar anular"</string>
+    <string name="moon_solar_total">"Eclipse solar total"</string>
+    <string name="moon_closest_on">"mais próxima %1$s"</string>
+    <string name="moon_farthest_on">"mais distante %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Na lua nova ou cheia, os efeitos do Sol e da Lua se reforçam, aumentando a amplitude das marés. Perto do perigeu, a Lua está mais próxima e seu efeito é mais forte: preamares mais altas e baixa-mares mais baixas do que numa maré de sizígia no apogeu."</string>
+    <string name="moon_tide_apogean_spring">"Na lua nova ou cheia, os efeitos do Sol e da Lua se reforçam, aumentando a amplitude das marés. Perto do apogeu, a Lua está mais distante e seu efeito é mais fraco: preamares mais baixas e baixa-mares mais altas do que numa maré de sizígia no perigeu."</string>
+    <string name="moon_tide_perigean_neap">"Nos quartos da Lua, os efeitos do Sol e da Lua se compensam parcialmente, reduzindo a amplitude das marés. Perto do perigeu, o efeito mais forte da Lua próxima atenua essa redução."</string>
+    <string name="moon_tide_apogean_neap">"Nos quartos da Lua, os efeitos do Sol e da Lua se compensam parcialmente, reduzindo a amplitude das marés. Perto do apogeu, o efeito mais fraco da Lua distante reduz ainda mais a amplitude."</string>
+    <string name="moon_tide_perigean">"A Lua está perto do perigeu, seu ponto mais próximo da Terra. Seu efeito mais forte tende a aumentar a amplitude das marés, elevando as preamares e baixando as baixa-mares em comparação com o apogeu."</string>
+    <string name="moon_tide_apogean">"A Lua está perto do apogeu, seu ponto mais distante da Terra. Seu efeito mais fraco tende a reduzir a amplitude das marés, baixando as preamares e elevando as baixa-mares em comparação com o perigeu."</string>
+    <string name="moon_tide_spring">"O Sol e a Lua se alinham, reforçando os efeitos um do outro nas marés. A amplitude maior tende a trazer preamares mais altas e baixa-mares mais baixas."</string>
+    <string name="moon_tide_neap">"O Sol e a Lua estão em ângulo reto, então seus efeitos nas marés se compensam parcialmente. A amplitude menor tende a trazer preamares mais baixas e baixa-mares mais altas."</string>
+    <string name="moon_tide_changing">"Entre sizígia e quadratura, a amplitude das marés muda. A distância da Lua também importa: mais próxima no perigeu, tende a aumentar a amplitude; mais distante no apogeu, a reduzi-la."</string>
 </resources>

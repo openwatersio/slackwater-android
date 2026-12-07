@@ -409,4 +409,30 @@
         <item quantity="other">"Far loidhne, %1$d ri luchdadh a-nuas fhathast"</item>
     </plurals>
     <string name="footer_supporter">"Neach-taice Slackwater"</string>
+    <string name="moon_rise">"Èirigh"</string>
+    <string name="moon_set">"Laighe"</string>
+    <string name="moon_next_full">"An ath ghealach làn"</string>
+    <string name="moon_next_new">"An ath ghealach ùr"</string>
+    <string name="moon_last_lunar">"An dùbhradh gealaich mu dheireadh"</string>
+    <string name="moon_last_solar">"An dùbhradh grèine mu dheireadh"</string>
+    <string name="moon_next_lunar">"An ath dhùbhradh gealaich"</string>
+    <string name="moon_then">"An uairsin"</string>
+    <string name="moon_none_visible">"Chan fhaicear gin às an seo."</string>
+    <string name="moon_distance">"Astar on Talamh"</string>
+    <string name="moon_tidal_range">"Raon an t-siùil-mhara"</string>
+    <string name="moon_solar_partial">"Leth-dhùbhradh na grèine"</string>
+    <string name="moon_solar_annular">"Dùbhradh fàinneach na grèine"</string>
+    <string name="moon_solar_total">"Làn-dùbhradh na grèine"</string>
+    <string name="moon_closest_on">"as fhaisge %1$s"</string>
+    <string name="moon_farthest_on">"as fhaide air falbh %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"Aig gealach ùr no gealach làn, neartaichidh a\' ghrian \'s a\' ghealach a chèile, a\' leudachadh raon an t-siùil-mhara. Faisg air peirigidh tha a\' ghealach nas fhaisge, mar sin tha a buaidh air an t-seòl-mara nas treasa: muir-làn nas àirde is muir-tràigh nas ìsle na aig reothart apoigidh."</string>
+    <string name="moon_tide_apogean_spring">"Aig gealach ùr no gealach làn, neartaichidh a\' ghrian \'s a\' ghealach a chèile, a\' leudachadh raon an t-siùil-mhara. Faisg air apoigidh tha a\' ghealach nas fhaide air falbh, mar sin tha a buaidh air an t-seòl-mara nas laige: muir-làn nas ìsle is muir-tràigh nas àirde na aig reothart peirigidh."</string>
+    <string name="moon_tide_perigean_neap">"Aig ceathramh gealaich, tha buaidh na grèine \'s na gealaich air an t-seòl-mara a\' dol an aghaidh a chèile gu ìre, a\' lùghdachadh an raoin. Faisg air peirigidh, cuiridh buaidh nas treasa na gealaich, \'s i nas fhaisge, an aghaidh cuid de lùghdachadh na conntraighe."</string>
+    <string name="moon_tide_apogean_neap">"Aig ceathramh gealaich, tha buaidh na grèine \'s na gealaich air an t-seòl-mara a\' dol an aghaidh a chèile gu ìre, a\' lùghdachadh an raoin. Faisg air apoigidh, lùghdaichidh buaidh nas laige na gealaich, \'s i nas fhaide air falbh, an raon nas motha buileach."</string>
+    <string name="moon_tide_perigean">"Tha a\' ghealach faisg air an peirigidh, an t-àite as fhaisge air an Talamh. Le a buaidh nas làidire air an t-seòl-mara, bidh an raon nas leatha mar as trice, le làin nas àirde is tràighean nas ìsle na aig an apoigidh."</string>
+    <string name="moon_tide_apogean">"Tha a\' ghealach faisg air an apoigidh, an t-àite as fhaide air falbh on Talamh. Le a buaidh nas laige air an t-seòl-mara, bidh an raon nas cumhainge mar as trice, le làin nas ìsle is tràighean nas àirde na aig an peirigidh."</string>
+    <string name="moon_tide_spring">"Tha a\' ghrian is a\' ghealach ann an loidhne, a\' neartachadh buaidh a chèile air an t-seòl-mara. Leis an raon nas leatha, bidh làin nas àirde is tràighean nas ìsle ann mar as trice."</string>
+    <string name="moon_tide_neap">"Tha a\' ghrian is a\' ghealach aig ceart-cheàrn, mar sin tha am buaidhean air an t-seòl-mara a\' cur an aghaidh a chèile gu ìre. Leis an raon nas cumhainge, bidh làin nas ìsle is tràighean nas àirde ann mar as trice."</string>
+    <string name="moon_tide_changing">"Eadar reothart is conntraigh, tha raon an t-siùil-mhara ag atharrachadh. Tha astar na gealaich cudromach cuideachd: nas fhaisge aig peirigidh, leudaichidh e an raon mar as trice; nas fhaide air falbh aig apoigidh, lùghdaichidh e e."</string>
 </resources>

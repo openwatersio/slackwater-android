@@ -84,8 +84,6 @@
     <string name="panel_reference">"基準地点の潮汐から推定"</string>
     <string name="panel_daylight">"日照時間%1$d時間%2$d分"</string>
     <string name="panel_lit">"照らされている割合%1$d%%"</string>
-    <string name="panel_moonrise">"月の出"</string>
-    <string name="panel_moonset">"月の入り"</string>
     <string name="panel_earth_distance">"地球からの距離 · %1$s km"</string>
     <string name="panel_at">"%2$sの%1$s"</string>
     <string name="panel_biggest">"この2週間で最大"</string>
@@ -106,19 +104,12 @@
         <item>"下弦"</item>
         <item>"欠けていく三日月"</item>
     </string-array>
-    <string name="panel_full">"次の満月"</string>
-    <string name="panel_new">"次の新月"</string>
-    <string name="panel_last_lunar">"前回の観測可能な月食"</string>
-    <string name="panel_last_solar">"前回の観測可能な日食"</string>
     <string name="panel_rise_def">"太陽の上端が、遮るもののない水平線の上に出ます。"</string>
     <string name="panel_set_def">"太陽の上端が、遮るもののない水平線の下に沈みます。"</string>
     <string name="panel_noon_def">"太陽がその地点の子午線を通過します。"</string>
     <string name="panel_twilight_rising">"昇る太陽が水平線の下%1$d°に達します。"</string>
     <string name="panel_twilight_setting">"沈む太陽が水平線の下%1$d°に達します。"</string>
     <string name="panel_edge_def">"太陽の中心が水平線を基準に%1$d°を通過します。"</string>
-    <string name="panel_next_total">"次の皆既月食"</string>
-    <string name="panel_next_partial">"次の部分月食"</string>
-    <string name="panel_next_penumbral">"次の半影月食"</string>
     <string name="panel_mostly">"主に季節変動"</string>
     <string name="panel_partly">"一部は季節変動"</string>
     <string name="panel_ends">"この観測地点の両極値との比較"</string>
@@ -139,10 +130,6 @@
     <string name="panel_season_equal">"年間の変動は日々の潮汐とほぼ同じ大きさです。"</string>
     <string name="panel_season_river">"%1$sの水位は、1日の間より年間ではるかに大きく変動します。流出水、降雨、風により、その日の潮位全体が上下することがあります。"</string>
     <string name="panel_season_tide">"%1$sの水位は、同程度の大きさの日々の潮汐と年間の周期に従います。季節によって水位が変化しても、満潮・干潮の時刻は予測可能です。"</string>
-    <string name="panel_spring_explain">"太陽と月が同じ直線上で引力を及ぼし、その相乗効果で潮差が大きくなる傾向があります。"</string>
-    <string name="panel_neap_explain">"上弦・下弦の月では、太陽と月が直角方向に引力を及ぼします。潮差は小さくなる傾向があります。"</string>
-    <string name="panel_perigee_explain">"月は地球に最も近い点の付近にあり、潮汐を起こす力が強くなります。"</string>
-    <string name="panel_apogee_explain">"月は地球から最も遠い点の付近にあり、潮汐を起こす力が弱くなります。"</string>
     <string-array name="panel_phase_explanation">
         <item>"月は地球と太陽のほぼ中間にあります。"</item>
         <item>"太陽に照らされた月の半球のうち、地球に向いた三日月状の部分が大きくなります。"</item>
@@ -307,4 +294,5 @@
     <string name="detail_add_to_calendar">"カレンダーに追加"</string>
     <string name="kind_tide">"潮汐"</string>
     <string name="kind_current">"潮流"</string>
+    <string name="panel_show_time">"この時刻を表示"</string>
 </resources>

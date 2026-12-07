@@ -8,6 +8,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import io.openwaters.slackwater.*
 import io.openwaters.almanac.*
+import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.prediction.*
 import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.core.timeline.*
@@ -180,7 +181,7 @@ class SummaryConformanceTest {
     @Test fun moonJumpClosesTheSheetAndGoesToTheNightOfTheNextFullMoon() {
         mount(PredictionSeries.Derived(emptyList()), StationKind.DerivedGate, TimelineMode.CONTINUOUS)
         compose.onNodeWithText("Moon").performClick()
-        val matcher = hasText("Next full Moon", substring = true) and hasClickAction()
+        val matcher = hasTestTag("moon-next-full") and hasClickAction()
         compose.waitUntil(30_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         val target = compose.onNode(matcher)
         target.performScrollTo().performClick()
@@ -192,4 +193,51 @@ class SummaryConformanceTest {
         }
     }
 
+    @Test fun moonSheetRowsAreGroupedAndSayWhatTheyOpen() {
+        mount(PredictionSeries.Derived(emptyList()), StationKind.DerivedGate, TimelineMode.CONTINUOUS)
+        compose.onNodeWithText("Moon").performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("moon-next-solar").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("moon-tide-label").assertExists()
+        val strings = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        // Each row with a time is one button whose action names what it does. Rise and set are rows with a time only
+        // on a day the Moon does rise or set here.
+        val events = moonEvents(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant(), Observer(49.1, -123.2))
+        val horizon = listOfNotNull("moon-rise".takeIf { events.any { it.kind == MoonEventKind.RISE } },
+            "moon-set".takeIf { events.any { it.kind == MoonEventKind.SET } })
+        for (tag in horizon + listOf("moon-next-full", "moon-next-new", "moon-next-solar", "moon-perigee", "moon-apogee")) {
+            val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
+            val click = node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsActions.OnClick) { null }
+            assertEquals("$tag action", strings.getString(R.string.panel_show_time), click?.label)
+        }
+        // The next full moon falls in the selected year, so its date leaves the year out; the next solar eclipse
+        // seen from here does not.
+        val year = date.year.toString()
+        fun spoken(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config
+            .getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.joinToString(" ")
+        val full = searchMoonPhases(now, now.plus(Duration.ofDays(32))).first { it.phase == MoonPhaseName.FULL }
+        assertEquals(date.year, full.time.atZone(zone).year)
+        assertFalse(spoken("moon-next-full"), spoken("moon-next-full").contains(year))
+        val solar = nextSolarEclipse(now, Observer(49.1, -123.2))
+        assertTrue(solar.peak.atZone(zone).year != date.year)
+        assertTrue(spoken("moon-next-solar"), spoken("moon-next-solar").contains(solar.peak.atZone(zone).year.toString()))
+        // The orbit's ends are labelled and read as "closest" and "farthest" with their dates.
+        compose.onNode(hasTestTag("moon-perigee") and hasContentDescription(strings.getString(R.string.moon_closest_on, "").trim(), substring = true)).assertExists()
+        compose.onNode(hasTestTag("moon-apogee") and hasContentDescription(strings.getString(R.string.moon_farthest_on, "").trim(), substring = true)).assertExists()
+    }
+
+    @Test fun theOrbitsFarthestLabelGoesToApogee() {
+        mount(PredictionSeries.Derived(emptyList()), StationKind.DerivedGate, TimelineMode.CONTINUOUS)
+        compose.onNodeWithText("Moon").performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("moon-apogee").fetchSemanticsNodes().isNotEmpty() }
+        // The apogee nearest the selected instant falls inside this timeline's window; the perigee falls before it.
+        val apogee = moonApsides(now.minus(Duration.ofDays(31)), now.plus(Duration.ofDays(31)))
+            .filter { it.kind == MoonApsisKind.APOGEE }.minBy { Duration.between(it.time, now).abs() }
+        assertTrue(apogee.time > window.start)
+        compose.onNodeWithTag("moon-apogee").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("moon-apogee").fetchSemanticsNodes().isEmpty() }
+        compose.runOnIdle {
+            val requested = timeline.state.move?.to ?: timeline.state.selected
+            assertTrue("apogee ${apogee.time}, requested $requested", Duration.between(apogee.time, requested).abs() <= Duration.ofMinutes(1))
+        }
+    }
 }

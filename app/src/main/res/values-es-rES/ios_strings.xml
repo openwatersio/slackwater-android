@@ -407,4 +407,30 @@
         <item quantity="other">"Sin conexión, quedan %1$d por descargar"</item>
     </plurals>
     <string name="footer_supporter">"Colaborador de Slackwater"</string>
+    <string name="moon_rise">"Salida"</string>
+    <string name="moon_set">"Puesta"</string>
+    <string name="moon_next_full">"Próxima luna llena"</string>
+    <string name="moon_next_new">"Próxima luna nueva"</string>
+    <string name="moon_last_lunar">"Último eclipse lunar"</string>
+    <string name="moon_last_solar">"Último eclipse solar"</string>
+    <string name="moon_next_lunar">"Próximo eclipse lunar"</string>
+    <string name="moon_then">"Después"</string>
+    <string name="moon_none_visible">"Ninguno visible desde aquí."</string>
+    <string name="moon_distance">"Distancia a la Tierra"</string>
+    <string name="moon_tidal_range">"Amplitud de marea"</string>
+    <string name="moon_solar_partial">"Eclipse solar parcial"</string>
+    <string name="moon_solar_annular">"Eclipse solar anular"</string>
+    <string name="moon_solar_total">"Eclipse solar total"</string>
+    <string name="moon_closest_on">"más cercano %1$s"</string>
+    <string name="moon_farthest_on">"más lejano %1$s"</string>
+    <string name="moon_when">"%1$s · %2$s"</string>
+    <string name="moon_tide_perigean_spring">"En luna nueva o llena, el Sol y la Luna refuerzan mutuamente sus efectos y amplían la amplitud de marea. Cerca del perigeo, la Luna está más cerca y su efecto de marea es mayor: pleamares más altas y bajamares más bajas que durante una marea viva de apogeo."</string>
+    <string name="moon_tide_apogean_spring">"En luna nueva o llena, el Sol y la Luna refuerzan mutuamente sus efectos y amplían la amplitud de marea. Cerca del apogeo, la Luna está más lejos y su efecto de marea es menor: pleamares más bajas y bajamares más altas que durante una marea viva de perigeo."</string>
+    <string name="moon_tide_perigean_neap">"En cuarto lunar, los efectos de marea del Sol y la Luna se compensan en parte y reducen la amplitud. Cerca del perigeo, el efecto mayor de la Luna más cercana contrarresta parte de la reducción propia de la marea muerta."</string>
+    <string name="moon_tide_apogean_neap">"En cuarto lunar, los efectos de marea del Sol y la Luna se compensan en parte y reducen la amplitud. Cerca del apogeo, el efecto menor de la Luna más lejana la reduce aún más."</string>
+    <string name="moon_tide_perigean">"La Luna está cerca del perigeo, su punto más cercano a la Tierra. Su efecto de marea más fuerte tiende a ampliar la amplitud, con pleamares más altas y bajamares más bajas que en el apogeo."</string>
+    <string name="moon_tide_apogean">"La Luna está cerca del apogeo, su punto más lejano de la Tierra. Su efecto de marea más débil tiende a reducir la amplitud, con pleamares más bajas y bajamares más altas que en el perigeo."</string>
+    <string name="moon_tide_spring">"El Sol y la Luna están alineados y refuerzan mutuamente sus efectos de marea. La mayor amplitud tiende a producir pleamares más altas y bajamares más bajas."</string>
+    <string name="moon_tide_neap">"El Sol y la Luna forman un ángulo recto, por lo que sus efectos de marea se compensan en parte. La menor amplitud tiende a producir pleamares más bajas y bajamares más altas."</string>
+    <string name="moon_tide_changing">"Entre las alineaciones de marea viva y muerta, la amplitud de marea está cambiando. La distancia de la Luna también importa: más cerca en el perigeo tiende a ampliarla y más lejos en el apogeo, a reducirla."</string>
 </resources>

@@ -150,8 +150,9 @@ internal fun DetailSummary(
     val observer = remember(station) { Observer(station.latitude, station.longitude) }
     val sky = rememberMoonContext(day, zone, observer)
     val lunar = sky.lunar.firstOrNull { selected >= it.p1 && selected <= it.p4 }
+    val solarNow = sky.solar.firstOrNull { selected >= it.c1 && selected <= it.c4 }
     val eclipse = when {
-        sky.solar.any { selected >= it.c1 && selected <= it.c4 } -> stringResource(R.string.panel_solar_eclipse)
+        solarNow != null -> stringResource(R.string.panel_solar_eclipse)
         lunar?.kind == LunarEclipseKind.TOTAL -> stringResource(R.string.panel_total_eclipse)
         lunar?.kind == LunarEclipseKind.PARTIAL -> stringResource(R.string.panel_partial_eclipse)
         lunar != null -> stringResource(R.string.panel_penumbra)
@@ -159,21 +160,8 @@ internal fun DetailSummary(
     }
     val moonName = eclipse ?: phase?.let(phases::get).orEmpty()
     val lit = stringResource(R.string.panel_lit, ((moon?.fraction ?: 0.0) * 100).roundToInt())
-    val ordinaryTide = when (phase) {
-        0, 4 -> stringResource(R.string.panel_spring)
-        2, 6 -> stringResource(R.string.panel_neap)
-        else -> lit
-    }
-    val apsis = sky.apsides.minByOrNull { Duration.between(it.time, selected).abs() }
-        ?.takeIf { Duration.between(it.time, selected).abs() <= Duration.ofDays(2) }
-    val moonCaption = if (apsis == null) ordinaryTide else {
-        val perigee = apsis.kind == MoonApsisKind.PERIGEE
-        stringResource(when (phase) {
-            0, 4 -> if (perigee) R.string.panel_perigean_spring else R.string.panel_apogean_spring
-            2, 6 -> if (perigee) R.string.panel_perigean_neap else R.string.panel_apogean_neap
-            else -> if (perigee) R.string.panel_perigean else R.string.panel_apogean
-        })
-    }
+    val moonTide = moonTide(phase, sky.apsides, selected)
+    val moonCaption = moonTide.label?.let { stringResource(it) } ?: lit
     val solar = remember(timeline.days) {
         timeline.days.flatMap { listOfNotNull(it.sunrise?.let { t -> t to R.string.panel_rise }, it.sunset?.let { t -> t to R.string.panel_set }) }.sortedBy { it.first }
     }
@@ -268,24 +256,15 @@ internal fun DetailSummary(
                         })
                         Text(stringResource(if (ratio >= 3) R.string.panel_season_river else R.string.panel_season_tide, station.name))
                     }
-                } else if (open != Sheet.WATER) {
-                    Text(if (open == Sheet.MOON) moonName else sunValue, style = MaterialTheme.typography.headlineMedium)
-                    if (open == Sheet.MOON && moon != null) MoonDisc(selected, observer, moon, eclipse)
-                    Text(if (open == Sheet.MOON) listOf(lit, moonCaption).distinct().joinToString(" · ") else sunCaption)
-                    if (open == Sheet.MOON && phase != null) {
-                        Text(stringArrayResource(R.array.panel_phase_explanation)[phase])
-                        when (phase) {
-                            0, 4 -> Text(stringResource(R.string.panel_spring_explain))
-                            2, 6 -> Text(stringResource(R.string.panel_neap_explain))
-                        }
-                        apsis?.let { Text(stringResource(if (it.kind == MoonApsisKind.PERIGEE) R.string.panel_perigee_explain else R.string.panel_apogee_explain)) }
+                } else if (open == Sheet.MOON) {
+                    MoonSheet(moonName, phase, moonTide, lunar, solarNow != null, selected, station, zone, ::jump)
+                } else if (open == Sheet.SUN) {
+                    Text(sunValue, style = MaterialTheme.typography.headlineMedium)
+                    Text(sunCaption)
+                    listOfNotNull(solar.lastOrNull { it.first < selected }, next).forEach { (time, label) ->
+                        TextButton(onClick = { jump(time) }) { Text(stringResource(label) + " · " + stamp.format(time)) }
                     }
-                    if (open == Sheet.SUN) {
-                        listOfNotNull(solar.lastOrNull { it.first < selected }, next).forEach { (time, label) ->
-                            TextButton(onClick = { jump(time) }) { Text(stringResource(label) + " · " + stamp.format(time)) }
-                        }
-                    }
-                    SummarySkyFacts(open == Sheet.MOON, selected, station, zone, stamp, ::jump)
+                    SummarySkyFacts(selected, station, zone, stamp, ::jump)
                 }
             }
         }
