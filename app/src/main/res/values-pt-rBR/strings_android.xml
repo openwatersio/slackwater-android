@@ -57,6 +57,8 @@
     <string name="detail_lags">"Atrasos do estofo"</string>
     <string name="detail_lag_value">"%1$d min após a preamar · %2$d min após a baixa-mar"</string>
     <string name="detail_prediction">"Previsão"</string>
+    <string name="detail_latest_observation">"Última observação: %1$s · %2$s"</string>
+    <string name="detail_chs_observations_credit">"Medições preliminares do Serviço Hidrográfico Canadense."</string>
     <string name="detail_fitted">"Calculada neste dispositivo com base em observações salvas"</string>
     <string name="detail_official">"Previsões oficiais do CHS baixadas para uso offline"</string>
     <string name="detail_derived">"Apenas horários estimados de estofo. Não há previsão de velocidade para esta passagem."</string>

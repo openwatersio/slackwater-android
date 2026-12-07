@@ -55,6 +55,8 @@
   "detail_lags": "Retardos de estoa",
   "detail_lag_value": "%1$d min después de la pleamar · %2$d min después de la bajamar",
   "detail_prediction": "Predicción",
+  "detail_latest_observation": "Última observación: %1$s · %2$s",
+  "detail_chs_observations_credit": "Mediciones preliminares del Servicio Hidrográfico de Canadá.",
   "detail_fitted": "Calculada en este dispositivo a partir de observaciones guardadas",
   "detail_official": "Predicciones oficiales de CHS descargadas para uso sin conexión",
   "detail_derived": "Solo horas estimadas de estoa. No hay predicción de velocidad para este paso.",

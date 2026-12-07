@@ -53,6 +53,8 @@
   "detail_lags": "Forsinkelse af strømskifte",
   "detail_lag_value": "%1$d min efter højvande · %2$d min efter lavvande",
   "detail_prediction": "Forudsigelse",
+  "detail_latest_observation": "Seneste måling: %1$s · %2$s",
+  "detail_chs_observations_credit": "Foreløbige målinger fra den canadiske hydrografiske tjeneste.",
   "detail_fitted": "Beregnet på denne enhed ud fra gemte observationer",
   "detail_official": "Officielle CHS-forudsigelser hentet til offlinebrug",
   "detail_derived": "Kun anslåede tidspunkter for strømskifte. Ingen hastighedsforudsigelse er tilgængelig for dette stræde.",

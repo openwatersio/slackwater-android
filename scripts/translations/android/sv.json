@@ -53,6 +53,8 @@
   "detail_lags": "Strömkantringens fördröjning",
   "detail_lag_value": "%1$d min efter högvatten · %2$d min efter lågvatten",
   "detail_prediction": "Prognos",
+  "detail_latest_observation": "Senaste mätning: %1$s · %2$s",
+  "detail_chs_observations_credit": "Preliminära mätvärden från Kanadas hydrografiska tjänst.",
   "detail_fitted": "Beräknad på den här enheten från sparade observationer",
   "detail_official": "Officiella CHS-prognoser nedladdade för offlinebruk",
   "detail_derived": "Endast uppskattade tider för strömkantring. Ingen hastighetsprognos finns för det här sundet.",

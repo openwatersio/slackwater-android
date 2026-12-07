@@ -23,6 +23,7 @@ import io.openwaters.slackwater.CurrentEventKind
 import io.openwaters.slackwater.ExtremeKind
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.alerts.*
+import io.openwaters.slackwater.android.core.downloads.ObservationGauge
 import io.openwaters.slackwater.android.core.planning.AlertTrigger
 import io.openwaters.slackwater.android.core.prediction.*
 import io.openwaters.slackwater.android.core.station.*
@@ -288,6 +289,13 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
     val threshold = prefs.effectiveThresholdKn(station.id)
     val supportsAlerts = cap.supports(PredictionPurpose.ALERT)
     val units = prefs.heightUnits()
+    val gauge = when {
+        series !is PredictionSeries.Tide -> null
+        station.chsObservationsAvailable -> ObservationGauge.Chs(station.id.value.removePrefix("chs/"))
+        else -> metadata?.observationGauge?.takeIf { it.station == station.id.value }
+    }
+    val readObservations = state.coverage.start <= state.now && state.coverage.end >= state.now.minusSeconds(86_400)
+    val observed = rememberTideObservations(gauge.takeIf { readObservations })
     DetailAlertControls(units) { rules, edit ->
         val base = remember(series, cap, state.now, threshold) {
             val next = when (series) {
@@ -332,8 +340,10 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
             approximate = cap == StationCapabilities.BOUNDED_CURRENT || cap == StationCapabilities.PROVISIONAL_CURRENT,
             chartModel = detail.ready.chartModel, modelYear = state.now.atZone(timeline.zone).year,
             showSky = prefs.showSky, fixedWindow = timeline.mode != TimelineMode.CONTINUOUS,
+            observations = observed?.points.orEmpty(),
             parked = parked?.epochSecond?.div(60) == state.selected.epochSecond / 60, bleed = PagePadding, paintStart = sideInsets.calculateStartPadding(direction),
             paintEnd = sideInsets.calculateEndPadding(direction), pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })
+        if (observed != null) TideObservationLegend(station, observed, units == HeightUnits.IMPERIAL)
         rotaryChart.view?.let { RotaryChartSwitch(it, rotaryChart.choose) }
         val active = state.selected.takeIf { state.motion == TimelineMotion.RESTING && (!state.home || parked?.epochSecond?.div(60) == it.epochSecond / 60) }
         // At the end of the source's prediction the alert line's row reads the end-of-prediction notice instead, over

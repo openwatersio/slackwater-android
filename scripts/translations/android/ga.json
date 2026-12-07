@@ -59,6 +59,8 @@
   "detail_lags": "Moilleanna uisce mhairbh",
   "detail_lag_value": "%1$d nóiméad tar éis lán mara · %2$d nóiméad tar éis lag trá",
   "detail_prediction": "Tuar",
+  "detail_latest_observation": "An bhreathnóireacht is déanaí: %1$s · %2$s",
+  "detail_chs_observations_credit": "Réamhléamha ó Sheirbhís Hidreagrafach Cheanada.",
   "detail_fitted": "Ríomhtha ar an ngléas seo ó bhreathnuithe sábháilte",
   "detail_official": "Tuar oifigiúil CHS íoslódáilte le húsáid as líne",
   "detail_derived": "Amanna measta uisce mhairbh amháin. Níl tuar luais ar fáil don chaolas seo.",

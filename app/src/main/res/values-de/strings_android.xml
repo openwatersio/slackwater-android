@@ -55,6 +55,8 @@
     <string name="detail_lags">"Verzögerung des Kenterns"</string>
     <string name="detail_lag_value">"%1$d min nach Hochwasser · %2$d min nach Niedrigwasser"</string>
     <string name="detail_prediction">"Vorhersage"</string>
+    <string name="detail_latest_observation">"Letzte Messung: %1$s · %2$s"</string>
+    <string name="detail_chs_observations_credit">"Vorläufige Messwerte des kanadischen hydrographischen Dienstes."</string>
     <string name="detail_fitted">"Auf diesem Gerät aus gespeicherten Beobachtungen berechnet"</string>
     <string name="detail_official">"Offizielle CHS-Vorhersagen zur Offlinenutzung heruntergeladen"</string>
     <string name="detail_derived">"Nur geschätzte Kenterzeiten. Für diese Durchfahrt ist keine Geschwindigkeitsvorhersage verfügbar."</string>

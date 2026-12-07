@@ -20,6 +20,7 @@ data class StationIdentity(
     val source: String? = null,
     val license: String? = null,
     val legacyId: StationId? = null,
+    val chsObservationsAvailable: Boolean = false,
 )
 
 private val providerNames = mapOf(

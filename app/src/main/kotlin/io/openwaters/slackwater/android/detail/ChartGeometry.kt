@@ -1,6 +1,7 @@
 package io.openwaters.slackwater.android.detail
 
 import android.graphics.*
+import io.openwaters.slackwater.TidePoint
 import io.openwaters.slackwater.android.core.timeline.*
 import io.openwaters.slackwater.android.core.station.*
 import java.time.*
@@ -14,13 +15,18 @@ internal data class ChartScale(val centre: Float, val half: Float) {
         abs(next.centre - centre) + next.half / padding > half * 0.97 || next.half < half * 0.65
 }
 
-internal fun ChartScene.fit(selected: Instant, width: Float, fixed: Boolean): ChartScale {
+internal fun ChartScene.fit(
+    selected: Instant, width: Float, fixed: Boolean, observations: List<TidePoint> = emptyList(),
+): ChartScale {
     if (derived) return ChartScale(0f, 1.05f)
     val radius = (max(3.0, width / 36.0) * 3600 + 3600).toLong()
     val visible =
         if (fixed) points else points.filter { abs(it.at.epochSecond - selected.epochSecond) <= radius }
-    val low = visible.minOfOrNull { it.value } ?: 0.0
-    val high = visible.maxOfOrNull { it.value } ?: 0.0
+    val measured = observations.filter { abs(it.time.epochSecond - selected.epochSecond) <= radius }
+    val predictedLow = visible.minOfOrNull { it.value } ?: 0.0
+    val predictedHigh = visible.maxOfOrNull { it.value } ?: 0.0
+    val low = minOf(predictedLow, measured.minOfOrNull(TidePoint::heightMetres) ?: predictedLow)
+    val high = maxOf(predictedHigh, measured.maxOfOrNull(TidePoint::heightMetres) ?: predictedHigh)
     return if (tide) ChartScale(
         ((high + low) / 2).toFloat(),
         max(0.01, (high - low) * 0.53).toFloat()
@@ -49,6 +55,7 @@ internal fun washFade(top: Float, bottom: Float): Shader =
         setLocalMatrix(Matrix().apply { setScale(1f, (bottom - top) / 256f); postTranslate(0f, top) })
     }
 private val blue = 0xff38bdf8.toInt()
+internal const val ObservationInk = 0xfff6eefc.toInt()
 
 /** The threshold pair's graph-blue opacity: light enough to sit behind the curve, still blue against the zero line. */
 internal const val PAIR_OPACITY = 0.5
@@ -311,6 +318,7 @@ internal class ChartDrawing(
         parked: Boolean,
         relativeDays: List<String>,
         offscreen: Boolean = false,
+        observations: List<TidePoint> = emptyList(),
     ) {
         val extra = if (reach) 20f else 0f
         val floor = 413f + extra
@@ -482,6 +490,19 @@ internal class ChartDrawing(
             }
         }
         pen.strokeCap = Paint.Cap.ROUND
+        var lastReading: TidePoint? = null
+        for (reading in observations) {
+            if (reading.time > end) break
+            val previous = lastReading
+            lastReading = reading
+            if (reading.time < start) continue
+            val px = x(reading.time)
+            val py = scale.y(reading.heightMetres)
+            disc(px, py, 1.25f, ObservationInk)
+            if (previous != null && reading.time <= previous.time.plusSeconds(30 * 60)) {
+                line(x(previous.time), scale.y(previous.heightMetres), px, py, ObservationInk, 2.5f)
+            }
+        }
         val rows = mutableMapOf<Int, Float>()
         val lastRight = mutableMapOf<Int, Float>()
         fun measured(

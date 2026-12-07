@@ -1,0 +1,129 @@
+package io.openwaters.slackwater.android.core.downloads
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import io.openwaters.slackwater.TidePoint
+import io.openwaters.slackwater.iwls.ChsChunk
+import io.openwaters.slackwater.iwls.HttpUrlConnectionTransport
+import io.openwaters.slackwater.iwls.IwlsClient
+import io.openwaters.slackwater.iwls.IwlsException
+import io.openwaters.slackwater.iwls.IwlsTransport
+import java.io.IOException
+import java.net.URI
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
+import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+sealed interface ObservationGauge {
+    data class Stillwell(val gauge: String, val station: String, val datum: String) : ObservationGauge
+    data class Chs(val code: String) : ObservationGauge
+}
+
+data class ObservedTide(val points: List<TidePoint>, val attribution: List<String>)
+
+class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionTransport(timeoutMillis = 15_000)) {
+    private val iwls = IwlsClient(transport)
+    private var chsHandle: Pair<String, String>? = null
+
+    suspend fun read(gauge: ObservationGauge, from: Instant, to: Instant): ObservedTide? =
+        withContext(Dispatchers.IO) {
+            try {
+                when (gauge) {
+                    is ObservationGauge.Stillwell -> stillwell(gauge, from, to)
+                    is ObservationGauge.Chs -> chs(gauge, from, to)
+                }?.takeIf { it.points.isNotEmpty() }
+            } catch (_: IOException) {
+                null
+            } catch (_: JsonParseException) {
+                null
+            } catch (_: IwlsException) {
+                null
+            }
+        }
+
+    private suspend fun stillwell(gauge: ObservationGauge.Stillwell, from: Instant, to: Instant): ObservedTide? {
+        if (!stillwellId.matches(gauge.gauge)) return null
+        val body = get("$STILLWELL/stations/${gauge.gauge}/levels?start=$from&end=$to&units=meters&step=raw")
+            ?.objectOrNull() ?: return null
+        val station = body.get("station")?.objectOrNull() ?: return null
+        if (station.string("id") != gauge.gauge || station.string("tide_station") != gauge.station ||
+            body.string("datum") != gauge.datum || body.string("frame") != "gauge" ||
+            body.string("status") == "offline") return null
+        val attribution = body.array("attribution")?.mapNotNull { it.stringOrNull()?.takeIf(String::isNotBlank) }.orEmpty()
+        if (attribution.isEmpty()) return null
+        val rows = body.array("levels") ?: return null
+        val points = readings(rows, from, to, "time", "level") {
+            it.string("flag") in stillwellFlags
+        }
+        return ObservedTide(points, attribution)
+    }
+
+    private suspend fun chs(gauge: ObservationGauge.Chs, from: Instant, to: Instant): ObservedTide? {
+        if (!chsCode.matches(gauge.code)) return null
+        val id = chsHandle?.takeIf { it.first == gauge.code }?.second ?: chsId(gauge.code) ?: return null
+        val rows = JsonParser.parseString(iwls.waterLevelObservations(id, ChsChunk(from, to)))
+            .takeIf(JsonElement::isJsonArray)?.asJsonArray ?: return null
+        val points = readings(rows, from, to, "eventDate", "value") {
+            it.string("qcFlagCode") in chsFlags
+        }
+        return ObservedTide(points, emptyList())
+    }
+
+    private suspend fun chsId(code: String): String? {
+        val rows = JsonParser.parseString(iwls.observationStation(code))
+            .takeIf(JsonElement::isJsonArray)?.asJsonArray ?: return null
+        val row = rows.mapNotNull(JsonElement::objectOrNull).singleOrNull { it.string("code") == code } ?: return null
+        val operating = row.get("operating")?.takeIf(JsonElement::isJsonPrimitive)?.asJsonPrimitive
+        if (operating?.isBoolean != true || !operating.asBoolean ||
+            row.array("timeSeries")?.any { it.objectOrNull()?.string("code") == "wlo" } != true) return null
+        return row.string("id")?.takeIf(chsHandleId::matches)?.also { chsHandle = code to it }
+    }
+
+    private suspend fun get(url: String): JsonElement? {
+        val response = transport.get(URI.create(url).toURL())
+        return response.body?.takeIf { response.status == 200 }?.let(JsonParser::parseString)
+    }
+
+    private companion object {
+        const val STILLWELL = "https://api.openwaters.io/water-levels"
+        val stillwellFlags = setOf("good", "preliminary")
+        val chsFlags = setOf("1", "2")
+        val stillwellId = Regex("[A-Za-z0-9_-]+/[A-Za-z0-9_-]+")
+        val chsCode = Regex("[0-9]{5}")
+        val chsHandleId = Regex("[A-Za-z0-9_-]+")
+    }
+}
+
+private fun readings(
+    rows: JsonArray,
+    from: Instant,
+    to: Instant,
+    timeField: String,
+    heightField: String,
+    keep: (JsonObject) -> Boolean,
+): List<TidePoint> {
+    val levels = sortedMapOf<Instant, TidePoint>()
+    for (entry in rows) {
+        val row = entry.objectOrNull()?.takeIf(keep) ?: continue
+        val text = row.string(timeField) ?: continue
+        val time = try { OffsetDateTime.parse(text).toInstant() } catch (_: DateTimeParseException) { continue }
+        val value = row.get(heightField)?.takeIf(JsonElement::isJsonPrimitive)?.asJsonPrimitive
+        val height = value?.takeIf { it.isNumber }?.asDouble ?: continue
+        // The renderer stores the centre and span of the plot as floats.
+        if (time in from..to && abs(height) <= Float.MAX_VALUE / 2.0) levels[time] = TidePoint(time, height)
+    }
+    return levels.values.toList()
+}
+
+private fun JsonElement.objectOrNull(): JsonObject? = takeIf(JsonElement::isJsonObject)?.asJsonObject
+private fun JsonElement.stringOrNull(): String? =
+    takeIf(JsonElement::isJsonPrimitive)?.asJsonPrimitive?.takeIf { it.isString }?.asString
+
+private fun JsonObject.string(key: String): String? = get(key)?.stringOrNull()
+private fun JsonObject.array(key: String): JsonArray? = get(key)?.takeIf(JsonElement::isJsonArray)?.asJsonArray

@@ -4,6 +4,7 @@ import io.openwaters.slackwater.android.stations.ROTATION_SYMBOL
 import io.openwaters.slackwater.android.core.tour.TourStep
 import android.text.format.DateFormat
 import android.content.res.Resources
+import io.openwaters.slackwater.TidePoint
 import io.openwaters.slackwater.android.R
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -87,6 +88,7 @@ internal fun TimelineCanvas(
      */
     hodograph: Boolean = false,
     hodographInput: ((String, (androidx.compose.ui.geometry.Offset) -> Instant?) -> Modifier)? = null,
+    observations: List<TidePoint> = emptyList(),
 ) {
     val resources = LocalContext.current.resources
     val locale = LocalConfiguration.current.locales[0]
@@ -304,12 +306,12 @@ internal fun TimelineCanvas(
         val warning = lead.rate?.let { Color(warningInk(it, sky)) }
         // Continuous chunks share a decoded model. A bounded source publishes a whole replacement block.
         val scale = key(station.id, if (fixedWindow) series else chartModel) {
-            var held by remember { mutableStateOf(scene.fit(selected, fitWidth, fixedWindow)) }
+            var held by remember { mutableStateOf(scene.fit(selected, fitWidth, fixedWindow, observations)) }
             var heldPair by remember { mutableStateOf(scene.thresholdLines) }
             // A changed threshold moves the pair, so it adopts the new fit outright: where the pair sits against the
             // plot edge is the reading. A new chunk alone does not refit.
-            LaunchedEffect(selected, fitWidth, scene.thresholdLines) {
-                val next = scene.fit(selected, fitWidth, fixedWindow)
+            LaunchedEffect(selected, fitWidth, scene.thresholdLines, observations) {
+                val next = scene.fit(selected, fitWidth, fixedWindow, observations)
                 if (heldPair != scene.thresholdLines || held.shouldAdopt(next, if (scene.tide) 1.06 else 1.05)) held = next
                 heldPair = scene.thresholdLines
             }
@@ -425,6 +427,7 @@ internal fun TimelineCanvas(
                     parked,
                     relativeDays,
                     offscreen = true,
+                    observations = observations,
                 )
                 native.restore()
             }
