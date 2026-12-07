@@ -9,6 +9,16 @@ import java.io.File
 import java.time.Instant
 
 class MapPinStateTest {
+    // iOS CurveDrawing.speedCoreStops: clear under 0.5 kn, yellow fading in to 3 kn, then the absolute ramp.
+    @Test fun speedThreadFadesInThenFollowsTheRamp() {
+        assertEquals(0, speedThreadArgb(0.3) ushr 24)
+        assertEquals(0xF5C96B, speedThreadArgb(-1.75) and 0xFFFFFF)
+        assertEquals(128, speedThreadArgb(-1.75) ushr 24)
+        assertEquals(0xFFF5C96B.toInt(), speedThreadArgb(3.0))
+        assertEquals(0xFFE8763C.toInt(), speedThreadArgb(8.0))
+        assertEquals(0xFFC93A32.toInt(), speedThreadArgb(-20.0))
+    }
+
     private val now = Instant.ofEpochSecond(1_785_000_000)
 
     @Test fun measuredTideFloorsDecideWhenTheExactSearchRuns() {
