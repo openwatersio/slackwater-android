@@ -71,10 +71,13 @@ internal fun NativeStationMap(
         val mapView = if (framed) object : MapView(context, options) {
             // Let the chooser scroll from the map's background while preserving attribution's own button.
             override fun onTouchEvent(event: MotionEvent): Boolean = false
-            // MapView makes itself and its attribution button focusable once the map initialises. A framed map takes no
-            // keyboard input, and out of touch mode a focusable one takes the window's default focus, which scrolls its
-            // page down to it.
-            init { descendantFocusability = FOCUS_BLOCK_DESCENDANTS }
+            // MapView makes itself clickable, and so automatically focusable, and then focusable outright once the map
+            // initialises; its attribution button is focusable too. A framed map takes no keyboard input, and out of touch
+            // mode a focusable one takes the window's default focus, which scrolls its page down to it.
+            init {
+                focusable = NOT_FOCUSABLE
+                descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+            }
             override fun setFocusable(focusable: Boolean) = super.setFocusable(false)
             override fun setFocusableInTouchMode(focusableInTouchMode: Boolean) = super.setFocusableInTouchMode(false)
         } else MapView(context, options)
