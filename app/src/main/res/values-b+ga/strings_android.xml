@@ -237,7 +237,8 @@
     <string name="map_locate">"Mo shuíomh"</string>
     <string name="map_pick">"Roghnaigh stáisiún"</string>
     <string name="map_pick_hint">"Osclaítear taoidí agus sruthanna anseo."</string>
-    <string name="map_legend">"● Taoidí (%1$s)   ➤ Sruthanna (%2$s)"</string>
+    <string name="map_legend_tides">"● Taoidí (%1$s)"</string>
+    <string name="map_legend_currents">"➤ Sruthanna (%1$s)"</string>
     <string name="map_disclaimer">"Ní le haghaidh loingseoireachta"</string>
     <string name="map_tide_units">"Airde taoide"</string>
     <string name="map_current_units">"Luasanna srutha"</string>

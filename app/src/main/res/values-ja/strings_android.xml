@@ -231,7 +231,8 @@
     <string name="map_locate">"現在地"</string>
     <string name="map_pick">"観測所を選択"</string>
     <string name="map_pick_hint">"潮汐と潮流をここに表示します。"</string>
-    <string name="map_legend">"● 潮汐（%1$s）   ➤ 潮流（%2$s）"</string>
+    <string name="map_legend_tides">"● 潮汐（%1$s）"</string>
+    <string name="map_legend_currents">"➤ 潮流（%1$s）"</string>
     <string name="map_disclaimer">"航海には使用できません"</string>
     <string name="map_tide_units">"潮位"</string>
     <string name="map_current_units">"流速"</string>
