@@ -24,6 +24,8 @@ class ReminderAccessStore internal constructor(
     private val data: DataStore<Preferences>,
     private val convertCalendars: suspend () -> Unit,
 ) {
+    private val purchaseMissingSince = longPreferencesKey("purchaseMissingSince")
+    private val purchaseConfirmationDelay = Duration.ofMinutes(1).toMillis()
     private val purchased = booleanPreferencesKey("purchased")
     private val expiry = stringPreferencesKey("freeDayEnd")
     private val start = stringPreferencesKey("freeDayStart")
@@ -84,20 +86,30 @@ class ReminderAccessStore internal constructor(
         accepted
     }
 
-    suspend fun syncPurchase(hasPurchase: Boolean): Unit = alertInputLock.withLock {
-        writePurchase(hasPurchase)
+    suspend fun syncPurchase(hasPurchase: Boolean, now: Instant = Instant.now()): Boolean = alertInputLock.withLock {
+        writePurchase(hasPurchase, now)
     }
 
-    private suspend fun writePurchase(hasPurchase: Boolean) {
-        data.edit { prefs ->
+    private suspend fun writePurchase(hasPurchase: Boolean, now: Instant = Instant.now()): Boolean {
+        val ownsPurchase = data.edit { prefs ->
             if (hasPurchase) {
                 if (!prefs.ownsPurchase()) prefs[pendingPurchase] = true
                 prefs[purchased] = true
-            } else {
-                prefs.remove(purchased)
+                prefs.remove(purchaseMissingSince)
+            } else if (prefs.ownsPurchase()) {
+                // Google Play can return an empty purchase list while rebuilding its local cache.
+                val observed = now.toEpochMilli()
+                val first = prefs.asMap()[purchaseMissingSince] as? Long
+                if (first == null || observed < first) {
+                    prefs[purchaseMissingSince] = observed
+                } else if (observed - first >= purchaseConfirmationDelay) {
+                    prefs.remove(purchased)
+                    prefs.remove(purchaseMissingSince)
+                }
             }
-        }
+        }.ownsPurchase()
         finishPendingCalendarPurchase()
+        return ownsPurchase
     }
 
     /** Caller holds alertInputLock so a new trial subscription cannot join an older promotion. */

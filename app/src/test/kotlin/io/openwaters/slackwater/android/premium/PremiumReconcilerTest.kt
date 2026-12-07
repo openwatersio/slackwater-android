@@ -33,6 +33,7 @@ class PremiumReconcilerTest {
         save = { owns ->
             if (saveFails) throw IOException("disk full")
             events += "save $owns"
+            owns
         },
         follow = { follows += it },
     )
@@ -77,6 +78,20 @@ class PremiumReconcilerTest {
         assertEquals(StoreAnswer.NOT_OWNED, reconciler.reconcile())
         assertEquals(listOf("save false"), events)
         assertFalse(reconciler.unsettled)
+    }
+
+    @Test fun aProvisionalEmptyResultKeepsPremiumAndSchedulesConfirmation() = runBlocking {
+        val reconciler = PremiumReconciler(Ledger(), save = { true }, follow = { follows += it })
+        assertEquals(StoreAnswer.UNKNOWN, reconciler.reconcile())
+        assertTrue(reconciler.unsettled)
+        assertEquals(listOf(Follow.ACKNOWLEDGEMENT), follows)
+    }
+
+    @Test fun anEmptyResultSchedulesConfirmationWhenTheSaveFails() = runBlocking {
+        val reconciler = reconciler(Ledger(), saveFails = true)
+        assertEquals(StoreAnswer.UNKNOWN, reconciler.reconcile())
+        assertTrue(reconciler.unsettled)
+        assertEquals(listOf(Follow.ACKNOWLEDGEMENT), follows)
     }
 
     @Test fun aStoreThatCannotBeReachedChangesNothing() = runBlocking {
@@ -151,7 +166,7 @@ class PremiumReconcilerTest {
             override suspend fun oneTimePurchases() = emptyList<StorePurchase>()
             override suspend fun acknowledge(token: String) = true
         }
-        val reconciler = PremiumReconciler(ledger, save = {}, follow = {})
+        val reconciler = PremiumReconciler(ledger, save = { it }, follow = {})
         reconciler.reconcile()
         assertTrue(reconciler.unsettled)
         online = true

@@ -41,7 +41,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** A plan the store can sell now, with the price it charges this account. */
 data class PremiumPlan(val id: String, val price: String)
 
-/** What the store said about this account. UNKNOWN is a store that could not be asked, and changes nothing saved. */
+/** The result of reconciling this account. UNKNOWN means ownership could not be confirmed. */
 enum class StoreAnswer { OWNED, NOT_OWNED, UNKNOWN }
 
 /** Where Premium is bought. The Premium sheet talks to this, so tests can stand in for Google Play. */
@@ -108,7 +108,7 @@ internal class PlayPremiumStore(private val context: Context, private val access
     }
 
     /** [PremiumAcknowledgeWorker] reads what the last pass left open. */
-    val reconciler: PremiumReconciler = PremiumReconciler(ledger, access::syncPurchase) { PremiumAcknowledgeWorker.follow(context, it) }
+    val reconciler: PremiumReconciler = PremiumReconciler(ledger, { access.syncPurchase(it) }) { PremiumAcknowledgeWorker.follow(context, it) }
 
     private class Offer(val product: ProductDetails, val token: String?, val price: String)
 
