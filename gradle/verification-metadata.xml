@@ -5694,6 +5694,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="fus-statistics-gradle-plugin" version="2.5.0">
+         <artifact name="fus-statistics-gradle-plugin-2.5.0-gradle96-sources.jar">
+            <sha256 value="37bac80fdab0f7dc1fa00122051693b0638a50de40ebe822b3936d1690748f19" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/fus-statistics-gradle-plugin/2.5.0/fus-statistics-gradle-plugin-2.5.0-gradle96-sources.jar.sha1"/>
+         </artifact>
          <artifact name="fus-statistics-gradle-plugin-2.5.0-gradle96.jar">
             <sha256 value="cdfc8554de58abe0f6cb1b9502e3defde6ec9b4ef2db0d853dbe1b4893a80813" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/fus-statistics-gradle-plugin/2.5.0/fus-statistics-gradle-plugin-2.5.0-gradle96.jar.sha1"/>
          </artifact>
@@ -5702,6 +5705,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-build-statistics" version="2.5.0">
+         <artifact name="kotlin-build-statistics-2.5.0-sources.jar">
+            <sha256 value="c3aa87f59907a9ad76b3a5cc20d3fe1b140c6f8dcff08ab5acf3267424f99b6b" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-build-statistics/2.5.0/kotlin-build-statistics-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-build-statistics-2.5.0.jar">
             <sha256 value="13bc5015cb3f12a94f7a0340246d82368d6d430aabe4b970b37ec12ca5c3c1d9" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-build-statistics/2.5.0/kotlin-build-statistics-2.5.0.jar.sha1"/>
          </artifact>
@@ -5710,6 +5716,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-build-tools-api" version="2.5.0">
+         <artifact name="kotlin-build-tools-api-2.5.0-sources.jar">
+            <sha256 value="e47bd63e4c2298bbcafb69890b7c9e44a33012e6baa89672279565b7e8e93550" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-build-tools-api/2.5.0/kotlin-build-tools-api-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-build-tools-api-2.5.0.jar">
             <sha256 value="68077e48da6fe8ebcaf03371eb7e0b0103e75256e8a37f57b60fd8e48d3e6b7a" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-build-tools-api/2.5.0/kotlin-build-tools-api-2.5.0.jar.sha1"/>
          </artifact>
@@ -5750,6 +5759,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-compiler-runner" version="2.5.0">
+         <artifact name="kotlin-compiler-runner-2.5.0-sources.jar">
+            <sha256 value="1cb4641dbaed635d216418079bc7beacfeae284c239f09d31eb76580c39da5fb" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-runner/2.5.0/kotlin-compiler-runner-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-compiler-runner-2.5.0.jar">
             <sha256 value="03d19c51a40df983c363a19184c176c46159f85b38d80f6158bbaf6eb280e6fa" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-runner/2.5.0/kotlin-compiler-runner-2.5.0.jar.sha1"/>
          </artifact>
@@ -5758,6 +5770,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-daemon-client" version="2.5.0">
+         <artifact name="kotlin-daemon-client-2.5.0-sources.jar">
+            <sha256 value="c29e6c603bbfe011cddb7d188f758f3d5acaddeca9e133ffd641453c0f6a6b59" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-client/2.5.0/kotlin-daemon-client-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-daemon-client-2.5.0.jar">
             <sha256 value="08e9ecbf0a46fd02a8e6936d63ec07dead9603c516fbf3658a207e8626666e47" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-client/2.5.0/kotlin-daemon-client-2.5.0.jar.sha1"/>
          </artifact>
@@ -5774,6 +5789,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugin" version="2.5.0">
+         <artifact name="kotlin-gradle-plugin-2.5.0-gradle96-sources.jar">
+            <sha256 value="e74bb200c1ac6e5198631fbaa9e17260ae0161d4a42cca45eeb82dec992fce11" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.5.0/kotlin-gradle-plugin-2.5.0-gradle96-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-gradle-plugin-2.5.0-gradle96.jar">
             <sha256 value="0c054b5aa0169bdf9767fe2c05f649bcca178277260ebdc8db89dfebbfb8d9ef" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.5.0/kotlin-gradle-plugin-2.5.0-gradle96.jar.sha1"/>
          </artifact>
@@ -5782,6 +5800,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugin-annotations" version="2.5.0">
+         <artifact name="kotlin-gradle-plugin-annotations-2.5.0-sources.jar">
+            <sha256 value="4c9aa457abc8590b07d0b230b8c1c13d342373a0543164c403932beebfa1f2d9" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-annotations/2.5.0/kotlin-gradle-plugin-annotations-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-gradle-plugin-annotations-2.5.0.jar">
             <sha256 value="333f641dac8eb1361523aa7cc76682a47c80bb96874489b9ef81bd45bf286af3" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-annotations/2.5.0/kotlin-gradle-plugin-annotations-2.5.0.jar.sha1"/>
          </artifact>
@@ -5790,6 +5811,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugin-api" version="2.5.0">
+         <artifact name="kotlin-gradle-plugin-api-2.5.0-gradle96-sources.jar">
+            <sha256 value="fe09c441d5cf304034b8ddfa7284155e534fd830384f38aab65345b521ebde80" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.5.0/kotlin-gradle-plugin-api-2.5.0-gradle96-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-gradle-plugin-api-2.5.0-gradle96.jar">
             <sha256 value="1d23add1748ec4941096304e31a013678aa98a352b9fba9b8d19129c4db776b0" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.5.0/kotlin-gradle-plugin-api-2.5.0-gradle96.jar.sha1"/>
          </artifact>
@@ -5798,6 +5822,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugin-idea" version="2.5.0">
+         <artifact name="kotlin-gradle-plugin-idea-2.5.0-sources.jar">
+            <sha256 value="86a36688e18dba8175ba0e872d7eb96031a763e6cd95017603f1e32e1c3f2d76" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea/2.5.0/kotlin-gradle-plugin-idea-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-gradle-plugin-idea-2.5.0.jar">
             <sha256 value="16bac147672d6694cf8073f1f90a1dd24efe93ced3265fe547150bf63d774e62" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea/2.5.0/kotlin-gradle-plugin-idea-2.5.0.jar.sha1"/>
          </artifact>
@@ -5806,6 +5833,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugin-idea-proto" version="2.5.0">
+         <artifact name="kotlin-gradle-plugin-idea-proto-2.5.0-sources.jar">
+            <sha256 value="65673fb356b7d7ad49d3404ceb038d1810b552ec4b988261bfc2f90c0146997f" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea-proto/2.5.0/kotlin-gradle-plugin-idea-proto-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-gradle-plugin-idea-proto-2.5.0.jar">
             <sha256 value="5420daf8f1c77be0b77369ae25bb237ebe27cd0f53a195f2bf000840b575583e" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-idea-proto/2.5.0/kotlin-gradle-plugin-idea-proto-2.5.0.jar.sha1"/>
          </artifact>
@@ -5822,6 +5852,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-klib-commonizer-api" version="2.5.0">
+         <artifact name="kotlin-klib-commonizer-api-2.5.0-sources.jar">
+            <sha256 value="c3cccf183731604a7a882f9a2c89444c2951b2f5b45c071bd9cf633d019aa0ed" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-klib-commonizer-api/2.5.0/kotlin-klib-commonizer-api-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-klib-commonizer-api-2.5.0.jar">
             <sha256 value="c834d3eea9622404e6d25294ae89c98edcd6be2ed1f796dade9fd91b56bca9f3" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-klib-commonizer-api/2.5.0/kotlin-klib-commonizer-api-2.5.0.jar.sha1"/>
          </artifact>
@@ -5838,6 +5871,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-native-utils" version="2.5.0">
+         <artifact name="kotlin-native-utils-2.5.0-sources.jar">
+            <sha256 value="30cbc8f85cb6d3632adb4413db5d426759386539ebedccb5b828f931f9b17fba" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-native-utils/2.5.0/kotlin-native-utils-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-native-utils-2.5.0.jar">
             <sha256 value="e9aabca21bb7c9422cd90867fab42e6ddf40bc4d8325350aad815580759f3a8a" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-native-utils/2.5.0/kotlin-native-utils-2.5.0.jar.sha1"/>
          </artifact>
@@ -5897,6 +5933,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-test" version="2.5.0">
+         <artifact name="kotlin-test-2.5.0-sources.jar">
+            <sha256 value="5f07a22abe6b6eb8f6edcf99b670380df6b9d97c800beccd1ad57c8da27abfe8" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-test/2.5.0/kotlin-test-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-test-2.5.0.jar">
             <sha256 value="6d174b485a4077f5f913fbd4d2ec5ac4db24dfc59cf9c79f4f063736c31bb569" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-test/2.5.0/kotlin-test-2.5.0.jar.sha1"/>
          </artifact>
@@ -5905,6 +5944,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-test-junit5" version="2.5.0">
+         <artifact name="kotlin-test-junit5-2.5.0-sources.jar">
+            <sha256 value="5e0d4688277a3f859be086b874601b45f54b30b5b045800138b54e9418bdc95b" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-test-junit5/2.5.0/kotlin-test-junit5-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-test-junit5-2.5.0.jar">
             <sha256 value="f2ba8822909b4a036e402aecb81da9f900cca9b5da747d99e29220d4fbacc5d7" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-test-junit5/2.5.0/kotlin-test-junit5-2.5.0.jar.sha1"/>
          </artifact>
@@ -5913,6 +5955,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-tooling-core" version="2.5.0">
+         <artifact name="kotlin-tooling-core-2.5.0-sources.jar">
+            <sha256 value="2d41ea328ee90b09bb0b917bcab82399158ab7046aeadeccb6e357d445aadac8" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-tooling-core/2.5.0/kotlin-tooling-core-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-tooling-core-2.5.0.jar">
             <sha256 value="4dc5ec54a924c0d66d6f918e67aa28a569275a64cdfdaab11061c9eb9bb16b67" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-tooling-core/2.5.0/kotlin-tooling-core-2.5.0.jar.sha1"/>
          </artifact>
@@ -5921,6 +5966,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-util-io" version="2.5.0">
+         <artifact name="kotlin-util-io-2.5.0-sources.jar">
+            <sha256 value="9f905538951193f7c8e8b98fff2fbe80e4ba521186441a717d25c9a1d32fd548" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-io/2.5.0/kotlin-util-io-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-util-io-2.5.0.jar">
             <sha256 value="a5c999dc869fd21ceac982d3333eb323bd0009a4951b2d5c4de60353f0f94c70" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-io/2.5.0/kotlin-util-io-2.5.0.jar.sha1"/>
          </artifact>
@@ -5929,6 +5977,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-util-klib" version="2.5.0">
+         <artifact name="kotlin-util-klib-2.5.0-sources.jar">
+            <sha256 value="21bbc530c65c87aa1f8787a365bdbb27ed616194c8d69c8bd91de50b04b9effa" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-klib/2.5.0/kotlin-util-klib-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-util-klib-2.5.0.jar">
             <sha256 value="91e9cd7734f2a4f842872caf271ddcef9a0fea1e118bdd26a4724277c2040613" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-klib/2.5.0/kotlin-util-klib-2.5.0.jar.sha1"/>
          </artifact>
@@ -5937,6 +5988,9 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-util-klib-metadata" version="2.5.0">
+         <artifact name="kotlin-util-klib-metadata-2.5.0-sources.jar">
+            <sha256 value="0f04cef28125f4489082f4c17cec6d90557a893ac384f1ef91f5cd6a3541925a" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-klib-metadata/2.5.0/kotlin-util-klib-metadata-2.5.0-sources.jar.sha1"/>
+         </artifact>
          <artifact name="kotlin-util-klib-metadata-2.5.0.jar">
             <sha256 value="b683658ae31064a6ac27fbed3595e8347f01225b070da4337c9f781c5e84a4eb" origin="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-util-klib-metadata/2.5.0/kotlin-util-klib-metadata-2.5.0.jar.sha1"/>
          </artifact>
@@ -5963,6 +6017,9 @@
          </artifact>
       </component>
       <component group="org.junit.jupiter" name="junit-jupiter-api" version="5.14.5">
+         <artifact name="junit-jupiter-api-5.14.5-sources.jar">
+            <sha256 value="2ed80181764e73964ee1d9db538df51e38e6f9ad45df1179d3f18abc6605e321" origin="https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter-api/5.14.5/junit-jupiter-api-5.14.5-sources.jar.sha1"/>
+         </artifact>
          <artifact name="junit-jupiter-api-5.14.5.jar">
             <sha256 value="508e560d6f5e624bcc0077982f77cfb849188bfe4ffd866c6737fd97700ba9e3" origin="https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter-api/5.14.5/junit-jupiter-api-5.14.5.jar.sha256"/>
          </artifact>
@@ -5971,6 +6028,9 @@
          </artifact>
       </component>
       <component group="org.junit.jupiter" name="junit-jupiter-engine" version="5.14.5">
+         <artifact name="junit-jupiter-engine-5.14.5-sources.jar">
+            <sha256 value="53d18f951ac4e93d6d882624793ae9d5b4d59ea460c65d60bb35445b84b849a3" origin="https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter-engine/5.14.5/junit-jupiter-engine-5.14.5-sources.jar.sha1"/>
+         </artifact>
          <artifact name="junit-jupiter-engine-5.14.5.jar">
             <sha256 value="5af62c2d7f2667dc5c913dde20b3827941450cad8b37a4308327bc3e238e5195" origin="https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter-engine/5.14.5/junit-jupiter-engine-5.14.5.jar.sha256"/>
          </artifact>
@@ -5979,6 +6039,9 @@
          </artifact>
       </component>
       <component group="org.junit.platform" name="junit-platform-commons" version="1.14.5">
+         <artifact name="junit-platform-commons-1.14.5-sources.jar">
+            <sha256 value="d8e0d15694b5a1395d1a803e409b28afbb6ea8a5f3f1625e847c53e0b3589d7d" origin="https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-commons/1.14.5/junit-platform-commons-1.14.5-sources.jar.sha1"/>
+         </artifact>
          <artifact name="junit-platform-commons-1.14.5.jar">
             <sha256 value="30944be7344eb5637789afa7d6a8f19c657c67ce49c305b64d89fb0d4026a274" origin="https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-commons/1.14.5/junit-platform-commons-1.14.5.jar.sha256"/>
          </artifact>
@@ -5987,6 +6050,9 @@
          </artifact>
       </component>
       <component group="org.junit.platform" name="junit-platform-engine" version="1.14.5">
+         <artifact name="junit-platform-engine-1.14.5-sources.jar">
+            <sha256 value="bd08db1497ef9602151d5384876115aa3f7064a6a018bac7a6ed63eb7d451085" origin="https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-engine/1.14.5/junit-platform-engine-1.14.5-sources.jar.sha1"/>
+         </artifact>
          <artifact name="junit-platform-engine-1.14.5.jar">
             <sha256 value="a5cafbf2ea2ddd52bcd5b0b532db67b939d1fc3338555b6e073c32b46d7645f5" origin="https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-engine/1.14.5/junit-platform-engine-1.14.5.jar.sha256"/>
          </artifact>
@@ -5995,6 +6061,9 @@
          </artifact>
       </component>
       <component group="org.junit.platform" name="junit-platform-launcher" version="1.14.5">
+         <artifact name="junit-platform-launcher-1.14.5-sources.jar">
+            <sha256 value="3d0485204bbdb066450715395590ab2cfb21dfb0e531e1693181d6a813a346e1" origin="https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-launcher/1.14.5/junit-platform-launcher-1.14.5-sources.jar.sha1"/>
+         </artifact>
          <artifact name="junit-platform-launcher-1.14.5.jar">
             <sha256 value="fe3900474a50d89e5241f3c74faaf913ffd4baffa30beba5666b65f4cef51fb9" origin="https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-launcher/1.14.5/junit-platform-launcher-1.14.5.jar.sha256"/>
          </artifact>
