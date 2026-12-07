@@ -4,6 +4,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import io.openwaters.slackwater.android.MainActivity
 import io.openwaters.slackwater.android.core.station.StationId
+import io.openwaters.slackwater.android.openDialog
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -24,7 +25,7 @@ class AlertDestinationTest {
         openFridayHarborFromSearch()
         val week = hasTestTag("schedule-week")
         compose.waitUntil(45_000) { compose.onAllNodes(week).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(week).performScrollTo().performClick()
+        compose.openDialog(hasText("Choose a date")) { compose.onNode(week).performScrollTo().performClick() }
         compose.onNodeWithText("Choose a date").assertIsDisplayed()
         compose.onNodeWithContentDescription("Switch to text input mode").performClick()
         compose.activityRule.scenario.recreate()
@@ -42,7 +43,7 @@ class AlertDestinationTest {
             compose.onNodeWithText("Seattle").assertIsDisplayed()
             compose.onNodeWithText("Choose a date").assertDoesNotExist()
             compose.waitUntil(45_000) { compose.onAllNodes(week).fetchSemanticsNodes().isNotEmpty() }
-            compose.onNode(week).performScrollTo().performClick()
+            compose.openDialog(hasText("Choose a date")) { compose.onNode(week).performScrollTo().performClick() }
             compose.onNodeWithText("Choose a date").assertIsDisplayed()
             compose.runOnUiThread {
                 androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, intent)
@@ -53,7 +54,7 @@ class AlertDestinationTest {
             compose.waitUntil(45_000) { compose.onAllNodes(week).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Friday Harbor").assertExists()
             compose.onNodeWithText("Choose a date").assertDoesNotExist()
-            compose.onNode(week).performScrollTo().performClick()
+            compose.openDialog(hasText("Choose a date")) { compose.onNode(week).performScrollTo().performClick() }
             compose.onNodeWithContentDescription("Switch to text input mode").assertExists()
         } finally {
             compose.runOnUiThread { activity.intent = originalIntent }
@@ -63,7 +64,8 @@ class AlertDestinationTest {
     @Test fun notificationDismissesAnOpenAlertEditor() {
         openFridayHarborFromSearch()
         compose.waitUntil(45_000) { compose.onAllNodesWithText("Set an alert").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Set an alert").performScrollTo().performClick()
+        // The editor's title repeats the button's label, so only the one inside the dialog counts.
+        compose.openDialog(hasText("Set an alert")) { compose.onNodeWithText("Set an alert").performScrollTo().performClick() }
         compose.onNode(isDialog()).assertExists()
         val activity = compose.activity
         val originalIntent = activity.intent
@@ -88,17 +90,20 @@ class AlertDestinationTest {
         assertEquals(target, AlertDestination.read(intent))
         val activity = compose.activity
         val launch = activity.intent
-        compose.runOnUiThread {
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, intent)
+        try {
+            compose.runOnUiThread {
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, intent)
+            }
+            compose.waitUntil(15000) { compose.onAllNodesWithText("Seattle").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Seattle").assertIsDisplayed()
+            val chart = hasTestTag("detailTimeline")
+            compose.waitUntil(45_000) { compose.onAllNodes(chart).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(chart).assertExists()
+            compose.onNodeWithContentDescription("Back to stations").performClick()
+            // Back on the station list.
+            compose.onNodeWithContentDescription("Search").assertExists()
+        } finally {
+            compose.runOnUiThread { activity.intent = launch }
         }
-        compose.waitUntil(15000) { compose.onAllNodesWithText("Seattle").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Seattle").assertIsDisplayed()
-        val chart = hasTestTag("detailTimeline")
-        compose.waitUntil(45_000) { compose.onAllNodes(chart).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(chart).assertExists()
-        compose.onNodeWithContentDescription("Back to stations").performClick()
-        // Back on the station list.
-        compose.onNodeWithContentDescription("Search").assertExists()
-        compose.runOnUiThread { activity.intent = launch }
     }
 }

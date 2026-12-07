@@ -6,6 +6,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -51,7 +52,12 @@ class LaunchTest {
         compose.openFromFooter("footerDownloads", hasText(context.getString(R.string.chart_offline)))
         compose.onNodeWithText(downloads).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.chart_offline)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.chart_remove)).performClick()
+        // The confirmation's destructive button carries the same label, but only the Downloads dialog scrolls, so a
+        // repeated tap can never press it.
+        compose.openDialog(hasText(context.getString(R.string.chart_remove_question))) {
+            compose.onNode(hasText(context.getString(R.string.chart_remove)) and hasAnyAncestor(hasScrollAction()))
+                .performScrollTo().performClick()
+        }
         compose.onNodeWithText(context.getString(R.string.chart_remove_question)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.alert_cancel)).performClick()
         compose.onNodeWithText(context.getString(R.string.chart_offline)).assertIsDisplayed()
@@ -66,7 +72,9 @@ class LaunchTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.openFromFooter("footerSettings", hasText(context.getString(R.string.about_title)))
         compose.onNodeWithText(context.getString(R.string.about_title)).performScrollTo().performClick()
-        compose.onNodeWithText(context.getString(R.string.about_attribution)).performScrollTo().performClick()
+        compose.openDialog(hasText("Data credits")) {
+            compose.onNodeWithText(context.getString(R.string.about_attribution)).performScrollTo().performClick()
+        }
         compose.onNodeWithText("Data credits").assertIsDisplayed()
         val credits = compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(isDialog()))
         credits.performScrollToNode(hasText("Norwegian stations:", substring = true))

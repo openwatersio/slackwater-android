@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import io.openwaters.slackwater.android.openDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,8 +50,8 @@ class DetailConformanceTest {
         }
         val chart = hasTestTag("detailTimeline")
         compose.waitUntil(60_000) { compose.onAllNodes(chart).fetchSemanticsNodes().size == 1 }
-        compose.onNode(chart).performScrollTo().performTouchInput {
-            click(Offset(centerX, height - 50.dp.toPx()))
+        compose.openDialog(hasText("Choose a date")) {
+            compose.onNode(chart).performScrollTo().performTouchInput { click(Offset(centerX, height - 50.dp.toPx())) }
         }
         compose.onNodeWithText("Choose a date").assertIsDisplayed()
     }
@@ -266,8 +267,9 @@ class DetailConformanceTest {
             }
             if (savedWeek) {
                 compose.waitUntil(30_000) { compose.onAllNodesWithTag("schedule-week").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("schedule-week").performScrollTo().performClick()
-                compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.panel_choose_date)).assertExists()
+                val chooseDate = context.getString(io.openwaters.slackwater.android.R.string.panel_choose_date)
+                compose.openDialog(hasText(chooseDate)) { compose.onNodeWithTag("schedule-week").performScrollTo().performClick() }
+                compose.onNodeWithText(chooseDate).assertExists()
                 compose.onNodeWithText(context.getString(android.R.string.cancel)).performClick()
                 compose.onNodeWithContentDescription("Previous week").performClick()
                 compose.waitUntil(60_000) { compose.onAllNodesWithTag("detailTimeline").fetchSemanticsNodes().isNotEmpty() }

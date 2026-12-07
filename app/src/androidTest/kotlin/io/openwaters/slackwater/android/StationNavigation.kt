@@ -5,6 +5,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -58,6 +59,17 @@ fun ComposeTestRule.openMenu(button: SemanticsMatcher, item: SemanticsMatcher, t
     val inMenu = item and hasAnyAncestor(isPopup())
     tapUntilOpen("Menu opens with its item", inMenu, timeoutMillis) { onNode(button).performScrollTo().performClick() }
     return onNode(inMenu)
+}
+
+/**
+ * Runs [tap] until a dialog window shows a node matching [inDialog], so a matching label on the page beneath never passes
+ * for the open dialog. On Android 8 a tap can open a dialog whose window attaches a moment after the tap settles, and a
+ * page still filling in can move the tapped control so the tap lands beside it; one-shot asserts after the tap failed
+ * both ways ([#330](https://github.com/openwatersio/slackwater-android/issues/330)). [tap] runs again only while the
+ * dialog is absent, so it must be safe to repeat: open a dialog, never toggle one.
+ */
+fun ComposeTestRule.openDialog(inDialog: SemanticsMatcher, timeoutMillis: Long = 30_000, tap: () -> Unit) {
+    tapUntilOpen("Dialog opens with ${inDialog.description}", inDialog and hasAnyAncestor(isDialog()), timeoutMillis, tap)
 }
 
 /** Runs [tap] until a node matching [opened] appears, keeping the last missed tap's error for the timeout's report. */
