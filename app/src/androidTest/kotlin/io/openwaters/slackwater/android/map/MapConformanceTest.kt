@@ -56,8 +56,8 @@ class MapConformanceTest {
     @Test fun mapControlsSitOnTheBottomEdgeAfterSearchClosesTheKeyboard() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.waitUntil(30_000) { compose.onAllNodesWithText("Search").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText("Search").performClick()
+            compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("Search").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Search").performClick()
             compose.onNode(hasSetTextAction()).performTextInput("Friday Harbor")
             // Typing goes through semantics, so only a device with an on-screen keyboard shows one here.
             val raised = try {
@@ -77,12 +77,12 @@ class MapConformanceTest {
 
             val systemBottom = scenario.read { it.systemBarsBottom() }
             val map = compose.onNodeWithTag("station-map").fetchSemanticsNode().boundsInRoot
-            // The buttons share a top-aligned row, so the lower of them marks the row's bottom.
+            // The buttons share a top-aligned row, so the lower of their touch targets marks the row's bottom.
             val buttons = listOf(R.string.map_locate, R.string.map_list).flatMap { label ->
-                compose.onAllNodesWithText(context.getString(label)).fetchSemanticsNodes()
+                compose.onAllNodesWithContentDescription(context.getString(label)).fetchSemanticsNodes()
             }
             assertTrue("No map buttons", buttons.isNotEmpty())
-            val buttonsBottom = buttons.maxOf { it.boundsInRoot.bottom }
+            val buttonsBottom = buttons.maxOf { it.touchBoundsInRoot.bottom }
             val chips = compose.onNodeWithText(context.getString(R.string.list_filter_all)).fetchSemanticsNode().boundsInRoot
             val preview = compose.onNode(card).fetchSemanticsNode().boundsInRoot
             // The control column pads 12 dp above the system bars and nothing else.

@@ -77,7 +77,7 @@ class StationListTest {
      */
     private fun tabUntilFocused(target: SemanticsMatcher, name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val search = hasText(context.getString(io.openwaters.slackwater.android.R.string.list_search))
+        val search = hasContentDescription(context.getString(io.openwaters.slackwater.android.R.string.list_search))
         fun focused() = compose.onAllNodes(isFocused()).fetchSemanticsNodes().firstOrNull()
         val stops = mutableListOf<String>()
         var searchVisits = 0

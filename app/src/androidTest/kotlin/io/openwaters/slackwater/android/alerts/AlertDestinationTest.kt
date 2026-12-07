@@ -13,7 +13,7 @@ class AlertDestinationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     private fun openFridayHarborFromSearch() {
-        compose.onNodeWithText("Search").performClick()
+        compose.onNodeWithContentDescription("Search").performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("Friday Harbor")
         val friday = hasContentDescription("Friday Harbor, San Juan Island", substring = true)
         compose.waitUntil(30_000) { compose.onAllNodes(friday).fetchSemanticsNodes().isNotEmpty() }
@@ -98,7 +98,7 @@ class AlertDestinationTest {
         compose.onNode(chart).assertExists()
         compose.onNodeWithContentDescription("Back to stations").performClick()
         // Back on the station list.
-        compose.onNodeWithText("Search").assertExists()
+        compose.onNodeWithContentDescription("Search").assertExists()
         compose.runOnUiThread { activity.intent = launch }
     }
 }

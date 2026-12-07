@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.platform.app.InstrumentationRegistry
@@ -94,7 +95,7 @@ class LocalizationTest(private val tag: String, private val favorites: String) {
             }
         }
         compose.waitUntil(60_000) {
-            compose.onAllNodesWithText(localized.getString(R.string.list_search)).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithContentDescription(localized.getString(R.string.list_search)).fetchSemanticsNodes().isNotEmpty()
         }
         if (InstrumentationRegistry.getArguments().getString("screenshots") == "true") {
             compose.waitUntil(60_000) { StationListModel.get(localized).state.value != null }

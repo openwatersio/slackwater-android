@@ -1,5 +1,6 @@
 package io.openwaters.slackwater.android.map
 
+import io.openwaters.slackwater.android.FloatingIconButton
 import io.openwaters.slackwater.android.StationDialogContent
 import io.openwaters.slackwater.android.rememberStationDialog
 import android.Manifest
@@ -240,7 +241,7 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                ExtendedFloatingActionButton(onClick = {
+                FloatingIconButton(R.drawable.ic_location_arrow, stringResource(R.string.map_locate), onClick = {
                     when (list.location.slot()) {
                         LocationSlot.NotDetermined -> {
                             rationale = activity?.let { a -> permissions.any { ActivityCompat.shouldShowRequestPermissionRationale(a, it) } } ?: false
@@ -251,8 +252,8 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                         LocationSlot.Denied -> context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                         else -> locating = true
                     }
-                }) { Text(stringResource(R.string.map_locate)) }
-                if (showListButton) ExtendedFloatingActionButton(onClick = close) { Text(stringResource(R.string.map_list)) }
+                })
+                if (showListButton) FloatingIconButton(R.drawable.ic_list, stringResource(R.string.map_list), close)
             }
         }
     }
