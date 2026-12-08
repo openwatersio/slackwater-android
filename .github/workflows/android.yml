@@ -12,9 +12,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7.0.1
+      - &checkout
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - &check-checkout
+        name: Verify checkout removed its credentials
+        run: |
+          # Checkout can warn and continue if it cannot remove its temporary credentials.
+          credentials=$(find "$RUNNER_TEMP" -maxdepth 1 -name 'git-credentials-*.config' -print -quit)
+          if [[ -n "$credentials" ]]; then
+            echo "::error::Checkout left a credential file in RUNNER_TEMP"
+            exit 1
+          fi
       - run: python3 scripts/check-wrapper-source.py
       - uses: actions/setup-java@v6.3.0
         with:
@@ -44,9 +54,14 @@ jobs:
           mkdir -p "$HOME/.gradle/init.d"
           cp scripts/check-gradle-jvm.init.gradle "$HOME/.gradle/init.d/check-gradle-jvm.init.gradle"
           echo "EXPECTED_GRADLE_JAVA=25" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7.1.0
+      - &setup-node
+        uses: actions/setup-node@v7.1.0
+        env:
+          # The action probes Yarn before it exits, while its GitHub token is still in the environment.
+          YARN_IGNORE_PATH: '1'
         with:
           node-version-file: mise.toml
+          package-manager-cache: false
       - uses: android-actions/setup-android@v4.0.4
         with:
           cmdline-tools-version: '16111833'
@@ -98,9 +113,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *check-checkout
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -116,9 +130,7 @@ jobs:
           mkdir -p "$HOME/.gradle/init.d"
           cp scripts/check-gradle-jvm.init.gradle "$HOME/.gradle/init.d/check-gradle-jvm.init.gradle"
           echo "EXPECTED_GRADLE_JAVA=17" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: mise.toml
+      - *setup-node
       - uses: android-actions/setup-android@v4.0.4
         with:
           cmdline-tools-version: '16111833'
@@ -159,9 +171,8 @@ jobs:
       matrix:
         api: ['26', '37.0']
     steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *check-checkout
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -185,9 +196,7 @@ jobs:
           mkdir -p "$HOME/.gradle/init.d"
           cp scripts/check-gradle-jvm.init.gradle "$HOME/.gradle/init.d/check-gradle-jvm.init.gradle"
           echo "EXPECTED_GRADLE_JAVA=25" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: mise.toml
+      - *setup-node
       - run: node scripts/sync-upstream.mjs
       - run: test -z "$(git status --porcelain --untracked-files=all -- app/src/main/assets)"
       - name: Enable emulator acceleration
@@ -195,28 +204,16 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2.38.0
+      - &emulator-tests
+        uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: ${{ matrix.api }}
           # Oreo System UI requires a software navigation bar when the keyguard changes.
           profile: ${{ matrix.api == '26' && 'pixel_2' || '' }}
           arch: x86_64
           target: google_apis
-          script: |
-            # API 26 delivers the emulator's own GPS position past a test provider, so put it at the position
-            # LocationRepositoryTest's providers report (its `here`).
-            adb emu geo fix -140.0 30.0
-            ./gradlew :app:installDebug :app:installDebugAndroidTest
-            mkdir -p app/build/reports
-            bash -o pipefail -c './scripts/test-location-prompt.sh 2>&1 | tee app/build/reports/location-prompt.log' || touch "$RUNNER_TEMP/location-prompt.failed"
-            adb logcat -b crash -d -v threadtime > app/build/reports/location-prompt-crashes.log
-            # API 26's connected-test installer requires both packages to be absent.
-            adb uninstall io.openwaters.slackwater.android.test
-            adb uninstall io.openwaters.slackwater.android
-            # The runner stops at the first failing line, so each test run saves device diagnostics on the same line
-            # and then exits with the test's own status.
-            ./gradlew :app:connectedDebugAndroidTest; status=$?; ./scripts/capture-device-diagnostics.sh connected; exit $status
-            if [ "${{ matrix.api }}" = "37.0" ]; then cp -R app/build/reports/androidTests app/build/reports/androidTests-enabled && cp -R app/build/outputs/androidTest-results app/build/outputs/androidTest-results-enabled && { ./gradlew -PpremiumEnabled=false :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.openwaters.slackwater.android.premium.PremiumLinkTest,io.openwaters.slackwater.android.map.FreeDayControlTest,io.openwaters.slackwater.android.calendars.CalendarSettingsTest,io.openwaters.slackwater.android.sharing.StationScheduleTest,io.openwaters.slackwater.android.stations.ListFooterTest; status=$?; ./scripts/capture-device-diagnostics.sh premium-disabled; exit $status; }; fi
+          # The action forwards its environment, including the artifact and cache token, to script commands.
+          script: env -u ACTIONS_RUNTIME_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_TOKEN bash scripts/ci-device-tests.sh '${{ matrix.api }}'
       - name: Release the Gradle cache's locks
         if: github.event_name == 'push' && steps.gradle-deps.outputs.cache-hit != 'true' && matrix.api == '37.0'
         continue-on-error: true
@@ -258,9 +255,8 @@ jobs:
       matrix:
         api: ['26', '37.0']
     steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
+      - *check-checkout
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -280,9 +276,7 @@ jobs:
           mkdir -p "$HOME/.gradle/init.d"
           cp scripts/check-gradle-jvm.init.gradle "$HOME/.gradle/init.d/check-gradle-jvm.init.gradle"
           echo "EXPECTED_GRADLE_JAVA=17" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: mise.toml
+      - *setup-node
       - run: node scripts/sync-upstream.mjs
       - run: test -z "$(git status --porcelain --untracked-files=all -- app/src/main/assets)"
       - name: Enable emulator acceleration
@@ -290,28 +284,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2.38.0
-        with:
-          api-level: ${{ matrix.api }}
-          # Oreo System UI requires a software navigation bar when the keyguard changes.
-          profile: ${{ matrix.api == '26' && 'pixel_2' || '' }}
-          arch: x86_64
-          target: google_apis
-          script: |
-            # API 26 delivers the emulator's own GPS position past a test provider, so put it at the position
-            # LocationRepositoryTest's providers report (its `here`).
-            adb emu geo fix -140.0 30.0
-            ./gradlew :app:installDebug :app:installDebugAndroidTest
-            mkdir -p app/build/reports
-            bash -o pipefail -c './scripts/test-location-prompt.sh 2>&1 | tee app/build/reports/location-prompt.log' || touch "$RUNNER_TEMP/location-prompt.failed"
-            adb logcat -b crash -d -v threadtime > app/build/reports/location-prompt-crashes.log
-            # API 26's connected-test installer requires both packages to be absent.
-            adb uninstall io.openwaters.slackwater.android.test
-            adb uninstall io.openwaters.slackwater.android
-            # The runner stops at the first failing line, so each test run saves device diagnostics on the same line
-            # and then exits with the test's own status.
-            ./gradlew :app:connectedDebugAndroidTest; status=$?; ./scripts/capture-device-diagnostics.sh connected; exit $status
-            if [ "${{ matrix.api }}" = "37.0" ]; then cp -R app/build/reports/androidTests app/build/reports/androidTests-enabled && cp -R app/build/outputs/androidTest-results app/build/outputs/androidTest-results-enabled && { ./gradlew -PpremiumEnabled=false :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.openwaters.slackwater.android.premium.PremiumLinkTest,io.openwaters.slackwater.android.map.FreeDayControlTest,io.openwaters.slackwater.android.calendars.CalendarSettingsTest,io.openwaters.slackwater.android.sharing.StationScheduleTest,io.openwaters.slackwater.android.stations.ListFooterTest; status=$?; ./scripts/capture-device-diagnostics.sh premium-disabled; exit $status; }; fi
+      - *emulator-tests
       - name: Name the failed device tests
         # Cancelled covers a run that hangs until the job's timeout.
         if: failure() || cancelled()

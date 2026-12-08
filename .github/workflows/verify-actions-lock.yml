@@ -12,4 +12,15 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - name: Check Android checkout inputs
+        run: |
+          ruby -ryaml <<'RUBY'
+          workflow = YAML.safe_load(File.read(".github/workflows/android.yml"), aliases: true)
+          workflow.fetch("jobs").each do |name, job|
+            Array(job["steps"]).each do |step|
+              next unless step["uses"].to_s.downcase.start_with?("actions/checkout@")
+              abort "#{name}: checkout must set persist-credentials: false" unless step.dig("with", "persist-credentials") == false
+            end
+          end
+          RUBY
       - uses: github/gh-actions-lock@verify/v0.5.1
