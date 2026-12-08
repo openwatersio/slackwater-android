@@ -25,7 +25,8 @@ node scripts/sync-upstream.mjs
 node scripts/sync-upstream.mjs --check
 node scripts/export-strings.mjs --check
 node --test scripts/*.test.mjs
-./gradlew :core:test :app:assembleDebug :app:lintDebug
+python3 -m unittest discover -s scripts -p 'test_*.py'
+./gradlew :core:test :app:assembleDebug :app:lintDebug :app:checkApiLevel
 python3 scripts/check-apk.py app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:connectedDebugAndroidTest
 ```
