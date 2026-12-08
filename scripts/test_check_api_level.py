@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,8 +23,11 @@ def api_database():
             break
     else:
         root = Path.home() / "Library/Android/sdk"
-    found = sorted(root.glob("platforms/android-*/data/api-versions.xml"))
-    return found[-1] if found else None
+    # The platform the Gradle task reads: compileSdk's, not a preview that happens to sort last.
+    gradle = (HERE.parent / "app/build.gradle.kts").read_text()
+    compile_sdk = re.search(r"compileSdk = (\d+)", gradle).group(1)
+    database = root / f"platforms/android-{compile_sdk}.0/data/api-versions.xml"
+    return database if database.is_file() else None
 
 
 DATABASE = api_database()
