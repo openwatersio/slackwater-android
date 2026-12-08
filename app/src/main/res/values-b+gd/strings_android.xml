@@ -250,6 +250,9 @@
     <string name="map_close">"Dùin an ro-shealladh"</string>
     <string name="map_empty">"Chan eil stèiseanan san sgìre seo"</string>
     <string name="map_fix_missing">"Chan eil an suidheachadh ri fhaighinn"</string>
+    <string name="map_location_off">"Tha an t-ionad dheth air an uidheam seo."</string>
+    <string name="list_location_off">"Tha an t-ionad dheth"</string>
+    <string name="location_turn_on">"Cuir an t-ionad air"</string>
     <string name="map_units_legend">"Làn-mara ann an %1$s. Sruthan ann an %2$s. Chan ann airson seòladh. Roghainnean."</string>
     <string name="map_zoom_out">"Sùm a-mach"</string>
     <string name="map_zoom_in">"Sùm a-steach"</string>

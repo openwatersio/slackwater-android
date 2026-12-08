@@ -190,6 +190,7 @@ class BackgroundDownloadPolicyTest {
         assertEquals(there, heldOrigin(located, here))
         assertEquals(here, heldOrigin(io.openwaters.slackwater.android.core.station.LocationSlot.Locating, here))
         assertEquals(here, heldOrigin(io.openwaters.slackwater.android.core.station.LocationSlot.Failed, here))
+        assertEquals(here, heldOrigin(io.openwaters.slackwater.android.core.station.LocationSlot.Off, here))
         assertNull(heldOrigin(io.openwaters.slackwater.android.core.station.LocationSlot.NotDetermined, here))
         assertNull(heldOrigin(io.openwaters.slackwater.android.core.station.LocationSlot.Denied, here))
     }

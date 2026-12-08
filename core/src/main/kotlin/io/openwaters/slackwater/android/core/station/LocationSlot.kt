@@ -31,6 +31,8 @@ data class LocationInputs(
     val promptShowing: Boolean = false,
     val fix: LocationFix? = null,
     val requestFailed: Boolean = false,
+    /** The phone's own Location switch is off, so no provider can answer whatever the grant. */
+    val locationOff: Boolean = false,
 )
 
 /** A denial answered faster than this cannot have come from a person reading the system dialog. */
@@ -55,6 +57,9 @@ sealed interface LocationSlot {
     /** Allowed, but the request failed: "Location unavailable", naming the fallback origin, with no spinner. */
     data object Failed : LocationSlot
 
+    /** Allowed, but the phone's Location switch is off: "Location is off", with a button to the system setting. */
+    data object Off : LocationSlot
+
     /** Not allowed, and the prompt may still appear: the "Find tides near me" card. */
     data object NotDetermined : LocationSlot
 
@@ -70,6 +75,8 @@ fun locationSlot(inputs: LocationInputs, nowElapsedRealtimeMillis: Long): Locati
     val fix = inputs.fix?.takeIf { it.isUsable(nowElapsedRealtimeMillis) }
     return when {
         fix != null -> LocationSlot.Located(fix, approximate = inputs.permission == LocationPermission.APPROXIMATE)
+        // Nothing can answer while the switch is off, so it says so at once rather than spinning to a failure.
+        inputs.locationOff -> LocationSlot.Off
         inputs.requestFailed -> LocationSlot.Failed
         else -> LocationSlot.Locating
     }

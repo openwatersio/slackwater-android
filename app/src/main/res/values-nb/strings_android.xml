@@ -246,6 +246,9 @@
     <string name="map_close">"Lukk forhåndsvisning"</string>
     <string name="map_empty">"Ingen stasjoner i dette området"</string>
     <string name="map_fix_missing">"Posisjon utilgjengelig"</string>
+    <string name="map_location_off">"Posisjon er slått av på denne enheten."</string>
+    <string name="list_location_off">"Posisjon er slått av"</string>
+    <string name="location_turn_on">"Slå på posisjon"</string>
     <string name="map_units_legend">"Tidevann i %1$s. Strøm i %2$s. Ikke til navigasjon. Innstillinger."</string>
     <string name="map_zoom_out">"Zoom ut"</string>
     <string name="map_zoom_in">"Zoom inn"</string>

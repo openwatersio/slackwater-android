@@ -20,17 +20,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.SlackwaterTheme
-import io.openwaters.slackwater.android.enableWaterEdgeToEdge
 import io.openwaters.slackwater.android.core.settings.ReadingSettings
 import io.openwaters.slackwater.android.core.shortcuts.*
-import io.openwaters.slackwater.android.core.station.StationIdentity
+import io.openwaters.slackwater.android.enableWaterEdgeToEdge
+import io.openwaters.slackwater.android.core.station.LocationPermission
 import io.openwaters.slackwater.android.core.station.StationId
+import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationSeries
 import io.openwaters.slackwater.android.data.AndroidPredictionRepository
 import io.openwaters.slackwater.android.data.ReadingPreferences
 import io.openwaters.slackwater.android.data.ReadingPreferencesStore
+import io.openwaters.slackwater.android.stations.PlatformFixSource
+import io.openwaters.slackwater.android.stations.openLocationSettings
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
@@ -138,6 +144,17 @@ private fun QueryResultScreen(initial: ShortcutRequest) {
             value = try { loader.load(request) } catch (_: IOException) { ScreenResult.Failed }
         }
     }
+    // Back from the Location or app settings, a screen waiting on location loads again. The observer is added
+    // once, while nothing has loaded, so its first resume does nothing.
+    val latestResult by rememberUpdatedState(result)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && latestResult == ScreenResult.NeedsLocation) attempt++
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     Text(stringResource(when (initial.kind) {
         ShortcutKind.LOW -> if (request.date == null) R.string.query_low_title else R.string.query_low_day
         ShortcutKind.HIGH -> if (request.date == null) R.string.query_high_title else R.string.query_high_day
@@ -163,10 +180,17 @@ private fun QueryResultScreen(initial: ShortcutRequest) {
         ScreenResult.Missing -> Text(stringResource(R.string.query_missing, request.place ?: request.stationId?.value.orEmpty()))
         ScreenResult.Failed -> Text(stringResource(R.string.query_unavailable))
         ScreenResult.NeedsLocation -> {
-            Text(stringResource(R.string.query_location))
-            TextButton(onClick = {
-                permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-            }) { Text(stringResource(R.string.query_use_location)) }
+            val fixes = remember { PlatformFixSource(context) }
+            // With the grant already given, only the device's own switch can still be in the way.
+            if (fixes.permission() != LocationPermission.NOT_GRANTED && !fixes.locationEnabled()) {
+                Text(stringResource(R.string.map_location_off))
+                TextButton(onClick = { openLocationSettings(context) }) { Text(stringResource(R.string.location_turn_on)) }
+            } else {
+                Text(stringResource(R.string.query_location))
+                TextButton(onClick = {
+                    permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                }) { Text(stringResource(R.string.query_use_location)) }
+            }
         }
         is ScreenResult.Choose -> {
             Text(stringResource(R.string.query_choose))

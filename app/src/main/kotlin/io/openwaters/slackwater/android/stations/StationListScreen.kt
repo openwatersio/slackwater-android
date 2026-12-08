@@ -124,7 +124,7 @@ fun StationListScreen(
             } else {
                 locationSlot(current, model, readingPreferences, now, onOpen, onAsk = ask, onSettings = {
                     context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                })
+                }, onLocationSettings = { openLocationSettings(context) })
                 savedSection(R.string.list_favorites, current.sections.favorites, current, model, readingPreferences, now, onOpen,
                     onRemoved = { chooser = it.id.value }, isFavorites = true)
                 nearMe(current, model, readingPreferences, now, onOpen) { series ->
@@ -207,6 +207,7 @@ private fun LazyListScope.locationSlot(
     onOpen: (StationId) -> Unit,
     onAsk: () -> Unit,
     onSettings: () -> Unit,
+    onLocationSettings: () -> Unit,
 ) {
     item(key = "location-heading") { LocationHeading(state.slot) }
     if (state.slot !is LocationSlot.Located) item(key = "location-slot") {
@@ -216,6 +217,8 @@ private fun LazyListScope.locationSlot(
             is LocationSlot.Located -> Unit
             LocationSlot.Locating -> SlotTile(stringResource(R.string.list_finding_location), spinner = true)
             LocationSlot.Failed -> NoticeCard(stringResource(R.string.list_location_unavailable), fallback, null, null, AttentionAmber)
+            LocationSlot.Off -> NoticeCard(stringResource(R.string.list_location_off), fallback,
+                stringResource(R.string.location_turn_on), onLocationSettings, AttentionAmber)
             LocationSlot.Denied -> NoticeCard(stringResource(R.string.list_location_unavailable), fallback,
                 stringResource(R.string.list_go_to_settings), onSettings, AttentionAmber)
             LocationSlot.NotDetermined -> NoticeCard(stringResource(R.string.list_location_unavailable), fallback,

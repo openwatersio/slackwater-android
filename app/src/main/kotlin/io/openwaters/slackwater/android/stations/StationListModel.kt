@@ -325,10 +325,12 @@ class StationListModel internal constructor(
     /**
      * Whether the list's 60-second tick should ask for a new fix: while still locating, or once the held fix is
      * halfway to the reuse limit, so it is replaced before it expires and the list never falls back mid-use.
-     * A failed request is retried when the list next appears, not every minute.
+     * A failed request is retried when the list next appears, not every minute. While Location is off, the tick
+     * reads the switch again, since turning it on from the quick settings shade leaves the app in the foreground;
+     * no provider is asked until it is on.
      */
     fun wantsFreshFix(nowElapsedRealtimeMillis: Long): Boolean = when (val slot = location.slot()) {
-        LocationSlot.Locating -> true
+        LocationSlot.Locating, LocationSlot.Off -> true
         is LocationSlot.Located -> nowElapsedRealtimeMillis - slot.fix.elapsedRealtimeMillis >= FIX_MAXIMUM_AGE_MILLIS / 2
         else -> false
     }

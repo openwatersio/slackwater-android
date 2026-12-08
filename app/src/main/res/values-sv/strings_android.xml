@@ -246,6 +246,9 @@
     <string name="map_close">"Stäng förhandsvisning"</string>
     <string name="map_empty">"Inga stationer i detta område"</string>
     <string name="map_fix_missing">"Plats saknas"</string>
+    <string name="map_location_off">"Plats är avstängd på den här enheten."</string>
+    <string name="list_location_off">"Plats är avstängd"</string>
+    <string name="location_turn_on">"Slå på plats"</string>
     <string name="map_units_legend">"Tidvatten i %1$s. Strömmar i %2$s. Inte för navigering. Inställningar."</string>
     <string name="map_zoom_out">"Zooma ut"</string>
     <string name="map_zoom_in">"Zooma in"</string>

@@ -2,12 +2,15 @@ package io.openwaters.slackwater.android.stations
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
@@ -39,11 +42,14 @@ interface FixSource {
 
     /** One new position, or null when no provider is on or none answers. */
     suspend fun current(): LocationFix?
+
+    /** Whether the phone's own Location switch is on. A grant reaches no provider while it is off. */
+    fun locationEnabled(): Boolean = true
 }
 
 /**
  * The list's location state. [refresh] runs whenever the list appears or the app returns to the foreground, and on
- * the list's 60-second card tick while still locating or once the held fix is halfway to the reuse limit, so a fix is
+ * the list's 60-second card tick while still locating, while Location is off, or once the held fix is halfway to the reuse limit, so a fix is
  * replaced before it expires and the spinner never stays up with nothing asking. It shows a usable cached fix at once, then asks for a new
  * one. It never raises the permission prompt; the screen does that once, and reports it through [promptShown] and
  * [promptAnswered].
@@ -58,9 +64,10 @@ class LocationRepository internal constructor(
     /** Everything [locationSlot] needs except the time, which ages a fix while nothing else changes. */
     val inputs: StateFlow<LocationInputs> = _inputs.asStateFlow()
 
-    /** Reads the grant afresh, so a change made in Settings shows before the next [refresh]. */
+    /** Reads the grant and the Location switch afresh, so a change made in Settings shows before the next [refresh]. */
     fun slot(): LocationSlot {
         syncPermission(source.permission())
+        syncSwitch()
         return locationSlot(_inputs.value, elapsedRealtimeMillis())
     }
 
@@ -89,13 +96,15 @@ class LocationRepository internal constructor(
         val permission = source.permission()
         syncPermission(permission)
         if (permission == LocationPermission.NOT_GRANTED) return
+        // With the switch off a cached fix may still be usable, but no provider will answer a new request.
+        val off = syncSwitch()
         // A retry shows the spinner again rather than the last attempt's "Location unavailable".
         _inputs.update { if (it.permission == permission) it.copy(requestFailed = false) else it }
         requests.incrementAndGet()
         var completed = false
         try {
             offer(source.lastKnown(), permission)
-            offer(listOfNotNull(source.current()), permission)
+            if (!off) offer(listOfNotNull(source.current()), permission)
             completed = true
         } finally {
             // Only the last request in flight, run to its end under the same grant, may conclude that none succeeded;
@@ -103,7 +112,9 @@ class LocationRepository internal constructor(
             // so a request starting meanwhile is seen.
             _inputs.update { inputs ->
                 val last = requests.decrementAndGet() == 0
-                if (last && completed && inputs.permission == permission) {
+                // A refresh that skipped the providers has no failure to report. A failure stored after the switch
+                // went off is hidden by Off, and cleared when syncSwitch next reads a change.
+                if (last && completed && inputs.permission == permission && !off) {
                     inputs.copy(requestFailed = inputs.fix?.isUsable(elapsedRealtimeMillis()) != true)
                 } else inputs
             }
@@ -119,6 +130,13 @@ class LocationRepository internal constructor(
             requestFailed = false,
             promptRefused = it.promptRefused && permission == LocationPermission.NOT_GRANTED,
         )
+    }
+
+    private fun syncSwitch(): Boolean {
+        val off = !source.locationEnabled()
+        // As with a changed grant, a failure from before the switch changed says nothing about now.
+        _inputs.update { if (it.locationOff == off) it else it.copy(locationOff = off, requestFailed = false) }
+        return off
     }
 
     // Overlapping refreshes (the list appearing as the app returns to the foreground) each offer what they found;
@@ -150,6 +168,8 @@ internal class PlatformFixSource(
 
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    override fun locationEnabled() = LocationManagerCompat.isLocationEnabled(manager)
 
     override fun permission() = when {
         granted(Manifest.permission.ACCESS_FINE_LOCATION) -> LocationPermission.PRECISE
@@ -221,6 +241,17 @@ internal class PlatformFixSource(
     companion object {
         /** Long enough for a cold GPS fix without network assistance. */
         const val PROVIDER_TIMEOUT_MILLIS = 45_000L
+    }
+}
+
+/** Opens the system's Location setting, where the device's own switch is, or Settings itself where no screen offers it. */
+fun openLocationSettings(context: Context) {
+    for (action in listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS, Settings.ACTION_SETTINGS)) {
+        try {
+            context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: ActivityNotFoundException) {
+        }
     }
 }
 

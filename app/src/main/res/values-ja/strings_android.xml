@@ -246,6 +246,9 @@
     <string name="map_close">"プレビューを閉じる"</string>
     <string name="map_empty">"この範囲に観測所はありません"</string>
     <string name="map_fix_missing">"位置情報を利用できません"</string>
+    <string name="map_location_off">"この端末の位置情報がオフになっています。"</string>
+    <string name="list_location_off">"位置情報がオフです"</string>
+    <string name="location_turn_on">"位置情報をオンにする"</string>
     <string name="map_units_legend">"潮汐の単位：%1$s。潮流の単位：%2$s。航海には使用できません。設定。"</string>
     <string name="map_zoom_out">"縮小"</string>
     <string name="map_zoom_in">"拡大"</string>

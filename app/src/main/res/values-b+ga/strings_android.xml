@@ -252,6 +252,9 @@
     <string name="map_close">"Dún an réamhamharc"</string>
     <string name="map_empty">"Níl aon stáisiún sa cheantar seo"</string>
     <string name="map_fix_missing">"Suíomh gan fáil"</string>
+    <string name="map_location_off">"Tá an suíomh múchta ar an ngléas seo."</string>
+    <string name="list_location_off">"Tá an suíomh múchta"</string>
+    <string name="location_turn_on">"Cas air an suíomh"</string>
     <string name="map_units_legend">"Taoidí in %1$s. Sruthanna in %2$s. Ní le haghaidh loingseoireachta. Socruithe."</string>
     <string name="map_zoom_out">"Zúmáil amach"</string>
     <string name="map_zoom_in">"Zúmáil isteach"</string>

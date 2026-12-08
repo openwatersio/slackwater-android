@@ -79,7 +79,7 @@ internal fun chartCoverage(context: Context): Flow<DesiredChartCoverage> {
     val locations = combine(list.state, list.location.inputs) { state, inputs ->
         val allowed = inputs.permission != LocationPermission.NOT_GRANTED
         val slot = state?.slot
-        val pending = slot == null || slot == LocationSlot.Locating || slot == LocationSlot.Failed
+        val pending = slot == null || slot == LocationSlot.Locating || slot == LocationSlot.Failed || slot == LocationSlot.Off
         slot?.fixCoordinate.takeIf { allowed } to (allowed && pending)
     }.distinctUntilChanged()
     return combine(stations, locations) { (identities, incomplete), (fix, pending) ->

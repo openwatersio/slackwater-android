@@ -246,6 +246,9 @@
     <string name="map_close">"Vorschau schließen"</string>
     <string name="map_empty">"Keine Stationen in diesem Gebiet"</string>
     <string name="map_fix_missing">"Standort nicht verfügbar"</string>
+    <string name="map_location_off">"Der Standort ist auf diesem Gerät ausgeschaltet."</string>
+    <string name="list_location_off">"Standort ist aus"</string>
+    <string name="location_turn_on">"Standort einschalten"</string>
     <string name="map_units_legend">"Gezeiten in %1$s. Strömungen in %2$s. Nicht zur Navigation. Einstellungen."</string>
     <string name="map_zoom_out">"Verkleinern"</string>
     <string name="map_zoom_in">"Vergrößern"</string>

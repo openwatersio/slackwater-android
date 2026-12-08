@@ -14,7 +14,19 @@ class LocationSlotTest {
         promptShowing: Boolean = false,
         fix: LocationFix? = fresh,
         requestFailed: Boolean = false,
-    ) = locationSlot(LocationInputs(permission, promptRefused, promptShowing, fix, requestFailed), now)
+        locationOff: Boolean = false,
+    ) = locationSlot(LocationInputs(permission, promptRefused, promptShowing, fix, requestFailed, locationOff), now)
+
+    @Test fun anAllowedSlotWithLocationSwitchedOffSaysSoWithoutWaiting() {
+        assertEquals(LocationSlot.Off, slot(fix = null, locationOff = true))
+        assertEquals(LocationSlot.Off, slot(permission = LocationPermission.APPROXIMATE, fix = null, locationOff = true))
+        // It names the cause even after a request failed.
+        assertEquals(LocationSlot.Off, slot(fix = null, requestFailed = true, locationOff = true))
+        // A usable cached fix still locates.
+        assertTrue(slot(locationOff = true) is LocationSlot.Located)
+        // Without a grant the permission card comes first.
+        assertEquals(LocationSlot.NotDetermined, slot(permission = LocationPermission.NOT_GRANTED, fix = null, locationOff = true))
+    }
 
     @Test fun anAllowedUsableFixLocates() {
         assertEquals(LocationSlot.Located(fresh, approximate = false), slot())
