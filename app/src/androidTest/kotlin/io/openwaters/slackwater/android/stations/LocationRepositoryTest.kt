@@ -75,9 +75,11 @@ class LocationRepositoryTest {
         var permission: LocationPermission = LocationPermission.PRECISE,
         var cached: List<LocationFix> = emptyList(),
         var next: LocationFix? = null,
+        var enabled: Boolean = true,
     ) : FixSource {
         var requests = 0
         override fun permission() = permission
+        override fun locationEnabled() = enabled
         override fun lastKnown() = cached
         override suspend fun current(): LocationFix? = next.also { requests++ }
     }
@@ -101,6 +103,58 @@ class LocationRepositoryTest {
         assertEquals(LocationSlot.Locating, repository.slot())
         repository.refresh()
         assertEquals(LocationSlot.Failed, repository.slot())
+    }
+
+    @Test fun locationSwitchedOffSaysSoWithoutAskingAndClearsWhenTurnedOn() = runBlocking {
+        val source = FakeSource(next = fix(0), enabled = false)
+        val repository = LocationRepository(source) { now }
+        assertEquals(LocationSlot.Off, repository.slot())
+        repository.refresh()
+        assertEquals(LocationSlot.Off, repository.slot())
+        assertEquals(0, source.requests)
+        // Turned on in Settings: the slot reads it at once, and the next refresh asks.
+        source.enabled = true
+        assertEquals(LocationSlot.Locating, repository.slot())
+        repository.refresh()
+        assertEquals(LocationSlot.Located(fix(0), approximate = false), repository.slot())
+    }
+
+    @Test fun turningLocationOnDuringARefreshThatSkippedTheProvidersLeavesNoFailure() = runBlocking {
+        lateinit var repository: LocationRepository
+        val source = object : FixSource {
+            var enabled = false
+            var requests = 0
+            override fun permission() = LocationPermission.PRECISE
+            override fun locationEnabled() = enabled
+            override fun lastKnown(): List<LocationFix> {
+                // The person turns Location on while the refresh reads the cache, and the list reads the switch.
+                enabled = true
+                assertEquals(LocationSlot.Locating, repository.slot())
+                return emptyList()
+            }
+            override suspend fun current(): LocationFix? = null.also { requests++ }
+        }
+        repository = LocationRepository(source) { now }
+        repository.refresh()
+        assertEquals(0, source.requests)
+        assertEquals(LocationSlot.Locating, repository.slot())
+    }
+
+    @Test fun theListTickRechecksWhileLocationIsOffButNotAfterAFailure() = runBlocking {
+        val source = FakeSource(enabled = false)
+        val owner = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val model = StationListModel(context, location = LocationRepository(source) { now }, scope = owner)
+            // Turning Location on from the quick settings shade keeps the app in the foreground, so only the tick sees it.
+            assertTrue(model.wantsFreshFix(now))
+            source.enabled = true
+            model.location.refresh()
+            assertEquals(LocationSlot.Failed, model.location.slot())
+            assertFalse(model.wantsFreshFix(now))
+        } finally {
+            owner.cancel()
+        }
     }
 
     @Test fun aHeldFixThatAgesOutDuringAFailedRequestStopsTheSpinner() = runBlocking {

@@ -38,6 +38,7 @@ import io.openwaters.slackwater.android.core.station.*
 import io.openwaters.slackwater.android.data.*
 import io.openwaters.slackwater.android.stations.StationCard
 import io.openwaters.slackwater.android.stations.StationListModel
+import io.openwaters.slackwater.android.stations.openLocationSettings
 import java.time.Instant
 import kotlin.math.abs
 import androidx.lifecycle.Lifecycle
@@ -84,6 +85,7 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
     var reload by remember { mutableIntStateOf(0) }
     var listing by rememberStationDialog(false)
     var locationError by remember { mutableStateOf(false) }
+    var locationOff by remember { mutableStateOf(false) }
 
     fun move(to: Coordinate, targetZoom: Double) {
         center = to
@@ -133,7 +135,9 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
         if (locating) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             if (list.location.slot() !is LocationSlot.Located) list.refreshLocation()
             val point = (list.location.slot() as? LocationSlot.Located)?.fix?.coordinate
-            if (point == null) locationError = true else {
+            if (point == null) {
+                if (list.location.slot() == LocationSlot.Off) locationOff = true else locationError = true
+            } else {
                 selected = null
                 move(point, 10.5)
             }
@@ -233,6 +237,8 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                             list.locationPromptShown()
                             permission.launch(permissions)
                         }
+                        // Already known: no request would answer, so it says so without joining one in flight.
+                        LocationSlot.Off -> locationOff = true
                         LocationSlot.Denied -> context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                         else -> locating = true
                     }
@@ -258,4 +264,7 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
     }
     if (locationError) AlertDialog(onDismissRequest = { locationError = false }, text = { Text(stringResource(R.string.map_fix_missing)) },
         confirmButton = { TextButton(onClick = { locationError = false }) { Text(stringResource(R.string.close)) } })
+    if (locationOff) AlertDialog(onDismissRequest = { locationOff = false }, text = { Text(stringResource(R.string.map_location_off)) },
+        confirmButton = { TextButton(onClick = { locationOff = false; openLocationSettings(context) }) { Text(stringResource(R.string.location_turn_on)) } },
+        dismissButton = { TextButton(onClick = { locationOff = false }) { Text(stringResource(R.string.close)) } })
 }

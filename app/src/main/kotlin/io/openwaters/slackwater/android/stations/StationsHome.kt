@@ -155,8 +155,8 @@ fun StationsHome(onDownloads: () -> Unit, coveredByAlert: Boolean = false, exter
         val wideLayout by rememberUpdatedState(expanded)
         LaunchedEffect(lifecycle, clock) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Location is asked for when the list becomes active, then on a tick while locating or once the held fix
-                // is halfway to the reuse limit; the clock pauses in the background.
+                // Location is asked for when the list becomes active, then on a tick while locating, while Location is
+                // off, or once the held fix is halfway to the reuse limit; the clock pauses in the background.
                 launch { model.refreshLocation() }
                 while (true) {
                     now = clock()

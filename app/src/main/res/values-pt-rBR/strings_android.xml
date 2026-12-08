@@ -248,6 +248,9 @@
     <string name="map_close">"Fechar prévia"</string>
     <string name="map_empty">"Nenhuma estação nesta área"</string>
     <string name="map_fix_missing">"Localização indisponível"</string>
+    <string name="map_location_off">"A localização está desativada neste dispositivo."</string>
+    <string name="list_location_off">"A localização está desativada"</string>
+    <string name="location_turn_on">"Ativar localização"</string>
     <string name="map_units_legend">"Marés em %1$s. Correntes em %2$s. Não usar para navegação. Ajustes."</string>
     <string name="map_zoom_out">"Diminuir zoom"</string>
     <string name="map_zoom_in">"Aumentar zoom"</string>

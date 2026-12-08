@@ -248,6 +248,9 @@
     <string name="map_close">"Cerrar vista previa"</string>
     <string name="map_empty">"No hay estaciones en esta zona"</string>
     <string name="map_fix_missing">"Ubicación no disponible"</string>
+    <string name="map_location_off">"La ubicación está desactivada en este dispositivo."</string>
+    <string name="list_location_off">"La ubicación está desactivada"</string>
+    <string name="location_turn_on">"Activar ubicación"</string>
     <string name="map_units_legend">"Mareas en %1$s. Corrientes en %2$s. No apto para navegación. Ajustes."</string>
     <string name="map_zoom_out">"Alejar"</string>
     <string name="map_zoom_in">"Acercar"</string>

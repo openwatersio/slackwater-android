@@ -48,7 +48,7 @@ internal fun automaticFitCandidates(context: Context, holdRadius: Boolean = fals
 internal fun heldOrigin(slot: LocationSlot, held: Coordinate?): Coordinate? = when (slot) {
     is LocationSlot.Located -> slot.fix.coordinate
     LocationSlot.NotDetermined, LocationSlot.Denied -> null
-    LocationSlot.Locating, LocationSlot.Failed -> held
+    LocationSlot.Locating, LocationSlot.Failed, LocationSlot.Off -> held
 }
 
 /** The online current gates to keep current: the automatic candidates and every explicit request, while online. */

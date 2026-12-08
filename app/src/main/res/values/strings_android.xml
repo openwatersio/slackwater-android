@@ -246,6 +246,9 @@
     <string name="map_close">"Close preview"</string>
     <string name="map_empty">"No stations in this area"</string>
     <string name="map_fix_missing">"Location unavailable"</string>
+    <string name="map_location_off">"Location is off on this device."</string>
+    <string name="list_location_off">"Location is off"</string>
+    <string name="location_turn_on">"Turn On Location"</string>
     <string name="map_units_legend">"Tides in %1$s. Currents in %2$s. Not for navigation. Settings."</string>
     <string name="map_zoom_out">"Zoom out"</string>
     <string name="map_zoom_in">"Zoom in"</string>

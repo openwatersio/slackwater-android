@@ -246,6 +246,9 @@
     <string name="map_close">"Sulje esikatselu"</string>
     <string name="map_empty">"Ei asemia tällä alueella"</string>
     <string name="map_fix_missing">"Sijainti ei ole käytettävissä"</string>
+    <string name="map_location_off">"Sijainti on pois päältä tässä laitteessa."</string>
+    <string name="list_location_off">"Sijainti on pois päältä"</string>
+    <string name="location_turn_on">"Ota sijainti käyttöön"</string>
     <string name="map_units_legend">"Vuorovedet: %1$s. Virtaukset: %2$s. Ei navigointiin. Asetukset."</string>
     <string name="map_zoom_out">"Loitonna"</string>
     <string name="map_zoom_in">"Lähennä"</string>
