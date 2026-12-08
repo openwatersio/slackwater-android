@@ -22,6 +22,19 @@ jobs:
           java-version: |
             17
             25
+      # Gradle's downloads are cached so a Maven Central rate limit doesn't fail the job (#339). The archives are
+      # checked against gradle/verification-metadata.xml on every build; Gradle's parsed resolution metadata,
+      # cached beside them, is not. The key follows the files that admit a dependency: strict verification means
+      # a new one, the engine's included, adds checksums. Only a push to main saves, and it restores the exact key
+      # alone, so a change to one of those files resolves from empty on main. A change that moves only to a version
+      # already listed keeps the cache until the key next changes. A pull request falls back to the newest cache
+      # main saved and never saves one.
+      - id: gradle-deps
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-build-${{ hashFiles('gradle/verification-metadata.xml', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ github.event_name == 'pull_request' && 'gradle-deps-build-' || '' }}
       - name: Configure JDK 17 toolchain discovery
         run: |
           mkdir -p "$HOME/.gradle"
@@ -63,6 +76,17 @@ jobs:
       - run: python3 scripts/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
       # The nightly Play upload sends a bundle, so its layout and compression rules are checked here before merge.
       - run: python3 scripts/check-apk.py app/build/outputs/bundle/release/app-release.aab
+      - name: Release the Gradle cache's locks
+        if: github.event_name == 'push' && steps.gradle-deps.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: ./gradlew --stop || true; rm -f ~/.gradle/caches/modules-2/modules-2.lock ~/.gradle/caches/modules-2/gc.properties
+      - uses: actions/cache/save@v6.1.0
+        continue-on-error: true
+        timeout-minutes: 5
+        if: github.event_name == 'push' && steps.gradle-deps.outputs.cache-hit != 'true'
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: ${{ steps.gradle-deps.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
@@ -81,6 +105,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - id: gradle-deps
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-build-${{ hashFiles('gradle/verification-metadata.xml', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ github.event_name == 'pull_request' && 'gradle-deps-build-' || '' }}
       - name: Check Gradle daemon JVM
         run: |
           mkdir -p "$HOME/.gradle/init.d"
@@ -140,6 +170,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - id: gradle-deps
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-device-${{ hashFiles('gradle/verification-metadata.xml', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ github.event_name == 'pull_request' && format('gradle-deps-device-{0}gradle-deps-build-', fromJSON('"\n"')) || '' }}
       - name: Configure JDK 17 toolchain discovery
         run: |
           mkdir -p "$HOME/.gradle"
@@ -181,6 +217,17 @@ jobs:
             # and then exits with the test's own status.
             ./gradlew :app:connectedDebugAndroidTest; status=$?; ./scripts/capture-device-diagnostics.sh connected; exit $status
             if [ "${{ matrix.api }}" = "37.0" ]; then cp -R app/build/reports/androidTests app/build/reports/androidTests-enabled && cp -R app/build/outputs/androidTest-results app/build/outputs/androidTest-results-enabled && { ./gradlew -PpremiumEnabled=false :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.openwaters.slackwater.android.premium.PremiumLinkTest,io.openwaters.slackwater.android.map.FreeDayControlTest,io.openwaters.slackwater.android.calendars.CalendarSettingsTest,io.openwaters.slackwater.android.sharing.StationScheduleTest,io.openwaters.slackwater.android.stations.ListFooterTest; status=$?; ./scripts/capture-device-diagnostics.sh premium-disabled; exit $status; }; fi
+      - name: Release the Gradle cache's locks
+        if: github.event_name == 'push' && steps.gradle-deps.outputs.cache-hit != 'true' && matrix.api == '37.0'
+        continue-on-error: true
+        run: ./gradlew --stop || true; rm -f ~/.gradle/caches/modules-2/modules-2.lock ~/.gradle/caches/modules-2/gc.properties
+      - uses: actions/cache/save@v6.1.0
+        continue-on-error: true
+        timeout-minutes: 5
+        if: github.event_name == 'push' && steps.gradle-deps.outputs.cache-hit != 'true' && matrix.api == '37.0'
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: ${{ steps.gradle-deps.outputs.cache-primary-key }}
       - name: Name the failed device tests
         # Cancelled covers a run that hangs until the job's timeout.
         if: failure() || cancelled()
@@ -218,6 +265,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - id: gradle-deps
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-device-${{ hashFiles('gradle/verification-metadata.xml', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ github.event_name == 'pull_request' && format('gradle-deps-device-{0}gradle-deps-build-', fromJSON('"\n"')) || '' }}
       - name: Configure JDK 17 toolchain discovery
         run: |
           mkdir -p "$HOME/.gradle"
