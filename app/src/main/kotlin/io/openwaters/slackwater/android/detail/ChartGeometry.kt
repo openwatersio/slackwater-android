@@ -60,6 +60,9 @@ internal const val ObservationInk = 0xfff6eefc.toInt()
 
 /** The threshold pair's graph-blue opacity: light enough to sit behind the curve, still blue against the zero line. */
 internal const val PAIR_OPACITY = 0.5
+
+/** The top of the plot's layer, and of the fog over it: the strip's own top, so the layer holds every reading. */
+private const val LAYER_TOP = 0f
 private val go = 0xff88b868.toInt()
 private val yellow = 0xfff5c96b.toInt()
 private val amber = 0xfffbbf24.toInt()
@@ -346,8 +349,10 @@ internal class ChartDrawing(
         // The halos erase the fills and curve to whatever lies behind the plot, so they draw in a buffer of their own.
         // An [offscreen] canvas is one already: Android 8.0's renderer drops thin ink drawn over a saveLayer's
         // transparent pixels, such as an upper threshold line above the curve, and a node's own buffer keeps it.
-        val layer = if (offscreen) c.save().also { c.clipRect(paintLeft, 155f, paintRight, floor) }
-        else c.saveLayer(paintLeft, 155f, paintRight, floor, null)
+        // The layer runs up to the strip's top rather than the plot's, so a low's reading at the plot top, which hangs
+        // above its dot whatever the turn's height (scrubber §12.3), prints in full. The pill row draws over it.
+        val layer = if (offscreen) c.save().also { c.clipRect(paintLeft, LAYER_TOP, paintRight, floor) }
+        else c.saveLayer(paintLeft, LAYER_TOP, paintRight, floor, null)
         if (scene.derived && data.isNotEmpty()) {
             if (x(data.first().at) > paintLeft) line(
                 paintLeft,
@@ -620,7 +625,7 @@ internal class ChartDrawing(
                     Color.argb((scene.fog(end.minus(ChartScene.FOG_SPAN)) * 255).roundToInt(), 0, 0, 0),
                     Color.argb((scene.fog(end) * 255).roundToInt(), 0, 0, 0), Shader.TileMode.CLAMP)
                 pen.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
-                c.drawRect(max(from, paintLeft), 155f, paintRight, floor, pen)
+                c.drawRect(max(from, paintLeft), LAYER_TOP, paintRight, floor, pen)
                 pen.xfermode = null; pen.shader = null
             }
         }
