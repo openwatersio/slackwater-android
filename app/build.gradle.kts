@@ -97,6 +97,41 @@ tasks.register("checkStudioSources") {
     doLast { logger.lifecycle("Verified ${inputs.files.files.size} dependency source archives.") }
 }
 
+// Lint's NewApi check reads only Android modules, so the JVM code the app ships from :core and the vendored builds is
+// checked here against the same API database (#288).
+val checkApiLevel = tasks.register<Exec>("checkApiLevel") {
+    group = "verification"
+    description = "Check that the app's JVM modules call no platform API Android lacks at minSdk."
+    val minSdk = android.defaultConfig.minSdk!!
+    val apiVersions = androidComponents.sdkComponents.sdkDirectory.map {
+        it.file("platforms/android-${android.compileSdk}.0/data/api-versions.xml")
+    }
+    fun jars(filter: (ComponentIdentifier) -> Boolean) = configurations.getByName("releaseRuntimeClasspath").incoming.artifactView {
+        componentFilter(filter)
+        attributes { attribute(Attribute.of("artifactType", String::class.java), "jar") }
+    }.files
+    // :core and the included builds are checked; the libraries only supply the supertypes and classes they define.
+    val checked = jars { it is ProjectComponentIdentifier }
+    val libraries = jars { it !is ProjectComponentIdentifier }
+    val checker = rootProject.file("scripts/check-api-level.py")
+    val stamp = layout.buildDirectory.file("checkApiLevel/checked")
+    inputs.files(checked, libraries, checker)
+    // files(), not file(): Gradle would refuse a missing file before doFirst can name the platform to install.
+    inputs.files(apiVersions)
+    inputs.property("minSdk", minSdk)
+    outputs.file(stamp)
+    executable = providers.gradleProperty("pythonExecutable").getOrElse("python3")
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(checker.path, minSdk.toString(), apiVersions.get().asFile.path) + checked.files.map { it.path } +
+            "--classpath" + libraries.files.map { it.path }
+    })
+    doFirst {
+        if (!apiVersions.get().asFile.isFile) throw GradleException(
+            "No API database at ${apiVersions.get().asFile}; install the SDK platform for compileSdk ${android.compileSdk}.")
+    }
+    doLast { stamp.get().asFile.writeText("ok\n") }
+}
+
 val currentIndexDir = layout.buildDirectory.dir("generated/currentIndex/assets")
 val generateCurrentIndex = tasks.register<Exec>("generateCurrentIndex") {
     val catalog = file("src/main/assets/slackwater/currents.json")

@@ -68,12 +68,13 @@ jobs:
           log-accepted-android-sdk-licenses: false
           packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
       - run: node --test scripts/*.test.mjs
+      - run: python3 -I -m unittest discover -s scripts -p 'test_*.py'
       - run: node scripts/sync-upstream.mjs
       - run: test -z "$(git status --porcelain --untracked-files=all -- app/src/main/assets)"
       - run: node scripts/sync-upstream.mjs --check
       - run: node scripts/check-notices.mjs
       - run: node scripts/export-strings.mjs --check
-      - run: ./gradlew :app:checkStudioSources :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
+      - run: ./gradlew :app:checkStudioSources :app:checkApiLevel :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
       - name: Verify Premium links are disabled in shipping variants
         run: |
           python3 - <<'PYTHON'
@@ -137,7 +138,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
           packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
       - run: node scripts/sync-upstream.mjs
-      - run: ./gradlew :app:checkStudioSources :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
+      - run: ./gradlew :app:checkStudioSources :app:checkApiLevel :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
       - name: Verify Premium links are disabled in shipping variants
         run: |
           python3 - <<'PYTHON'
