@@ -1,5 +1,8 @@
 package io.openwaters.slackwater.android.detail
 
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -73,9 +76,9 @@ class SummaryConformanceTest {
 
     @Test fun sunSheetListsTheDaysMomentsAsButtonsAndEndsWithDaylight() {
         mount(PredictionSeries.Derived(emptyList()), StationKind.DerivedGate, TimelineMode.CONTINUOUS)
-        compose.onNodeWithText("Sun").performScrollTo().performClick()
-        compose.waitUntil(30_000) { compose.onAllNodesWithTag("sun-daylight").fetchSemanticsNodes().isNotEmpty() }
         val strings = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText(strings.getString(R.string.panel_sun)).performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("sun-daylight").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(strings.getString(R.string.sun_activity)).assertExists()
         // Every moment Almanac finds here today is a button that says what it does, and the previous sunset and the
         // next one, from the timeline, are too.
@@ -101,7 +104,12 @@ class SummaryConformanceTest {
         val daylight = Duration.between(sunEvents(start, end, observer).first { it.kind == SunEventKind.RISE }.time,
             sunEvents(start, end, observer).first { it.kind == SunEventKind.SET }.time)
         val minutes = (daylight.seconds + 30) / 60
-        compose.onNodeWithTag("sun-daylight").assert(hasText("${minutes / 60} hr, ${minutes % 60} min", substring = true))
+        val locale = strings.resources.configuration.locales[0]
+        val expectedDaylight = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT).formatMeasures(
+            Measure(minutes / 60, MeasureUnit.HOUR),
+            Measure(minutes % 60, MeasureUnit.MINUTE),
+        )
+        compose.onNodeWithTag("sun-daylight").assert(hasText(expectedDaylight))
         // The orbit's ends read their names, dates and distances.
         compose.onNode(hasTestTag("sun-perihelion") and hasContentDescription(strings.getString(R.string.panel_perihelion), substring = true)
             and hasContentDescription("km", substring = true)).assertExists()
