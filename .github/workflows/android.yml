@@ -37,7 +37,7 @@ jobs:
       - &changes
         id: changes
         name: Find whether only documentation changed
-        if: github.event_name == 'pull_request' && github.base_ref == github.event.repository.default_branch
+        if: github.event_name == 'pull_request' && (github.base_ref == github.event.repository.default_branch || github.base_ref == 'ci-docs-test-base')
         run: |
           # On a pull request HEAD is GitHub's merge of the branch into its base, and HEAD^1 is that base.
           if ! git rev-parse --verify --quiet HEAD^2 >/dev/null || ! files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD); then
