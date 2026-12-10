@@ -16,6 +16,8 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          # On a pull request, the merge commit's parents too, so the changes step can compare it with its base.
+          fetch-depth: 2
       - &check-checkout
         name: Verify checkout removed its credentials
         run: |
@@ -25,8 +27,43 @@ jobs:
             echo "::error::Checkout left a credential file in RUNNER_TEMP"
             exit 1
           fi
+      # A pull request into main that changes only documentation skips every later step, yet each job still runs and
+      # reports its required check. GitHub reports a skipped job as passing, so no job is skipped and none depends on
+      # another. Documentation is .md, .png, .jpg, .jpeg, .webp, .gif and .svg files under docs/, and .md files at the
+      # top level. Nothing else counts: scripts/benchmark-spread.test.mjs reads docs/validation/evidence/*.json.
+      # Anything this step cannot settle runs every step. A pull request into another branch always does, since
+      # retargeting it to main later does not run the checks again. So does a push to main, whose run the nightly Play
+      # upload waits for.
+      - &changes
+        id: changes
+        name: Find whether only documentation changed
+        if: github.event_name == 'pull_request' && github.base_ref == github.event.repository.default_branch
+        run: |
+          # On a pull request HEAD is GitHub's merge of the branch into its base, and HEAD^1 is that base.
+          if ! git rev-parse --verify --quiet HEAD^2 >/dev/null || ! files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD); then
+            echo "Could not list the pull request's changes, so every step runs." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ -z "$files" ]]; then
+            echo "The merge changes no files, so every step runs." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # grep exits 1 when every file is documentation, 0 when some are not and 2 on an error.
+          other=$(grep -Ev '^(docs/.+\.(md|png|jpe?g|webp|gif|svg)|[^/]+\.md)$' <<<"$files") && status=0 || status=$?
+          if (( status == 0 )); then
+            echo "Changes outside documentation, so every step runs:" >> "$GITHUB_STEP_SUMMARY"
+            head -n 20 <<<"$other" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          elif (( status != 1 )); then
+            echo "Could not classify the pull request's changes, so every step runs." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          echo "Only documentation changed, so this job skips its build and test steps." | tee -a "$GITHUB_STEP_SUMMARY"
       - run: python3 scripts/check-wrapper-source.py
+        if: steps.changes.outputs.docs-only != 'true'
       - uses: actions/setup-java@v6.3.0
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           distribution: temurin
           java-version: |
@@ -40,21 +77,25 @@ jobs:
       # already listed keeps the cache until the key next changes. A pull request falls back to the newest cache
       # main saved and never saves one.
       - id: gradle-deps
+        if: steps.changes.outputs.docs-only != 'true'
         uses: actions/cache/restore@v6.1.0
         with:
           path: ~/.gradle/caches/modules-2
           key: gradle-deps-build-${{ hashFiles('gradle/verification-metadata.xml', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: ${{ github.event_name == 'pull_request' && 'gradle-deps-build-' || '' }}
       - name: Configure JDK 17 toolchain discovery
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           mkdir -p "$HOME/.gradle"
           echo 'org.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_17_ARM64' >> "$HOME/.gradle/gradle.properties"
       - name: Check Gradle daemon JVM
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           mkdir -p "$HOME/.gradle/init.d"
           cp scripts/check-gradle-jvm.init.gradle "$HOME/.gradle/init.d/check-gradle-jvm.init.gradle"
           echo "EXPECTED_GRADLE_JAVA=25" >> "$GITHUB_ENV"
       - &setup-node
+        if: steps.changes.outputs.docs-only != 'true'
         uses: actions/setup-node@v7.1.0
         env:
           # The action probes Yarn before it exits, while its GitHub token is still in the environment.
@@ -63,19 +104,29 @@ jobs:
           node-version-file: mise.toml
           package-manager-cache: false
       - uses: android-actions/setup-android@v4.0.4
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           cmdline-tools-version: '16111833'
           log-accepted-android-sdk-licenses: false
           packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
       - run: node --test scripts/*.test.mjs
+        if: steps.changes.outputs.docs-only != 'true'
       - run: python3 -I -m unittest discover -s scripts -p 'test_*.py'
+        if: steps.changes.outputs.docs-only != 'true'
       - run: node scripts/sync-upstream.mjs
+        if: steps.changes.outputs.docs-only != 'true'
       - run: test -z "$(git status --porcelain --untracked-files=all -- app/src/main/assets)"
+        if: steps.changes.outputs.docs-only != 'true'
       - run: node scripts/sync-upstream.mjs --check
+        if: steps.changes.outputs.docs-only != 'true'
       - run: node scripts/check-notices.mjs
+        if: steps.changes.outputs.docs-only != 'true'
       - run: node scripts/export-strings.mjs --check
+        if: steps.changes.outputs.docs-only != 'true'
       - run: ./gradlew :app:checkStudioSources :app:checkApiLevel :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
+        if: steps.changes.outputs.docs-only != 'true'
       - name: Verify Premium links are disabled in shipping variants
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           python3 - <<'PYTHON'
           from pathlib import Path
@@ -88,10 +139,14 @@ jobs:
               assert premium.get(android + "enabled") == "false", f"Premium link enabled in {variant}"
           PYTHON
       - run: python3 scripts/check-apk.py app/build/outputs/apk/benchmark/app-benchmark.apk
+        if: steps.changes.outputs.docs-only != 'true'
       - run: python3 scripts/check-apk.py app/build/outputs/apk/debug/app-debug.apk
+        if: steps.changes.outputs.docs-only != 'true'
       - run: python3 scripts/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
+        if: steps.changes.outputs.docs-only != 'true'
       # The nightly Play upload sends a bundle, so its layout and compression rules are checked here before merge.
       - run: python3 scripts/check-apk.py app/build/outputs/bundle/release/app-release.aab
+        if: steps.changes.outputs.docs-only != 'true'
       - name: Release the Gradle cache's locks
         if: github.event_name == 'push' && steps.gradle-deps.outputs.cache-hit != 'true'
         continue-on-error: true
@@ -104,7 +159,7 @@ jobs:
           path: ~/.gradle/caches/modules-2
           key: ${{ steps.gradle-deps.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7.0.2
-        if: always()
+        if: always() && steps.changes.outputs.docs-only != 'true'
         with:
           name: build-reports
           path: |
@@ -116,30 +171,38 @@ jobs:
     steps:
       - *checkout
       - *check-checkout
+      - *changes
       - uses: actions/setup-java@v6.3.0
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           distribution: temurin
           java-version: '17'
       - id: gradle-deps
+        if: steps.changes.outputs.docs-only != 'true'
         uses: actions/cache/restore@v6.1.0
         with:
           path: ~/.gradle/caches/modules-2
           key: gradle-deps-build-${{ hashFiles('gradle/verification-metadata.xml', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: ${{ github.event_name == 'pull_request' && 'gradle-deps-build-' || '' }}
       - name: Check Gradle daemon JVM
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           mkdir -p "$HOME/.gradle/init.d"
           cp scripts/check-gradle-jvm.init.gradle "$HOME/.gradle/init.d/check-gradle-jvm.init.gradle"
           echo "EXPECTED_GRADLE_JAVA=17" >> "$GITHUB_ENV"
       - *setup-node
       - uses: android-actions/setup-android@v4.0.4
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           cmdline-tools-version: '16111833'
           log-accepted-android-sdk-licenses: false
           packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
       - run: node scripts/sync-upstream.mjs
+        if: steps.changes.outputs.docs-only != 'true'
       - run: ./gradlew :app:checkStudioSources :app:checkApiLevel :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
+        if: steps.changes.outputs.docs-only != 'true'
       - name: Verify Premium links are disabled in shipping variants
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           python3 - <<'PYTHON'
           from pathlib import Path
@@ -152,12 +215,16 @@ jobs:
               assert premium.get(android + "enabled") == "false", f"Premium link enabled in {variant}"
           PYTHON
       - run: python3 scripts/check-apk.py app/build/outputs/apk/benchmark/app-benchmark.apk
+        if: steps.changes.outputs.docs-only != 'true'
       - run: python3 scripts/check-apk.py app/build/outputs/apk/debug/app-debug.apk
+        if: steps.changes.outputs.docs-only != 'true'
       - run: python3 scripts/check-apk.py app/build/outputs/apk/release/app-release-unsigned.apk
+        if: steps.changes.outputs.docs-only != 'true'
       # The nightly Play upload sends a bundle, so its layout and compression rules are checked here before merge.
       - run: python3 scripts/check-apk.py app/build/outputs/bundle/release/app-release.aab
+        if: steps.changes.outputs.docs-only != 'true'
       - uses: actions/upload-artifact@v7.0.2
-        if: always()
+        if: always() && steps.changes.outputs.docs-only != 'true'
         with:
           name: build-reports-jdk17
           path: |
@@ -174,38 +241,48 @@ jobs:
     steps:
       - *checkout
       - *check-checkout
+      - *changes
       - uses: actions/setup-java@v6.3.0
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           distribution: temurin
           java-version: '17'
       - uses: actions/setup-java@v6.3.0
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           distribution: temurin
           java-version: '25'
       - id: gradle-deps
+        if: steps.changes.outputs.docs-only != 'true'
         uses: actions/cache/restore@v6.1.0
         with:
           path: ~/.gradle/caches/modules-2
           key: gradle-deps-device-${{ hashFiles('gradle/verification-metadata.xml', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: ${{ github.event_name == 'pull_request' && format('gradle-deps-device-{0}gradle-deps-build-', fromJSON('"\n"')) || '' }}
       - name: Configure JDK 17 toolchain discovery
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           mkdir -p "$HOME/.gradle"
           echo 'org.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_17_ARM64' >> "$HOME/.gradle/gradle.properties"
       - name: Check Gradle daemon JVM
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           mkdir -p "$HOME/.gradle/init.d"
           cp scripts/check-gradle-jvm.init.gradle "$HOME/.gradle/init.d/check-gradle-jvm.init.gradle"
           echo "EXPECTED_GRADLE_JAVA=25" >> "$GITHUB_ENV"
       - *setup-node
       - run: node scripts/sync-upstream.mjs
+        if: steps.changes.outputs.docs-only != 'true'
       - run: test -z "$(git status --porcelain --untracked-files=all -- app/src/main/assets)"
+        if: steps.changes.outputs.docs-only != 'true'
       - name: Enable emulator acceleration
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - &emulator-tests
+        if: steps.changes.outputs.docs-only != 'true'
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: ${{ matrix.api }}
@@ -228,17 +305,17 @@ jobs:
           key: ${{ steps.gradle-deps.outputs.cache-primary-key }}
       - name: Name the failed device tests
         # Cancelled covers a run that hangs until the job's timeout.
-        if: failure() || cancelled()
+        if: (failure() || cancelled()) && steps.changes.outputs.docs-only != 'true'
         run: python3 scripts/report-device-failures.py "$GITHUB_STEP_SUMMARY" app/build/outputs/androidTest-results*
       - name: Check the first-launch location result
-        if: always()
+        if: always() && steps.changes.outputs.docs-only != 'true'
         run: |
           if test -f "$RUNNER_TEMP/location-prompt.failed"; then
             echo 'Location prompt test failed. See location-prompt.log in the device reports.' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
       - uses: actions/upload-artifact@v7.0.2
-        if: always()
+        if: always() && steps.changes.outputs.docs-only != 'true'
         with:
           name: device-reports-${{ matrix.api }}-jdk25
           # The XML results and every test's logcat sit beside the HTML reports.
@@ -258,29 +335,37 @@ jobs:
     steps:
       - *checkout
       - *check-checkout
+      - *changes
       - uses: actions/setup-java@v6.3.0
+        if: steps.changes.outputs.docs-only != 'true'
         with:
           distribution: temurin
           java-version: '17'
       - id: gradle-deps
+        if: steps.changes.outputs.docs-only != 'true'
         uses: actions/cache/restore@v6.1.0
         with:
           path: ~/.gradle/caches/modules-2
           key: gradle-deps-device-${{ hashFiles('gradle/verification-metadata.xml', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: ${{ github.event_name == 'pull_request' && format('gradle-deps-device-{0}gradle-deps-build-', fromJSON('"\n"')) || '' }}
       - name: Configure JDK 17 toolchain discovery
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           mkdir -p "$HOME/.gradle"
           echo 'org.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_17_ARM64' >> "$HOME/.gradle/gradle.properties"
       - name: Check Gradle daemon JVM
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           mkdir -p "$HOME/.gradle/init.d"
           cp scripts/check-gradle-jvm.init.gradle "$HOME/.gradle/init.d/check-gradle-jvm.init.gradle"
           echo "EXPECTED_GRADLE_JAVA=17" >> "$GITHUB_ENV"
       - *setup-node
       - run: node scripts/sync-upstream.mjs
+        if: steps.changes.outputs.docs-only != 'true'
       - run: test -z "$(git status --porcelain --untracked-files=all -- app/src/main/assets)"
+        if: steps.changes.outputs.docs-only != 'true'
       - name: Enable emulator acceleration
+        if: steps.changes.outputs.docs-only != 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -288,17 +373,17 @@ jobs:
       - *emulator-tests
       - name: Name the failed device tests
         # Cancelled covers a run that hangs until the job's timeout.
-        if: failure() || cancelled()
+        if: (failure() || cancelled()) && steps.changes.outputs.docs-only != 'true'
         run: python3 scripts/report-device-failures.py "$GITHUB_STEP_SUMMARY" app/build/outputs/androidTest-results*
       - name: Check the first-launch location result
-        if: always()
+        if: always() && steps.changes.outputs.docs-only != 'true'
         run: |
           if test -f "$RUNNER_TEMP/location-prompt.failed"; then
             echo 'Location prompt test failed. See location-prompt.log in the device reports.' >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
       - uses: actions/upload-artifact@v7.0.2
-        if: always()
+        if: always() && steps.changes.outputs.docs-only != 'true'
         with:
           name: device-reports-${{ matrix.api }}-jdk17
           # The XML results and every test's logcat sit beside the HTML reports.
