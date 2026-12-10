@@ -222,8 +222,9 @@ Record: the candidate, its commit and version code, the commit the listing copy 
 1. Once the part 4 release is in review, open the closed track's **Testers** tab and copy the opt-in link under **How testers join your test**. It has the form `https://play.google.com/apps/testing/io.openwaters.slackwater.android`.
 2. Post it to [Slackwater Android testers](https://groups.google.com/g/slackwater-android-testers): what the build is for, that it is a closed test, the link, and that the app appears in the Play Store once the build clears review.
 3. Open the link signed in as a group member, accept, and install once the build is available.
+4. Once that install shows the part 4 version code, pin the post in [Closed testing with the tester group](validation/tester-group.md#the-pinned-post) with the link filled in.
 
-Record: the post's link and date, and the opt-in and install result for the test account. Pass when a group member can opt in and install the closed build from the Play Store. Then collect testers' opt-in, install and upgrade results on #17, as its last item asks.
+Record: the post's link and date, and the opt-in and install result for the test account. Pass when a group member can opt in and install the closed build from the Play Store. Check the group's settings against the table in the [tester group guide](validation/tester-group.md#setting-up-the-group-and-the-track). Then collect testers' opt-in, install and upgrade results on #17, as its last item asks.
 
 ## Turning Premium on for release (#12)
 

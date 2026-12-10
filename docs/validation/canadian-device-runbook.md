@@ -47,6 +47,8 @@ The API 37 emulator already ran parts of this runbook; the times quoted in 1a, 1
 - **Can run now:** 1a to 1e; 1f's offline and online steps, without the Wi-Fi to cellular handoff; 1g, with the emulator's simulated cellular network; 2a, 2b and 2d; 2e's standby bucket step; and the Android 13 and earlier check, on an emulator image of that version.
 - **Must wait for a phone:** 1f's handoff on a real radio, 2c's Task Manager Stop button, 2e's battery setting under the vendor's battery management, 2f's always-on VPN, 2g's Private DNS stall, and section 3's release-candidate run on the handset.
 
+**Testers.** The steps of 1d, 1f, 1g and 2a to 2c that need only the phone's screen are also in the [tester group's pinned post](tester-group.md#the-pinned-post), for closed testers on a Play build. Their results settle what the screen shows; the file checks here still need the debug build.
+
 ## 1. Official IWLS download smoke test
 
 Any handset, Android 8 or later, on Wi-Fi unless a step says otherwise. Run the parts in order: the offline and interruption checks reuse what the first parts download. Opening a station's page can promote it into the automatic queue and start its download before you tap anything; that counts as the same request.
