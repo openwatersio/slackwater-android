@@ -9,3 +9,4 @@ export function versionCode(date) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) console.log(versionCode(new Date()));
+

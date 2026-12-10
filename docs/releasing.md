@@ -143,3 +143,4 @@ Release builds do not sell Premium. To check purchases, run the workflow with `-
 - An ordinary build still asks Play about an account that bought in a test build, so a refund or a lapsed test subscription ends Premium there too.
 
 An upload replaces the track's releases with the new one. On internal testing that is the point. On a closed track it also removes a draft or staged release someone prepared in Play Console, so check the track there first. The open testing track (`beta`) and production are refused.
+
