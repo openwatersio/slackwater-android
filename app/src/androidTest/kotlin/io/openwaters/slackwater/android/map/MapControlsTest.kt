@@ -39,6 +39,7 @@ import io.openwaters.slackwater.android.data.BundledStationCatalog
 import io.openwaters.slackwater.android.openStation
 import io.openwaters.slackwater.android.stations.StationListModel
 import java.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -173,7 +174,7 @@ class MapControlsTest {
         val already = zoomPanelAlreadyNeeded()
         assumeTrue(already.orEmpty(), already == null)
         val model = StationListModel.get(context)
-        val previous = model.state.value?.filter
+        val previous = runBlocking { model.listPreferences.preferences.first().getOrThrow().seriesFilter }
         val identities = runBlocking { BundledStationCatalog(context.assets).mapIdentities() }.associateBy { it.id.value }
         ActivityScenario.launch(MainActivity::class.java).use {
             try {

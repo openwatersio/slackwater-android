@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.openFromFooter
+import io.openwaters.slackwater.android.waitForStationSearchResult
 import io.openwaters.slackwater.android.core.station.Coordinate
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.tour.TourStep
@@ -94,9 +95,7 @@ class SettingsReplayTest {
         compose.onNodeWithContentDescription(context.getString(R.string.station_back)).performClick()
         compose.onNodeWithContentDescription(context.getString(R.string.list_search)).performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("Seattle")
-        compose.waitUntil(30_000) {
-            compose.onAllNodes(hasContentDescription("Seattle,", substring = true)).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.waitForStationSearchResult("Seattle", hasContentDescription("Seattle,", substring = true), 30_000)
         assertEquals(true, model.preferences.value?.tourSeen)
     }
 }

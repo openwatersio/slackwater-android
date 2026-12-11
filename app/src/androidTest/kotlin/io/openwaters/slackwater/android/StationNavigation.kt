@@ -16,10 +16,12 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 
 /**
  * Opens a station's page from the list through search, as a person would. [name] and [region] begin the card's
@@ -31,8 +33,23 @@ fun ComposeTestRule.openStation(name: String, region: String) {
     onNode(hasSetTextAction()).performTextInput(name)
     val card = hasContentDescription("$name, $region", substring = true)
     // Search answers once the catalog has loaded, which a cold emulator can take most of a minute to do.
-    waitUntil(60_000) { onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+    waitForStationSearchResult(name, card, 60_000)
     onAllNodes(card).onFirst().performClick()
+}
+
+/** Captures the query, filter and visible results when a station lookup times out. */
+fun ComposeTestRule.waitForStationSearchResult(query: String, card: SemanticsMatcher, timeoutMillis: Long) {
+    try {
+        waitUntil("Search shows $query", timeoutMillis) { onAllNodes(card).fetchSemanticsNodes().isNotEmpty() }
+    } catch (error: ComposeTimeoutException) {
+        val snapshot = runCatching {
+            val editor = onAllNodes(hasSetTextAction()).printToString(maxDepth = 0)
+            val screen = onRoot().printToString(maxDepth = 8).takeLast(8_000)
+            "$editor\n$screen"
+        }
+        error.addSuppressed(snapshot.fold({ AssertionError(it) }, { it }))
+        throw error
+    }
 }
 
 /**
