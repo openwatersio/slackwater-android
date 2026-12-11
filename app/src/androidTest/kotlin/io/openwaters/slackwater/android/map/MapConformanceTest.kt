@@ -13,6 +13,7 @@ import io.openwaters.slackwater.android.systemBarsBottom
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.android.core.station.StationSeries
 import io.openwaters.slackwater.android.stations.StationListModel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +29,7 @@ class MapConformanceTest {
         val model = StationListModel.get(context)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.openStation("Friday Harbor", "San Juan Island")
-            val previous = model.state.value?.filter
+            val previous = runBlocking { model.listPreferences.preferences.first().getOrThrow().seriesFilter }
             try {
                 runBlocking { model.listPreferences.setSeriesFilter(StationSeries.Current) }
                 compose.waitUntil(30_000) { model.state.value?.filter == StationSeries.Current }
