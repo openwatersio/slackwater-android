@@ -60,12 +60,89 @@ class TideObservationsTest {
             IwlsResponse(200, data, null)
         }
         val gauge = ObservationGauge.Chs("07120")
-        assertEquals(listOf(TidePoint(start.plusSeconds(300), 1.5), TidePoint(start.plusSeconds(600), 1.6)),
-            source.read(gauge, start, end)?.points)
+        assertEquals(listOf(TidePoint(start.plusSeconds(300), 1.5)), source.read(gauge, start, end)?.points)
         source.read(gauge, start, end)
         assertEquals(listOf("/api/v1/stations?code=07120"), requests.filter { "code=07120" in it })
         assertEquals(2, requests.count { it.startsWith("/api/v1/stations/abc123/data?time-series-code=wlo&") })
     }
+
+    @Test fun chsRefreshesARetiredStationIdAndCachesItsReplacement() = runBlocking {
+        val requests = mutableListOf<String>()
+        var liveId = "old"
+        val source = TideObservations { url ->
+            requests += url.path
+            when {
+                url.path.endsWith("/stations") -> IwlsResponse(200, chsStation(liveId), null)
+                url.path.endsWith("/$liveId/data") -> IwlsResponse(200, chsReading, null)
+                else -> IwlsResponse(404, null, null)
+            }
+        }
+        val gauge = ObservationGauge.Chs("07120")
+        val expected = listOf(TidePoint(start.plusSeconds(300), 1.5))
+        assertEquals(expected, source.read(gauge, start, end)?.points)
+        liveId = "new"
+        assertEquals(expected, source.read(gauge, start, end)?.points)
+        assertEquals(expected, source.read(gauge, start, end)?.points)
+        assertEquals(
+            listOf("stations", "old/data", "old/data", "stations", "new/data", "new/data"),
+            requests.map { it.removePrefix("/api/v1/").removePrefix("stations/") },
+        )
+    }
+
+    @Test fun chsStopsAfterOneRefreshAndResolvesAgainOnTheNextPoll() = runBlocking {
+        var lookups = 0
+        val requestedIds = mutableListOf<String>()
+        val source = TideObservations { url ->
+            if (url.path.endsWith("/stations")) {
+                IwlsResponse(200, chsStation("id${++lookups}"), null)
+            } else {
+                requestedIds += url.path.substringBeforeLast('/').substringAfterLast('/')
+                if (lookups <= 2) IwlsResponse(404, null, null) else IwlsResponse(200, chsReading, null)
+            }
+        }
+        val gauge = ObservationGauge.Chs("07120")
+        assertNull(source.read(gauge, start, end))
+        assertEquals(listOf("id1", "id2"), requestedIds)
+        assertEquals(listOf(TidePoint(start.plusSeconds(300), 1.5)), source.read(gauge, start, end)?.points)
+        assertEquals(listOf("id1", "id2", "id3"), requestedIds)
+    }
+
+    @Test fun chsKeepsTheCachedIdAfterADataErrorOtherThanNotFound() = runBlocking {
+        var lookups = 0
+        var dataRequests = 0
+        val source = TideObservations { url ->
+            if (url.path.endsWith("/stations")) {
+                lookups++
+                IwlsResponse(200, chsStation("abc123"), null)
+            } else if (++dataRequests == 2) {
+                IwlsResponse(403, null, null)
+            } else {
+                IwlsResponse(200, chsReading, null)
+            }
+        }
+        val gauge = ObservationGauge.Chs("07120")
+        val expected = listOf(TidePoint(start.plusSeconds(300), 1.5))
+        assertEquals(expected, source.read(gauge, start, end)?.points)
+        assertNull(source.read(gauge, start, end))
+        assertEquals(expected, source.read(gauge, start, end)?.points)
+        assertEquals(1, lookups)
+        assertEquals(3, dataRequests)
+    }
+
+    @Test fun chsWithOnlyUncheckedReadingsLeavesTheTraceEmpty() = runBlocking {
+        val source = TideObservations { url ->
+            val body = if (url.path.endsWith("/stations")) chsStation("abc123") else chsReading.replace(
+                "\"qcFlagCode\":\"1\"", "\"qcFlagCode\":\"2\"",
+            )
+            IwlsResponse(200, body, null)
+        }
+        assertNull(source.read(ObservationGauge.Chs("07120"), start, end))
+    }
+
+    private fun chsStation(id: String) =
+        """[{"code":"07120","id":"$id","operating":true,"timeSeries":[{"code":"wlo"}]}]"""
+
+    private val chsReading = """[{"eventDate":"2026-12-06T16:05:00Z","value":1.5,"qcFlagCode":"1"}]"""
 
     @Test fun unavailableMalformedAndEmptyResponsesLeaveThePredictionAlone() = runBlocking {
         for ((status, body) in listOf(503 to null, 200 to "{", 200 to response.replace("\"good\"", "\"suspect\"")
