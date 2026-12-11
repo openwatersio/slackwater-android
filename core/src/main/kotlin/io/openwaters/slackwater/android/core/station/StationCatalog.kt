@@ -1,5 +1,13 @@
 package io.openwaters.slackwater.android.core.station
 
+import kotlin.math.round
+
+internal val StationIdentity.mapPinCoordinate: Coordinate
+    get() = Coordinate(mapPinDegrees(latitude), mapPinDegrees(longitude))
+
+// The same spot can have different catalog precision, as at Sea Bright and Lindenburg Head.
+private fun mapPinDegrees(degrees: Double): Double = round(degrees * 100_000) / 100_000 + 0.0
+
 interface StationCatalog {
     suspend fun identities(): List<StationIdentity>
     suspend fun resolve(id: StationId): StationResolution
@@ -29,6 +37,12 @@ class StationIdentityIndex(
         byId.values.filter { priority(it) == 0 || (it.kind == StationKind.Restricted && it.id !in successors) }
             .sortedWith(compareBy({ it.name }, { it.id.value }))
     }
+    private val sharedMapPositions by lazy {
+        mapIdentities.groupBy { it.mapPinCoordinate }.filterValues { it.size > 1 }
+    }
+
+    fun mapStationsAt(station: StationIdentity): List<StationIdentity> =
+        sharedMapPositions[station.mapPinCoordinate] ?: listOf(station)
 
     fun resolve(savedId: StationId): StationResolution {
         var id = savedId
