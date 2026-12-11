@@ -610,8 +610,13 @@ internal class ChartDrawing(
             disc(px, 165f, 1f, pen.color)
         }
         val markerInk = if (scene.tide) blue else paper
-        if (x(now) in 0f..width) scene.at(now)
-            ?.let { halo(x(now), scale.y(it), 6f); disc(x(now), scale.y(it), 3.5f, markerInk) }
+        if (x(now) in 0f..width) scene.at(now)?.let {
+            val px = x(now)
+            val py = scale.y(it)
+            halo(px, py, 6f)
+            if (scene.tide) disc(px, py, 4.5f, navy)
+            disc(px, py, 3.5f, markerInk)
+        }
         // The fog (scrubber §12.6 at slackwater-ios 8ae73ec) comes after the tracks, their marks and the alert markers
         // and before the day chrome, so the day names, dates and sun times stay crisp over it. It takes the layer back
         // toward the canvas beneath rather than painting a colour, so the curve sinks into whatever sky is behind it
@@ -675,6 +680,7 @@ internal class ChartDrawing(
             val radius = if (scene.tide) 6.5f else 5f
             val y = scale.y(it)
             disc(width / 2, y, radius + 3, opacity(markerInk, 0.30))
+            if (scene.tide) disc(width / 2, y, radius + 1, navy)
             disc(width / 2, y, radius, markerInk)
         }
     }

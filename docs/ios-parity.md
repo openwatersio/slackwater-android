@@ -104,6 +104,8 @@ Use the owning product document when its wording differs from incidental iOS cod
 
 ## Selected time, charts, and detail
 
+Tide details use graph blue for the selection and now dots and white for observed readings. Android keeps the selection on the prediction curve and rims the blue dots in navy for contrast against the sky. [The iOS tide-color update](https://github.com/openwatersio/slackwater-ios/pull/1034) uses the same series colors.
+
 The selected instant is the page's clock. Range/Next max/Moon/Sun content, schedule highlighting, sharing, and alert offers follow it. Session `now` supplies the now marker and relative day labels; it is not a second continuously ticking detail clock. [Detail §2][ios-detail], [scrubber §4][ios-scrubber].
 
 | Requirement and source | Acceptance evidence to add | Issues |

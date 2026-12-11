@@ -41,12 +41,14 @@ class ChartScaleReplacementTest {
     }
 
     // All the test models keep their selected value halfway between the original two extrema.
-    // A stale or unnecessarily recomputed fit moves the white riding dot away from this pixel.
+    // Sample inside the dot and off the prediction stroke so the line alone cannot pass.
     private fun assertCentredDot() {
         val pixels = compose.onNodeWithTag("scaleTestPlot").captureToImage().toPixelMap()
         val y = pixels.height - (168 * density).roundToInt()
-        val dot = pixels[pixels.width / 2, y]
-        assertTrue("Expected the white riding dot at the plot midpoint, got $dot", dot.red > .95f && dot.green > .95f && dot.blue > .95f)
+        val inset = (3 * density).roundToInt()
+        val dot = pixels[pixels.width / 2 + inset, y + inset]
+        assertTrue("Expected the blue riding dot at the plot midpoint, got $dot",
+            dot.red < .30f && dot.green in 0.68f..0.80f && dot.blue > .90f)
     }
 
     private fun exerciseReplacement(fixed: Boolean) {

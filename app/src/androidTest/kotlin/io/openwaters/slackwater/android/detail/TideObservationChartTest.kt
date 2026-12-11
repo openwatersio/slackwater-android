@@ -57,7 +57,7 @@ class TideObservationChartTest {
         assertFalse(observedAt(172))
         assertTrue(observedAt(185))
         assertTrue(observedAt(206))
-        val predictedY = scale.y(1.0).toInt()
+        val predictedY = scale.y(1.0).toInt() + 2
         assertEquals(0xff38bdf8.toInt(), bitmap.getPixel(182, predictedY))
         assertEquals(0xff38bdf8.toInt(), bitmap.getPixel(200, predictedY))
     }
