@@ -168,16 +168,25 @@ private fun StationChooserMap(
             }
         }
     }
+    StationChooserBasemapStatus(basemapStatus, onRetry = { styleRequest++ })
+}
+
+@Composable
+internal fun StationChooserBasemapStatus(basemapStatus: BasemapStatus, onRetry: () -> Unit) {
     val statusMessage = when (basemapStatus) {
         BasemapStatus.Slow -> R.string.map_slow
         BasemapStatus.Unavailable -> R.string.map_failure
         BasemapStatus.Retrying -> R.string.map_loading
         else -> null
     }
-    if (statusMessage != null) Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(statusMessage), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+    if (statusMessage != null) FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(statusMessage), style = MaterialTheme.typography.bodySmall)
         if (basemapStatus != BasemapStatus.Retrying) {
-            TextButton(onClick = { styleRequest++ }) { Text(stringResource(R.string.map_retry)) }
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.map_retry)) }
         }
     }
 }
