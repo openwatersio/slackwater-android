@@ -3,15 +3,25 @@ package io.openwaters.slackwater.android.core.downloads
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
+import io.openwaters.slackwater.iwls.ChsChunk
+import io.openwaters.slackwater.iwls.IwlsClient
 import io.openwaters.slackwater.iwls.IwlsException
 import io.openwaters.slackwater.iwls.IwlsResponse
+import io.openwaters.slackwater.iwls.IwlsSampleGrid
 import io.openwaters.slackwater.iwls.IwlsTransport
 import java.net.URL
 import java.net.URLDecoder
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -53,6 +63,54 @@ class IwlsTidePreviewSourceTest {
         assertEquals(points, fresh.fetch(station, now))
     }
 
+
+    @Test fun previewStaysSpacedAndCanStartDuringFitBackoff() = runBlocking {
+        withTimeout(15_000) {
+            folder.newFile("IwlsStations.json").apply {
+                writeText(list)
+                setLastModified(now.toEpochMilli())
+            }
+            val chunk = ChsChunk(start, start.plusSeconds(3600))
+            val starts = ConcurrentLinkedQueue<Pair<String, Long>>()
+            val firstFitStarted = CompletableDeferred<Unit>()
+            val finishFirstFit = CompletableDeferred<Unit>()
+            val previewStarted = CompletableDeferred<Unit>()
+            val source = IwlsTidePreviewSource(folder.root, IwlsTransport { url ->
+                if ("to=${chunk.end}" in URLDecoder.decode(url.query, "UTF-8")) {
+                    starts += "fit" to System.nanoTime()
+                    firstFitStarted.complete(Unit)
+                    finishFirstFit.await()
+                    IwlsResponse(503, null, "60")
+                } else {
+                    starts += "preview" to System.nanoTime()
+                    previewStarted.complete(Unit)
+                    IwlsResponse(200, samples(), null)
+                }
+            })
+            val observations = IwlsClient(IwlsTransport {
+                starts += "observation" to System.nanoTime()
+                IwlsResponse(200, "[]", null)
+            })
+            val fitChunks = source.fitChunks(station, now, manual = false)
+            val fit = launch { fitChunks(chunk, IwlsSampleGrid.fifteenMinutes) }
+
+            firstFitStarted.await()
+            val preview = async { source.fetch(station, now) }
+            observations.observationStation("07120")
+            assertNull(withTimeoutOrNull(2800) { previewStarted.await() })
+            finishFirstFit.complete(Unit)
+            assertEquals(start, preview.await().first().time)
+            fit.cancelAndJoin()
+
+            assertEquals(listOf("fit", "observation", "preview"), starts.map { it.first })
+            for ((previous, next) in starts.zipWithNext()) {
+                val gap = Duration.ofNanos(next.second - previous.second)
+                // The transport timestamp comes after pacer admission, which can be earlier on a busy CI worker.
+                assertTrue("${previous.first} to ${next.first} started only ${gap.toMillis()} ms apart",
+                    gap >= Duration.ofMillis(2400))
+            }
+        }
+    }
 
     @Test fun canonicalChsKeySelectsTheExactPublicCode(): Unit = runBlocking {
         val directory = IwlsStationDirectory(folder.root, IwlsTransport {

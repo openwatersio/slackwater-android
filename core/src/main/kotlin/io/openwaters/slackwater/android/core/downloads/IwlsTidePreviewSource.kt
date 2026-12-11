@@ -12,6 +12,7 @@ import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
 import io.openwaters.slackwater.iwls.ChsChunk
 import io.openwaters.slackwater.iwls.HttpUrlConnectionTransport
+import io.openwaters.slackwater.iwls.IwlsAttemptLock
 import io.openwaters.slackwater.iwls.IwlsClient
 import io.openwaters.slackwater.iwls.IwlsException
 import io.openwaters.slackwater.iwls.IwlsFetch
@@ -22,18 +23,15 @@ import java.time.DateTimeException
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class IwlsTidePreviewSource internal constructor(cacheDirectory: File, transport: IwlsTransport) {
     constructor(cacheDirectory: File) : this(cacheDirectory, HttpUrlConnectionTransport())
 
-    private val requestLock = Mutex()
-    private val serial = IwlsTransport { url -> requestLock.withLock { transport.get(url) } }
-    private val stations = IwlsStationDirectory(cacheDirectory, serial)
-    private val client = IwlsClient(serial)
+    private val attemptLock = IwlsAttemptLock()
+    private val stations = IwlsStationDirectory(cacheDirectory, transport, attemptLock)
+    private val client = IwlsClient(transport, attemptLock)
     private val weeks = TideFitWeekCache(File(cacheDirectory, "tide-fit-weeks"))
 
     private val currentWeeks = TideFitWeekCache(File(cacheDirectory, "current-fit-weeks"))
