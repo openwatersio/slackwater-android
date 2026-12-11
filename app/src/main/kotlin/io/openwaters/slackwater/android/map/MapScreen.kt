@@ -84,6 +84,7 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
     var localOnly by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var listing by rememberStationDialog(false)
+    var stationChoice by rememberStationDialog<String?>(null)
     var locationError by remember { mutableStateOf(false) }
     var locationOff by remember { mutableStateOf(false) }
 
@@ -119,11 +120,20 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
         if (buildCamera != null) pins = engine.pins(buildCamera.bounds, buildCamera.zoom, null, selected?.let(::StationId), now, prefs)
     }
     val visiblePins = pins
-    fun choose(id: StationId?) {
-        selected = id?.value
-        if (id != null) {
-            val station = visiblePins.firstOrNull { it.station.id == id }?.station
-            if (station != null) move(station.coordinate, zoom)
+    fun choose(station: StationIdentity?) {
+        selected = station?.id?.value
+        if (station != null) move(station.coordinate, zoom)
+    }
+    fun tapPin(id: StationId?) {
+        if (id == null) {
+            choose(null)
+            return
+        }
+        val pin = pins.firstOrNull { pin -> pin.stations.any { it.id == id } }
+        when {
+            pin == null -> selected = id.value
+            pin.stations.size > 1 -> stationChoice = id.value
+            else -> choose(pin.station)
         }
     }
     val permissions = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -162,7 +172,7 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                 viewport = next
                 if (pinCamera?.covers(next) != true) pinCamera = PinCamera(next.bounds.padded(), z)
                 latitude = c.latitude; longitude = c.longitude; zoom = z
-            }, onSelect = ::choose, onBasemapStatus = { basemapStatus = it }, modifier = Modifier.fillMaxSize(),
+            }, onSelect = ::tapPin, onBasemapStatus = { basemapStatus = it }, modifier = Modifier.fillMaxSize(),
             bottomMarginDp = bottom + 8, styleUrl = styleUrl, localOnly = localOnly,
             fieldsEnabled = fieldsEnabled, fields = fields, compassTopPx = if (zoomControls) topControls else 0)
         // The zoom panel and the basemap status share one column, so a long status never covers the panel.
@@ -247,20 +257,39 @@ internal fun MapScreen(list: StationListModel, engine: StationMapModel, now: Ins
                 end = if (showListButton) ({ FloatingIconButton(R.drawable.ic_list, stringResource(R.string.map_list), close) }) else null)
         }
     }
-    if (listing) StationDialogContent {
-        AlertDialog(onDismissRequest = { listing = false }, title = { Text(stringResource(R.string.map_stations)) }, text = {
-            val rows = remember(visiblePins, view) { visiblePins.filter { view?.bounds?.contains(it.station.latitude, it.station.longitude) == true }
-                .sortedBy { distanceKm(it.station.coordinate, requireNotNull(view).center) } }
-            if (rows.isEmpty()) Text(stringResource(R.string.map_empty)) else LazyColumn {
-                items(rows, key = { it.station.id.value }) { pin ->
-                    val kind = stringResource(if ((pin.station.series ?: StationSeries.Tide) == StationSeries.Current) R.string.kind_current else R.string.kind_tide)
+    val choiceId = stationChoice
+    val choices by produceState<List<StationIdentity>?>(null, choiceId) {
+        value = choiceId?.let { catalog.mapStationsAt(StationId(it)) }
+    }
+    if (listing || choiceId != null) StationDialogContent {
+        fun dismiss() {
+            listing = false
+            stationChoice = null
+        }
+        AlertDialog(onDismissRequest = ::dismiss, title = {
+            Text(stringResource(if (choiceId == null) R.string.map_stations else R.string.map_pick))
+        }, text = {
+            val rows = remember(visiblePins, view, choiceId, choices) {
+                when {
+                    choiceId != null -> choices?.takeIf { rows -> rows.isEmpty() || rows.any { it.id.value == choiceId } }
+                    view == null -> emptyList()
+                    else -> visiblePins
+                        .filter { view.bounds.contains(it.station.latitude, it.station.longitude) }
+                        .sortedBy { distanceKm(it.station.coordinate, view.center) }
+                        .flatMap { it.stations }
+                }
+            }
+            if (rows == null) CircularProgressIndicator()
+            else if (rows.isEmpty()) Text(stringResource(R.string.map_empty)) else LazyColumn {
+                items(rows, key = { it.id.value }) { station ->
+                    val kind = stringResource(if (station.series == StationSeries.Current) R.string.kind_current else R.string.kind_tide)
                     // The kind tells a tide gauge from a current station of the same name and region.
-                    TextButton(onClick = { choose(pin.station.id); listing = false }, modifier = Modifier.testTag("map-station:${pin.station.id.value}")) {
-                        Text(pin.station.name + " · " + pin.station.region + " · " + kind)
+                    TextButton(onClick = { choose(station); dismiss() }, modifier = Modifier.testTag("map-station:${station.id.value}")) {
+                        Text(station.name + " · " + station.region + " · " + kind)
                     }
                 }
             }
-        }, confirmButton = { TextButton(onClick = { listing = false }) { Text(stringResource(R.string.close)) } })
+        }, confirmButton = { TextButton(onClick = ::dismiss) { Text(stringResource(R.string.close)) } })
     }
     if (locationError) AlertDialog(onDismissRequest = { locationError = false }, text = { Text(stringResource(R.string.map_fix_missing)) },
         confirmButton = { TextButton(onClick = { locationError = false }) { Text(stringResource(R.string.close)) } })

@@ -22,6 +22,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StationMapModelTest {
+    @Test fun frippsInletPinSuppliesBothStationsToTheMapPicker() = runBlocking {
+        val model = StationMapModel(InstrumentationRegistry.getInstrumentation().targetContext)
+        val box = PinBox(32.3399, -80.4651, 32.3401, -80.4649)
+        val at = Instant.parse("2026-06-01T12:00:00Z")
+        val tide = StationId("noaa/8668498")
+        val current = StationId("current:noaa/ACT7171")
+        val choices = setOf(tide, current)
+        val pin = model.pins(box, 22.0, null, null, at).single()
+        assertEquals(choices, pin.stations.map { it.id }.toSet())
+        for (id in choices) {
+            val selected = model.pins(box, 22.0, null, id, at).single()
+            assertEquals(id, selected.station.id)
+            assertEquals(choices, selected.stations.map { it.id }.toSet())
+        }
+        val filtered = model.pins(box, 22.0, StationSeries.Current, null, at).single()
+        assertEquals(listOf(current), filtered.stations.map { it.id })
+    }
+
     /**
      * Current charts §2: a harmonic station's pin reads its full vector. At this instant Bellingham Channel North
      * Entrance runs 2.797 kn along its axis but 3.095 kn in full, setting 5.85°; NOAA publishes 3.058 kn at 6°.

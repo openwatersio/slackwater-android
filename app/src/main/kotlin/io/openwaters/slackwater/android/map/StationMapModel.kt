@@ -19,7 +19,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 
-data class StationMapPin(val station: StationIdentity, val state: MapPinState)
+data class StationMapPin(
+    val station: StationIdentity,
+    val state: MapPinState,
+    val stations: List<StationIdentity> = listOf(station),
+)
 
 class StationMapModel(context: Context, private val models: ModelStore = ModelStore.get(context)) {
     private val context = context.applicationContext
@@ -55,7 +59,11 @@ class StationMapModel(context: Context, private val models: ModelStore = ModelSt
         val format = PinFormat(context, prefs)
         visibleStations(bounds, zoom, candidates, selected).map { candidate ->
             currentCoroutineContext().ensureActive()
-            pin(candidate.station, at, zoom >= PIN_READING_MIN_ZOOM, format)
+            val station = candidate.station
+            val stations = catalog.mapStationsAt(station).filter {
+                filter == null || (it.series ?: StationSeries.Tide) == filter
+            }
+            pin(station, at, zoom >= PIN_READING_MIN_ZOOM, format).copy(stations = stations)
         }
     }
 

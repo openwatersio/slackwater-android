@@ -22,6 +22,13 @@ class BundledStationCatalog(private val assets: AssetManager) : StationCatalog {
 
     suspend fun mapIdentities(): List<StationIdentity> = withContext(Dispatchers.IO) { index.mapIdentities }
 
+    internal fun mapStationsAt(station: StationIdentity): List<StationIdentity> = index.mapStationsAt(station)
+
+    internal suspend fun mapStationsAt(id: StationId): List<StationIdentity> = withContext(Dispatchers.IO) {
+        val catalog = index
+        (catalog.resolve(id) as? StationResolution.Known)?.identity?.let(catalog::mapStationsAt).orEmpty()
+    }
+
     override suspend fun resolve(id: StationId): StationResolution = withContext(Dispatchers.IO) { index.resolve(id) }
 
     internal fun legacyChsModelIds(): Map<StationId, StationId> =

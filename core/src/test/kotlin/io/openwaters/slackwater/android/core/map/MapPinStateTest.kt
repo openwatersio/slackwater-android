@@ -284,14 +284,7 @@ class MapPinStateTest {
             row["floodSpeedRatio"].asDouble, row["ebbSpeedRatio"].asDouble)
 
     @Test fun realStationDensityStaysBoundedAndHarbourRetainsDetail() {
-        val index = File(System.getProperty("mapStationIndex")).reader().use { JsonParser.parseReader(it).asJsonObject }
-        val candidates = listOf("tides" to StationKind.Tide, "currents" to StationKind.Current).flatMap { (key, kind) ->
-            index[key].asJsonArray.map {
-                val row = it.asJsonObject
-                PinCandidate(StationIdentity(StationId(row["id"].asString), row["name"].asString, "",
-                    row["latitude"].asDouble, row["longitude"].asDouble, kind), 0.0)
-            }
-        }
+        val candidates = bundledPinCandidates()
         val coast = PinBox(25.0, -95.0, 45.0, -66.0)
         val counts = listOf(3.0, 5.0, 7.0).map { visibleStations(coast, it, candidates).size }
         assertTrue("coast $counts", counts.all { it in 1..<900 })
@@ -301,6 +294,48 @@ class MapPinStateTest {
         val inBox = visibleStations(harbour, 12.5, candidates, decimate = false).size
         assertTrue("harbour $kept / $inBox", kept > inBox * 0.8)
         println("Coast z3/5/7 = $counts, harbour z12.5 = $kept/$inBox")
+    }
+
+    @Test fun frippsInletPinOffersBothStationsAndHighlightsTheChosenOne() {
+        val candidates = bundledPinCandidates()
+        val stations = StationIdentityIndex(candidates.map { it.station }, emptyMap())
+        val ids = setOf(StationId("noaa/8668498"), StationId("current:noaa/ACT7171"))
+        val box = PinBox(32.3399, -80.4651, 32.3401, -80.4649)
+        for (zoom in listOf(12.5, 22.0)) {
+            val pin = visibleStations(box, zoom, candidates).single().station
+            assertEquals(ids, stations.mapStationsAt(pin).map { it.id }.toSet())
+            for (id in ids) {
+                assertEquals(id, visibleStations(box, zoom, candidates, pinned = id).single().station.id)
+            }
+        }
+    }
+
+    @Test fun catalogRoundingDoesNotHideStationsAtTheSameSpot() {
+        val candidates = bundledPinCandidates()
+        val index = StationIdentityIndex(candidates.map { it.station }, emptyMap())
+        val boxes = listOf(
+            PinBox(40.3649, -73.9751, 40.3651, -73.9749) to setOf("noaa/8531804", "current:noaa/ACT3886"),
+            PinBox(57.4499, -135.0334, 57.4501, -135.0332) to setOf("noaa/TWC1785", "current:noaa/PCT4316"),
+        )
+        for ((box, ids) in boxes) {
+            val pin = visibleStations(box, 22.0, candidates).single().station
+            assertEquals(ids, index.mapStationsAt(pin).map { it.id.value }.toSet())
+            for (id in ids) {
+                assertEquals(id, visibleStations(box, 22.0, candidates, pinned = StationId(id)).single().station.id.value)
+            }
+        }
+    }
+
+    private fun bundledPinCandidates(): List<PinCandidate> {
+        val index = File(System.getProperty("mapStationIndex")).reader().use { JsonParser.parseReader(it).asJsonObject }
+        return listOf("tides" to StationKind.Tide, "currents" to StationKind.Current).flatMap { (key, kind) ->
+            index[key].asJsonArray.map {
+                val row = it.asJsonObject
+                val id = row["id"].asString
+                PinCandidate(StationIdentity(StationId(if (kind == StationKind.Current) "current:$id" else id), row["name"].asString, "",
+                    row["latitude"].asDouble, row["longitude"].asDouble, kind), 0.0)
+            }
+        }
     }
 
     @Test fun wrappedCameraCoverageAndRankedGridPreserveTheSelectedStation() {

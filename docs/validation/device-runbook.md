@@ -149,7 +149,7 @@ Steps for one sample:
 
 1. Cold: `adb shell am force-stop io.openwaters.slackwater.android.benchmark`, open the app from the launcher and wait for the list. Warm: open the map, return with **List**, and wait two seconds.
 2. `adb shell screenrecord --time-limit 15 /sdcard/map.mp4 &`
-3. Tap **Map**. As soon as pins appear, tap the nearest tide pin.
+3. Tap **Map**. As soon as pins appear, tap the nearest standalone tide pin.
 4. `adb pull /sdcard/map.mp4 "$out/manual/map-<state>-<cold|warm>-<n>.mp4"`
 
 From the video record three times: the frame where the touch dot first shows on **Map**; the first frame with the basemap and the pins drawn; and, from the touch dot on the pin to the first frame of its preview card, the first responsive station selection. `ffprobe -v error -select_streams v -show_entries frame=pts_time -of csv=p=0 map.mp4` lists every frame's timestamp if your player does not show it. Report median and range per state.
