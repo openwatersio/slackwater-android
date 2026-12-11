@@ -18,6 +18,8 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 sealed interface ObservationGauge {
@@ -29,6 +31,7 @@ data class ObservedTide(val points: List<TidePoint>, val attribution: List<Strin
 
 class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionTransport(timeoutMillis = 15_000)) {
     private val iwls = IwlsClient(transport)
+    private val chsLock = Mutex()
     private var chsHandle: Pair<String, String>? = null
 
     suspend fun read(gauge: ObservationGauge, from: Instant, to: Instant): ObservedTide? =
@@ -66,13 +69,26 @@ class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionT
 
     private suspend fun chs(gauge: ObservationGauge.Chs, from: Instant, to: Instant): ObservedTide? {
         if (!chsCode.matches(gauge.code)) return null
-        val id = chsHandle?.takeIf { it.first == gauge.code }?.second ?: chsId(gauge.code) ?: return null
-        val rows = JsonParser.parseString(iwls.waterLevelObservations(id, ChsChunk(from, to)))
-            .takeIf(JsonElement::isJsonArray)?.asJsonArray ?: return null
+        val body = chsData(gauge.code, ChsChunk(from, to)) ?: return null
+        val rows = JsonParser.parseString(body).takeIf(JsonElement::isJsonArray)?.asJsonArray ?: return null
         val points = readings(rows, from, to, "eventDate", "value") {
-            it.string("qcFlagCode") in chsFlags
+            it.string("qcFlagCode") == CHS_QUALITY_CHECKED
         }
         return ObservedTide(points, emptyList())
+    }
+
+    private suspend fun chsData(code: String, window: ChsChunk): String? = chsLock.withLock {
+        repeat(2) {
+            val id = chsHandle?.takeIf { it.first == code }?.second ?: chsId(code) ?: return@withLock null
+            try {
+                return@withLock iwls.waterLevelObservations(id, window)
+            } catch (error: IwlsException.Permanent) {
+                // The IWLS client exposes the HTTP status only in the exception message.
+                if (error.message != "HTTP 404") throw error
+                chsHandle = null
+            }
+        }
+        null
     }
 
     private suspend fun chsId(code: String): String? {
@@ -92,8 +108,9 @@ class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionT
 
     private companion object {
         const val STILLWELL = "https://api.openwaters.io/water-levels"
+        // A live feed can contain unchecked readings. See https://www.tides.gc.ca/en/web-services-offered-canadian-hydrographic-service
+        const val CHS_QUALITY_CHECKED = "1"
         val stillwellFlags = setOf("good", "preliminary")
-        val chsFlags = setOf("1", "2")
         val stillwellId = Regex("[A-Za-z0-9_-]+/[A-Za-z0-9_-]+")
         val chsCode = Regex("[0-9]{5}")
         val chsHandleId = Regex("[A-Za-z0-9_-]+")
