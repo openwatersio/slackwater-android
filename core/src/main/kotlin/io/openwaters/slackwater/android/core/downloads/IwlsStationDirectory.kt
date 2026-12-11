@@ -2,6 +2,7 @@ package io.openwaters.slackwater.android.core.downloads
 
 import com.google.gson.JsonParser
 import io.openwaters.slackwater.android.core.station.StationIdentity
+import io.openwaters.slackwater.iwls.IwlsAttemptLock
 import io.openwaters.slackwater.iwls.IwlsClient
 import io.openwaters.slackwater.iwls.IwlsException
 import io.openwaters.slackwater.iwls.IwlsFetch
@@ -15,7 +16,11 @@ import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 
-internal class IwlsStationDirectory(cacheDirectory: File, private val transport: IwlsTransport) {
+internal class IwlsStationDirectory(
+    cacheDirectory: File,
+    private val transport: IwlsTransport,
+    private val attemptLock: IwlsAttemptLock? = null,
+) {
     private val stationsFile = File(cacheDirectory, "IwlsStations.json")
 
     suspend fun resolve(station: StationIdentity, series: String, now: Instant): IwlsStation {
@@ -44,7 +49,8 @@ internal class IwlsStationDirectory(cacheDirectory: File, private val transport:
         if (cached != null && !age.isNegative && age < Duration.ofDays(7)) return cached
         var body: String? = null
         val stations = try {
-            IwlsClient { url -> transport.get(url).also { body = it.body } }.stationList()
+            val recordingTransport = IwlsTransport { url -> transport.get(url).also { body = it.body } }
+            IwlsClient(recordingTransport, attemptLock).stationList()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: IwlsException) {
