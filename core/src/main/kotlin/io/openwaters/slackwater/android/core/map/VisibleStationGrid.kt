@@ -2,6 +2,7 @@ package io.openwaters.slackwater.android.core.map
 
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationIdentity
+import io.openwaters.slackwater.android.core.station.mapPinCoordinate
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.pow
@@ -52,14 +53,19 @@ fun visibleStations(box: PinBox, zoom: Double, candidates: List<PinCandidate>,
     val cellLat = (cellLon * cos(Math.toRadians((box.north + box.south) / 2))).coerceAtLeast(1e-9)
     val winners = mutableMapOf<Pair<Long, Long>, PinCandidate>()
     for (candidate in visible) {
-        val cell = floor(candidate.station.longitude / cellLon).toLong() to
-            floor(candidate.station.latitude / cellLat).toLong()
+        val position = candidate.station.mapPinCoordinate
+        val cell = floor(position.longitude / cellLon).toLong() to
+            floor(position.latitude / cellLat).toLong()
         val held = winners[cell]
         if (held == null || candidate.rank < held.rank) winners[cell] = candidate
     }
     val result = winners.values.toMutableList()
     if (pinned != null && result.none { it.station.id == pinned }) {
-        candidates.firstOrNull { it.station.id == pinned }?.let(result::add)
+        candidates.firstOrNull { it.station.id == pinned }?.let { selected ->
+            val position = selected.station.mapPinCoordinate
+            val sameSpot = result.indexOfFirst { it.station.mapPinCoordinate == position }
+            if (sameSpot >= 0) result[sameSpot] = selected else result.add(selected)
+        }
     }
     return result
 }
