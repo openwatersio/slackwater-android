@@ -34,12 +34,16 @@ android {
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("upload")
     }
+    // Play measures obfuscation in a release and reads the R8 mapping from the bundle, where the Gradle plugin puts it.
+    // Benchmark copies release below, so it measures the code that ships.
+    buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
     buildTypes.create("benchmark") {
         initWith(buildTypes.getByName("release"))
         applicationIdSuffix = ".benchmark"
         signingConfig = signingConfigs.getByName("debug")
-        isMinifyEnabled = true
-        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         matchingFallbacks += "release"
     }
     buildFeatures { compose = true; buildConfig = true }
