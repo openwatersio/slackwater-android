@@ -121,6 +121,8 @@ Each upload has a version code from `node scripts/version-code.mjs`: the UTC dat
 
 The signed bundle stays on the run page as the `bundle` artifact for 14 days.
 
+Release builds run R8, which shrinks and renames the app's code. The Gradle plugin puts the mapping file in the bundle at `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`, so Play has it with every upload and shows crashes and ANRs with their real names. A stack trace from anywhere else, such as a tester's `adb logcat`, has renamed frames: unzip the mapping from that build's bundle and pass both to `retrace` from the Android SDK command-line tools. Once the run's artifact has expired, download the bundle's mapping from **App bundle explorer** in Play Console. The bundle carries no native debug symbols, because the only large native library is MapLibre's and it ships stripped, so Play still notes their absence on each release.
+
 GitHub disables a scheduled workflow in a public repository after 60 days without repository activity, and shows a banner on the Actions tab to re-enable it.
 
 ## Run it by hand

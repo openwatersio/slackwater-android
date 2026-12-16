@@ -1,6 +1,6 @@
 # Android performance evidence
 
-The benchmark installs a separate target app, `io.openwaters.slackwater.android.benchmark`, signed with the debug key. Its build enables R8 optimization and shell profiling, disables debugging, and the benchmark harness requests full ART compilation. The current release build ships without R8 minification, so its timing can differ. The station benchmarks exercise the production browsing screen, focused search, and named prediction shortcuts.
+The benchmark installs a separate target app, `io.openwaters.slackwater.android.benchmark`, signed with the debug key. Its build enables R8 optimization and shell profiling, disables debugging, and the benchmark harness requests full ART compilation. The release build runs the same R8 optimization. The station benchmarks exercise the production browsing screen, focused search, and named prediction shortcuts.
 
 | Benchmark | Start | End |
 | --- | --- | --- |
