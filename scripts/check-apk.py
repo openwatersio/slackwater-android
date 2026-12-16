@@ -1,6 +1,7 @@
 """Check a built APK or app bundle against the reviewed resource manifest."""
 import hashlib
 import json
+import re
 import runpy
 from pathlib import Path
 import sys
@@ -31,6 +32,59 @@ BUNDLE_UNCOMPRESSED = {
     "station and current TCDBs": b"**[tT][cC][dD][bB]",
     "currents.json": b"**[cC][uU][rR][rR][eE][nN][tT][sS].[jJ][sS][oO][nN]",
 }
+
+
+MAPPING = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
+# WorkManager stores a worker's class name with the work it queues, so these names are on the phones of everyone who
+# has run a build that queued them. Moving or renaming a worker needs the old class kept under its old name, with its
+# line here, until no installed build can still hold work under it. A WorkerFactory that maps the old name is the
+# other way, and then the line goes with the class: nothing here checks the factory. The check below matches the
+# classes the app queues by their short names, so a second worker with a listed short name needs its own line added.
+WORKERS = {
+    "io.openwaters.slackwater.android.alerts.ReminderSyncWorker",
+    "io.openwaters.slackwater.android.premium.PremiumAcknowledgeWorker",
+    "io.openwaters.slackwater.android.widgets.WidgetRefreshWorker",
+}
+ENQUEUED = re.compile(r"\b(?:OneTime|Periodic)WorkRequestBuilder\s*<\s*([\w.]+)\s*>|\b\w*WorkRequest\.(?:Builder|from)\(\s*([\w.]+)::class")
+CLASS_LINE = re.compile(r"^(\S+) -> (\S+):$")
+
+
+def enqueued_workers(sources):
+    """The simple names of the worker classes the Kotlin under `sources` builds work requests for."""
+    names = set()
+    for path in sorted(Path(sources).rglob("*.kt")):
+        for kotlin, java in ENQUEUED.findall(path.read_text()):
+            names.add((kotlin or java).rsplit(".", 1)[-1])
+    return names
+
+
+def verify_worker_inventory(enqueued, workers):
+    """Every worker the app queues must be listed, or its name is never checked."""
+    listed = {worker.rsplit(".", 1)[-1] for worker in workers}
+    if not enqueued:
+        raise ValueError("Found no work requests in the app's sources")
+    for name in sorted(enqueued - listed):
+        raise ValueError(f"The app queues work for {name}, which WORKERS in scripts/check-apk.py does not list")
+
+
+def verify_worker_names(mapping, workers):
+    """Each listed worker must be in the R8 mapping under its own name. Only WorkManager's own rules keep those names,
+    and nothing else fails when they stop."""
+    kept = {}
+    for line in mapping.splitlines():
+        # Class lines start at the margin: "original.Name -> obfuscated.Name:". Members are indented.
+        header = CLASS_LINE.match(line)
+        if not header or header.group(1) not in workers:
+            continue
+        original, renamed = header.groups()
+        if original in kept:
+            raise ValueError(f"The R8 mapping lists the worker {original} twice")
+        kept[original] = renamed
+    for worker in sorted(workers):
+        if worker not in kept:
+            raise ValueError(f"The worker {worker} is not in the build. Phones may hold work queued under that name")
+        if kept[worker] != worker:
+            raise ValueError(f"R8 renamed the worker {worker} to {kept[worker]}")
 
 
 def verify(package):
@@ -68,7 +122,14 @@ def verify(package):
         for name in archive.namelist():
             if name.endswith(".dex") and b"Lio/openwaters/slackwater/android/core/FixtureSmoke;" in archive.read(name):
                 raise ValueError("Test fixture code entered the app")
-    print(f"Verified {len(expected)} {'bundle' if bundle else 'APK'} assets, uncompressed TCDB, and fixture exclusion.")
+        # Only a bundle carries the mapping; an APK's sits beside it in the build directory.
+        if bundle:
+            if MAPPING not in archive.namelist():
+                raise ValueError("The bundle has no R8 mapping, so the release build was not minified")
+            verify_worker_inventory(enqueued_workers(root / "app/src/main"), WORKERS)
+            verify_worker_names(archive.read(MAPPING).decode("utf-8"), WORKERS)
+    checks = "uncompressed TCDB, fixture exclusion, and worker names" if bundle else "uncompressed TCDB, and fixture exclusion"
+    print(f"Verified {len(expected)} {'bundle' if bundle else 'APK'} assets, {checks}.")
 
 
 if __name__ == "__main__":
