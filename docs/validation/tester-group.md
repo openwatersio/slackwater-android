@@ -1,6 +1,6 @@
 # Closed testing with the tester group
 
-[Slackwater Android testers](https://groups.google.com/g/slackwater-android-testers) is the tester group for Google Play closed testing. Testers opt in to the closed track with the Google account they joined the group with, install Slackwater from Google Play, run the checks below and post the results to the group. The first assignment is the phone checks that [#9](https://github.com/openwatersio/slackwater-android/issues/9) still needs.
+[Slackwater Android testers](https://groups.google.com/g/slackwater-android-testers) is the tester group for Google Play closed testing. Testers opt in to the closed track with the Google account they joined the group with, install Slackwater from Google Play, run the checks below and post the results to the group. The first assignment is the phone checks that [#9](https://github.com/openwatersio/slackwater-android/issues/9) left open, which [#17](https://github.com/openwatersio/slackwater-android/issues/17) now tracks.
 
 This page has three parts: the group and Console setup for the owner, the post to pin in the group, and how a maintainer turns the posts into evidence.
 
@@ -19,13 +19,15 @@ The group's settings, as of December 10, 2026, let new members post straight awa
 
 **The closed track.** Part 4 of the [Play Console runbook](../play-console-runbook.md#part-4-closed-testing-release-17) checks that the group is listed on the closed track's **Testers** tab and that **Countries / regions** covers where testers are. Every #9 check runs against Canadian stations, but testers need not be in Canada, so the track should cover each tester's own country.
 
-As of December 10, 2026, the track is **Closed testing - Alpha**. Its **Testers** tab uses Google Groups and lists `slackwater-android-testers@googlegroups.com`, with `slackwater@openwaters.io` as the feedback address. It targets 178 countries and regions, including Canada and the United States, and manages that list separately from production. Release 26112700 (0.1.0), version code 26112700, has been available to testers there since November 26, 2026. That build is too old for the checks below. It predates the December 5 fix for Canadian downloads on Android 14 and earlier, so those downloads fail on an Android 14 phone, and it predates `scripts/check-notices.mjs`, which Part 4 requires of a candidate. Its replacement, 26121000 (e732ffd), version code 26121000, was promoted from internal testing and sent for review on December 10, 2026. It is the oldest build whose results count, so pin the post only once the track shows it as available to testers.
+As of December 15, 2026, the track is **Closed testing - Alpha**. Its **Testers** tab uses Google Groups and lists `slackwater-android-testers@googlegroups.com`, with `slackwater@openwaters.io` as the feedback address. It targets 178 countries and regions, including Canada and the United States, and manages that list separately from production. Release 26121000 (e732ffd), version code 26121000, was promoted from internal testing on December 10, 2026, passed Google's review, and has been available to testers since then. It is the oldest build whose results count. The release it replaced, 26112700 (0.1.0), predates the December 5 fix for Canadian downloads on Android 14 and earlier, so those downloads fail on an Android 14 phone, and it predates `scripts/check-notices.mjs`, which Part 4 requires of a candidate.
 
 **The opt-in.** Part 5 of the runbook posts the opt-in link ([#123](https://github.com/openwatersio/slackwater-android/issues/123)). The **Testers** tab offers two links under **How testers join your test**: **Join on Android** and **Join on the web**. The web link for this app is <https://play.google.com/apps/testing/io.openwaters.slackwater.android>. Before recruiting, check it with a test account that is not opted in to internal testing, because Play serves an internal tester the internal build. Join the group, open the link signed in to Google Play with that same account, accept, and install. In Slackwater's Settings, open **About** and check that **Version** shows the candidate's version code. Then install a newer closed build over it and check that Play offers the update. Record the version codes and results on [#17](https://github.com/openwatersio/slackwater-android/issues/17).
 
+The owner skipped this check for 26121000 on December 15, 2026. Until a tester's result gives the Slackwater version, nothing shows that the link serves that build to an account outside internal testing. The update check has not run either.
+
 ## The pinned post
 
-Pin this post in the group once the opt-in check above has installed the Part 4 candidate. Replace `OPT-IN LINK` with the **Join on the web** link from the closed track's **Testers** tab.
+This post was posted and pinned in the group on December 15, 2026. The opt-in link in it is the **Join on the web** link from the closed track's **Testers** tab. Change the pinned post and this copy together.
 
 > **Testing Slackwater for Android: start here**
 >
@@ -40,7 +42,7 @@ Pin this post in the group once the opt-in check above has installed the Part 4 
 >
 > **Joining the test**
 >
-> 1. Open OPT-IN LINK on your phone, signed in to Google Play with your group account, and tap **Become a tester**.
+> 1. Open <https://play.google.com/apps/testing/io.openwaters.slackwater.android> on your phone, signed in to Google Play with your group account, and tap **Become a tester**.
 > 2. Install Slackwater from the Play Store link on that page. It can take a few hours after you opt in for the Play Store to offer it.
 > 3. Before each of checks A to E, open Settings > Apps > Slackwater > Storage and tap **Clear storage**, so the app starts with nothing downloaded. This also erases your favorites and settings in Slackwater. Skip it before F, which needs the downloads from an earlier check.
 > 4. After each **Clear storage**, open Settings > Apps > Slackwater > Notifications and turn notifications on, or the download notification in C, D and E never shows. Then open Slackwater and go through the first-run tour.
@@ -70,7 +72,7 @@ Pin this post in the group once the opt-in check above has installed the Part 4 
 > Result: pass / fail / blocked
 > Phone: maker and model
 > Android version:
-> Slackwater version: (in Slackwater, Settings > About, under Version, such as 0.1.0 (26112700))
+> Slackwater version: (in Slackwater, Settings > About, under Version, such as 0.1.0 (26121000))
 > Phone language:
 > Network: Wi-Fi, mobile data (carrier), Data Saver on or off, VPN
 > Date and time, with time zone:
@@ -85,7 +87,7 @@ Pin this post in the group once the opt-in check above has installed the Part 4 
 
 ## Turning results into evidence
 
-The maintainer for closed testing, Bryan Clark ([clarkbw](https://github.com/clarkbw)), summarizes the group's results in [#9](https://github.com/openwatersio/slackwater-android/issues/9) about once a week, and when a check first passes or fails. Each summary lists, for each check, the phones and Android versions that passed, failed or were blocked, and names the checks and conditions nobody has covered yet. Failures become issues with the tester's steps. The maintainer copies the results that hold up into the evidence docs in the style [the device runbook](canadian-device-runbook.md#recording-results) describes, marked as tester reports from a Play build, with the version code in place of the commit. Summaries, issues and evidence leave out testers' names and addresses, and a screenshot is cropped to Slackwater's own notification or row before it is copied. Results from a build older than the recorded candidate don't count.
+The maintainer for closed testing, Bryan Clark ([clarkbw](https://github.com/clarkbw)), summarizes the group's results in [#17](https://github.com/openwatersio/slackwater-android/issues/17) about once a week, and when a check first passes or fails. Each summary lists, for each check, the phones and Android versions that passed, failed or were blocked, and names the checks and conditions nobody has covered yet. Failures become issues with the tester's steps. The maintainer copies the results that hold up into the evidence docs in the style [the device runbook](canadian-device-runbook.md#recording-results) describes, marked as tester reports from a Play build, with the version code in place of the commit. Summaries, issues and evidence leave out testers' names and addresses, and a screenshot is cropped to Slackwater's own notification or row before it is copied. Results from a build older than the recorded candidate don't count.
 
 A tester's result is a Play-distributed release build seen from the screen. It settles what the person sees: whether a download continues, pauses, resumes or stops, and whether a notification comes back. It does not show which weeks were saved or when, because `run-as` cannot read a release build's files. Where #9 needs that, such as "weeks saved before the interruption keep their old write times", the debug-build steps in the [device runbook](canadian-device-runbook.md) still have to run once on an Android 14 or later phone.
 
