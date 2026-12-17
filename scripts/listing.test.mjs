@@ -14,13 +14,17 @@ test('each listing fits Play\'s field limits', () => {
     }
 });
 
-test('the description holds exactly one of the two Premium paragraphs', () => {
-    for (const [locale, swap] of Object.entries(listing.premiumOnSale)) {
-        const paragraphs = listing.listings[locale].fullDescription;
-        const offSale = paragraphs.filter((line) => line.startsWith(swap.replacesParagraphStarting)).length;
-        const onSale = paragraphs.filter((line) => line === swap.paragraph).length;
-        assert.equal(offSale + onSale, 1, `${locale}: ${offSale} off-sale and ${onSale} on-sale paragraphs`);
+test('each description says what Premium is and how it is sold', () => {
+    assert.ok(listing.listings[listing.defaultLanguage], 'the default language has a listing');
+    for (const [locale, copy] of Object.entries(listing.listings)) {
+        const premium = copy.fullDescription.filter((line) => /premium/i.test(line));
+        assert.equal(premium.length, 1, `${locale}: ${premium.length} Premium paragraphs`);
+        assert.doesNotMatch(premium[0], /not yet|nothing can be bought|unavailable/i, `${locale} says Premium cannot be bought`);
     }
+    // Every build sells both products, and the yearly one renews: the listing has to say so.
+    const [english] = listing.listings['en-US'].fullDescription.filter((line) => /premium/i.test(line));
+    assert.match(english, /yearly subscription, which renews every year until you cancel/);
+    assert.match(english, /one-time lifetime purchase/);
 });
 
 test('a vendored license counts only when the notices hold it whole, whatever the wrapping', () => {

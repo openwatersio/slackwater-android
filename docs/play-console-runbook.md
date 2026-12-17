@@ -89,19 +89,19 @@ Record: the product ID, purchase option ID, base price and the date activated. P
 1. Find every internal tester: **Test and release → Testing → Internal testing → Testers**. Write down each email address, including those reached through a Google Group.
 2. Go to **Settings → License testing** (from All apps). Add every one of those addresses, and set **License response** to `RESPOND_NORMALLY`.
 
-Record: the list of license testers and that it covers every internal tester. Pass when no internal tester is missing: a tester who isn't a license tester is charged real money by a build that sells Premium ([Run it by hand](releasing.md#run-it-by-hand)).
+Record: the list of license testers and that it covers every internal tester. Pass when no internal tester is missing: a tester who isn't a license tester is charged real money, since every build sells Premium ([Run it by hand](releasing.md#run-it-by-hand)).
 
 ## Part 2. License-tester purchase checks (#12)
 
 **Needs a phone** for #12's evidence, which asks for a Play-distributed build on a handset. Rehearse the whole part now on the Play Store emulator; everything below works there, and any difference on the handset is the finding.
 
-Start a build that sells Premium, from `main`:
+Every build from a commit where `premiumEnabled` defaults to `true` in `app/build.gradle.kts` sells Premium; an older internal release shows no Premium sheet. To build the head of `main` now:
 
 ```sh
-gh workflow run release.yml --ref main -f track=internal -f premium=true
+gh workflow run release.yml --ref main -f track=internal
 ```
 
-Its release in **Internal testing** is named with the version code, commit and "sells Premium". Wait for it to show as available to internal testers, then update Slackwater from the Play Store on the test device. Record the version code.
+Wait for the release in **Internal testing** to show as available to internal testers, then update Slackwater from the Play Store on the test device. Record the version code.
 
 Open the Premium sheet from **Support Slackwater** at the bottom of the station list or in Settings. For each check, record what the sheet shows before and after, and the time.
 
@@ -110,19 +110,13 @@ Open the Premium sheet from **Support Slackwater** at the bottom of the station 
 | Plans and prices | Open the sheet. | Yearly and Lifetime both show, with the prices from 1.2 in the device's currency. |
 | Yearly purchase | Buy Yearly with **Test card, always approves**. | The sheet thanks a supporter and hides the plans. Gated features unlock. In the Console, **Order management** lists the order as a test order and it is not refunded three days later (acknowledgement). |
 | Renewal | Leave the yearly test subscription running. License-tester subscriptions renew on a shortened schedule. | Premium stays on through at least two renewals. |
-| Lapse | In the Play Store, **Payments and subscriptions → Subscriptions**, cancel Slackwater. Wait for the test subscription to end, then bring Slackwater to the front. | Premium ends on that return; stored settings stay. |
+| Lapse | In the Play Store, **Payments and subscriptions → Subscriptions**, cancel Slackwater. Wait for the test subscription to end, then bring Slackwater to the front, and again more than a minute later. | Premium ends on the second return: the app keeps it until Play has answered "nothing owned" twice, a minute apart. Stored settings stay. |
 | Lifetime purchase | On a second tester account, or after the lapse, buy Lifetime with **Test card, always approves**. | As for Yearly. |
 | Pending payment | On a tester account that owns nothing, buy Lifetime with **Slow test card, approves after a few minutes**. Close Slackwater before the card approves. | Nothing unlocks while pending. After it approves, Premium is on the next time Slackwater opens, and the order is acknowledged (not refunded after three days) even if the app was not opened in between, because the app checks twice a day while a payment is pending. |
 | Declined pending | Repeat with **Slow test card, declines after a few minutes**. | Nothing unlocks, before or after. |
 | Restore on a fresh install | Uninstall Slackwater, install it again from the Play Store and tap **Restore purchase**. | Premium returns. |
-| Refund | In **Order management**, open the lifetime test order and refund it, choosing to remove the entitlement. Bring Slackwater to the front. | Premium ends on that return. |
+| Refund | In **Order management**, open the lifetime test order and refund it, choosing to remove the entitlement. Bring Slackwater to the front, and again more than a minute later. | Premium ends on the second return. |
 | Play Store cache ([#141](https://github.com/openwatersio/slackwater-android/pull/141)) | With Premium owned, close Slackwater. **Settings → Apps → Google Play Store → Storage → Clear storage**. Open Slackwater. | Premium survives. If it is cleared, record it on #12: Play answered "nothing owned" from an empty cache, and the code needs a change. |
-
-When the checks are done, replace the build that sells Premium with an ordinary one, rather than waiting for the nightly:
-
-```sh
-gh workflow run release.yml --ref main -f track=internal
-```
 
 Pass when every row passes on a handset. What the emulator rehearsal can't stand in for: the Play Store app's caching on a real device, which the cache row depends on most; a renewal or pending payment that clears while the handset sleeps under its vendor's battery rules; and a non-test payment method.
 
@@ -206,10 +200,10 @@ What the emulator can't stand in for: a phone vendor's own link handling and def
 
 **No phone needed** for the Console steps. #17's other remaining items gate this part, and several need a phone: the #9 download checks ([canadian-device-runbook.md](validation/canadian-device-runbook.md)), the #27 accessibility and performance evidence ([device-runbook.md](validation/device-runbook.md)), parts 2 and 3 above or their disposition, and the listing, Data safety and policy checks. Work through #17's checklist first; this part is its last two items.
 
-1. **Choose the candidate.** In **Test and release → Testing → Internal testing → Releases**, pick an ordinary nightly, never one whose name ends in "sells Premium". Record its release name, which holds the version code and commit, such as `26112637 (59b0459)`, and download the signed bundle from that run's `bundle` artifact if it is still kept. Check that Android CI passed on that commit, and that the commit has `scripts/check-notices.mjs`: a build from before that check can carry notices that lack a vendored license, as the [release-candidate audit](validation/release-candidate.md#before-promoting-a-build) found. Check that the candidate's manifest declares the Slackwater adaptive launcher icon.
+1. **Choose the candidate.** In **Test and release → Testing → Internal testing → Releases**, pick a nightly built from a commit where `premiumEnabled` defaults to `true` in `app/build.gradle.kts`. An older build sells nothing, and the listing in step 4 would promise purchases it lacks. Record its release name, which holds the version code and commit, such as `26112637 (59b0459)`, and download the signed bundle from that run's `bundle` artifact if it is still kept. Check that Android CI passed on that commit, and that the commit has `scripts/check-notices.mjs`: a build from before that check can carry notices that lack a vendored license, as the [release-candidate audit](validation/release-candidate.md#before-promoting-a-build) found. Check that the candidate's manifest declares the Slackwater adaptive launcher icon.
 2. **Check the closed track.** Open **Test and release → Testing → Closed testing**, then the track (Alpha). Record any draft or staged release. Promoting or uploading replaces the track's releases, so decide what happens to one before going on.
 3. **Check the testers.** On the track's **Testers** tab, the [Slackwater Android testers](https://groups.google.com/g/slackwater-android-testers) group is listed and **Countries / regions** covers where testers are.
-4. **Check the listing.** The workflow uploads bundles and never changes the store listing. Open **Grow users → Store presence → Main store listing** and compare the title, short description and full description with `store/play-listing.json`, paragraph by paragraph. A candidate that does not sell Premium takes the paragraph that says Premium is not yet on sale, not the one under `premiumOnSale`. In **Graphics**, use the app icon and feature graphic from [`store/graphics`](../store/graphics/) on the candidate's commit. Preview the listing and save any change for review with the release.
+4. **Check the listing.** The workflow uploads bundles and never changes the store listing. Open **Grow users → Store presence → Main store listing** and compare the title, short description and full description with `store/play-listing.json`, paragraph by paragraph. In **Graphics**, use the app icon and feature graphic from [`store/graphics`](../store/graphics/) on the candidate's commit. Preview the listing and save any change for review with the release.
 5. **Promote.** Back in internal testing, open the candidate's release and choose **Promote release → Closed testing (Alpha)**. Add release notes in en-US and any other listing language. Review the release and save. (The alternative is `gh workflow run release.yml --ref main -f track=alpha`, which builds the head of `main` as a new candidate, not the one recorded in step 1.)
 6. **Send for review.** Open **Publishing overview** and send the changes for review. If managed publishing is on, publish once review passes.
 
@@ -226,14 +220,14 @@ Record: the candidate, its commit and version code, the commit the listing copy 
 
 Record: the post's link and date, and the opt-in and install result for the test account. Pass when a group member can opt in and install the closed build from the Play Store. Check the group's settings against the table in the [tester group guide](validation/tester-group.md#setting-up-the-group-and-the-track). Then collect testers' opt-in, install and upgrade results on #17, as its last item asks.
 
-## Turning Premium on for release (#12)
+## Premium in release builds (#12)
 
-**No phone needed.** Once parts 1 and 2 pass and the owner approves the prices, release builds can sell Premium. That is an app change for its own pull request, in several places that have to move together:
+**No phone needed.** Every build sells Premium: `premiumEnabled` defaults to `true` in `app/build.gradle.kts`, and the Android workflow checks that the release and benchmark manifests enable `PremiumLinkActivity`. Two things outside the repository have to match a release that sells it:
 
-- `premiumEnabled` defaults to `false` for release and benchmark builds in `defaultConfig` in `app/build.gradle.kts`.
-- The Play upload workflow passes `-PpremiumEnabled` on every build, `false` unless a run asks for `premium=true`, so the Gradle default alone changes nothing a nightly uploads. It also keeps a build that sells Premium on internal testing and names its release "sells Premium"; both rules go when every build sells it.
-- `store/play-listing.json` swaps its "not yet on sale" paragraph for the one under `premiumOnSale`, which no script does; `scripts/listing.test.mjs` checks only that the description holds one of the two. Change the Console's listing in the same release (part 4 step 4), and settle the Data safety answers for Play Billing; the [release-candidate audit](validation/release-candidate.md#data-safety) lists what changes.
-- The Android workflow's "Verify Premium links are disabled in shipping variants" step, in both build jobs, fails once the release manifest enables `PremiumLinkActivity`.
-- [Contributing](../CONTRIBUTING.md#releasing) and [Run it by hand](releasing.md#run-it-by-hand) both say release builds do not sell Premium.
+- **The Console's listing.** `store/play-listing.json` holds the paragraph that says what Premium is and how it is sold. Change the Console's full description to match in the same release (part 4 step 4).
+- **Data safety.** The Billing Library now runs for every user. The [release-candidate audit](validation/release-candidate.md#with-premium-on-sale) gives the answers and what they rest on.
 
-Until then, keep the closed candidate an ordinary build, as #17 asks.
+Two things are still to check on a build that sells Premium:
+
+- **Purchases on a minified build.** The purchase checks recorded on #12 ran on Play builds `26120700` and `26120857`, before release builds were minified. CI's minified check only starts the app. Run part 2's purchase, restore and pending-payment rows once on a minified Play build before it goes to production.
+- **Closed testers pay.** Part 1.5 covers internal testers only. A closed tester who is not a license tester is charged for a purchase. Add closed testers to **License testing**, or tell the group that purchases are real.

@@ -32,7 +32,7 @@ What that means for a change:
 
 - **A red `main` ships nothing.** The nightly waits for Android CI on the commit and stops if it failed.
 - **CI checks the APK and bundle.** `scripts/check-apk.py` verifies the asset allowlist, the uncompressed tide and current databases and indexed current catalog, and test fixture exclusion. In the bundle it also reads the R8 mapping and fails unless each WorkManager worker listed in the script is there under its own name, since queued work names its worker's class. A worker the app queues has to be on that list. A name leaves it when no installed build can still hold work under it, or when a `WorkerFactory` maps the old name, which the script does not check.
-- **Premium stays off in release builds** until its purchases have been verified on a Play-distributed build ([#12](https://github.com/openwatersio/slackwater-android/issues/12)). CI checks that.
+- **Every build sells Premium**, release and benchmark included. Purchases were verified on Play-distributed builds before release builds were minified ([#12](https://github.com/openwatersio/slackwater-android/issues/12)); the [Console runbook](docs/play-console-runbook.md#premium-in-release-builds-12) says what to recheck. CI checks that the shipping variants enable the Premium link, and on API 37 runs the Premium device tests again for a build made with `-PpremiumEnabled=false`.
 - **Closed testing and production are deliberate.** A maintainer promotes a nightly in Play Console, or runs the workflow by hand with a closed track. The workflow refuses open testing and production.
 
 Maintainers can start an upload without waiting for the night:

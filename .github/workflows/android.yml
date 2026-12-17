@@ -125,7 +125,7 @@ jobs:
         if: steps.changes.outputs.docs-only != 'true'
       - run: ./gradlew :app:checkStudioSources :app:checkApiLevel :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
         if: steps.changes.outputs.docs-only != 'true'
-      - name: Verify Premium links are disabled in shipping variants
+      - name: Verify Premium links are enabled in shipping variants
         if: steps.changes.outputs.docs-only != 'true'
         run: |
           python3 - <<'PYTHON'
@@ -136,7 +136,7 @@ jobs:
               manifest, = (Path("app/build/intermediates/merged_manifest") / variant).glob("*/AndroidManifest.xml")
               activities = ElementTree.parse(manifest).findall("./application/activity")
               premium, = [activity for activity in activities if activity.get(android + "name", "").endswith(".PremiumLinkActivity")]
-              assert premium.get(android + "enabled") == "false", f"Premium link enabled in {variant}"
+              assert premium.get(android + "enabled") == "true", f"Premium link disabled in {variant}"
           PYTHON
       - run: python3 scripts/check-apk.py app/build/outputs/apk/benchmark/app-benchmark.apk
         if: steps.changes.outputs.docs-only != 'true'
@@ -201,7 +201,7 @@ jobs:
         if: steps.changes.outputs.docs-only != 'true'
       - run: ./gradlew :app:checkStudioSources :app:checkApiLevel :core:test :core:nationalTideDirectionSweep :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:assembleBenchmark :benchmark:assembleBenchmark :app:lintDebug :app:assembleDebugAndroidTest
         if: steps.changes.outputs.docs-only != 'true'
-      - name: Verify Premium links are disabled in shipping variants
+      - name: Verify Premium links are enabled in shipping variants
         if: steps.changes.outputs.docs-only != 'true'
         run: |
           python3 - <<'PYTHON'
@@ -212,7 +212,7 @@ jobs:
               manifest, = (Path("app/build/intermediates/merged_manifest") / variant).glob("*/AndroidManifest.xml")
               activities = ElementTree.parse(manifest).findall("./application/activity")
               premium, = [activity for activity in activities if activity.get(android + "name", "").endswith(".PremiumLinkActivity")]
-              assert premium.get(android + "enabled") == "false", f"Premium link enabled in {variant}"
+              assert premium.get(android + "enabled") == "true", f"Premium link disabled in {variant}"
           PYTHON
       - run: python3 scripts/check-apk.py app/build/outputs/apk/benchmark/app-benchmark.apk
         if: steps.changes.outputs.docs-only != 'true'
