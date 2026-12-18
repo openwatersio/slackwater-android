@@ -9,16 +9,11 @@ android {
         // Play accepts each versionCode once; scripts/version-code.mjs supplies the one an uploaded build carries.
         versionCode = providers.gradleProperty("slackwaterVersionCode").map { it.toInt() }.getOrElse(1)
         versionName = "0.1.0"
-        // Release and benchmark sell nothing unless a build asks: a Play test build does, to check purchases before the default changes.
-        val sold = providers.gradleProperty("premiumEnabled").map { it.toBooleanStrict() }.getOrElse(false)
+        // Every build sells Premium. -PpremiumEnabled=false builds the variant that sells nothing, which the device tests still cover.
+        val sold = providers.gradleProperty("premiumEnabled").map { it.toBooleanStrict() }.getOrElse(true)
         buildConfigField("boolean", "PREMIUM_ENABLED", sold.toString())
         manifestPlaceholders["premiumEnabled"] = sold
         testInstrumentationRunner = "io.openwaters.slackwater.android.SlackwaterTestRunner"
-    }
-    buildTypes.getByName("debug") {
-        val enabled = providers.gradleProperty("premiumEnabled").map { it.toBooleanStrict() }.orElse(true)
-        buildConfigField("boolean", "PREMIUM_ENABLED", enabled.get().toString())
-        manifestPlaceholders["premiumEnabled"] = enabled.get()
     }
     // For a bundle signed on a developer's machine, with the key in ~/.gradle/gradle.properties. The Play upload workflow
     // builds unsigned and signs in a separate job, so the key never sits beside Gradle there.

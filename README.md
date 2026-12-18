@@ -59,9 +59,9 @@ The app follows the device language, or its per-app language setting on Android 
 
 ## Monthly free day
 
-In a debug build, open **Settings → Premium → Try everything free today** to start 24 hours of planning access. The start is saved on this device. Eligibility compares the saved start and the current time in the device’s current calendar and time zone, including after a clock or calendar change. A free day that crosses into the next month runs until its original end. The next month’s offer becomes available after that.
+Open **Settings → Premium → Try everything free today** to start 24 hours of planning access. The start is saved on this device. Eligibility compares the saved start and the current time in the device’s current calendar and time zone, including after a clock or calendar change. A free day that crosses into the next month runs until its original end. The next month’s offer becomes available after that.
 
-Debug builds enable the Premium sheet and `slackwater://premium` link by default. Build with `-PpremiumEnabled=false` to test the disabled debug variant. Release and benchmark builds keep these entry points disabled unless built with `-PpremiumEnabled=true`, which is how a Play-distributed test build sells Premium before the release default changes. A build with Premium disabled asks Play about purchases only for an account already saved as a buyer, or to finish an acknowledgement, both of which a test build can leave behind; that is how a refund or lapse still reaches it. Every build includes the Google Play Billing Library. It adds the `com.android.vending.BILLING` permission and brings Google Play services and Google's DataTransport reporting library with it, all listed in the in-app notices.
+Every build enables the Premium sheet and `slackwater://premium` link. Build with `-PpremiumEnabled=false` to test the variant that sells nothing. That variant asks Play about purchases only for an account already saved as a buyer, or to finish an acknowledgement; that is how a refund or lapse still reaches it. Every build includes the Google Play Billing Library. It adds the `com.android.vending.BILLING` permission and brings Google Play services and Google's DataTransport reporting library with it, all listed in the in-app notices.
 
 ## Premium purchases
 

@@ -23,7 +23,7 @@ The items below record the audit findings. Open items still need the owner's dec
 4. **The support page names only Apple devices.** <https://slackwater.xyz/support/> says "Slackwater runs on iPhone and iPad with iOS or iPadOS 26 or later, and Apple Watch". It is the listing's support URL and the app's Help link.
 5. **Exact alarms.** The build declares neither `SCHEDULE_EXACT_ALARM` nor `USE_EXACT_ALARM`. See [Exact alarms](#exact-alarms) for what that does and the recommendation to ship the closed build as it is.
 6. **Approximate location in Data safety.** See [Location](#location). The recommendation is to declare it as collected and shared for app functionality.
-7. **Listing copy.** [Listing copy](#listing-copy) has the closed-track wording now in `store/play-listing.json`. It tells testers that alerts, station calendars, printable tables and chart controls belong to Premium and that nothing can be bought. The release build also has no free day: the only control that starts one is on the Premium sheet, which a build that does not sell Premium never shows. So a closed tester cannot try any of those features, unless the same device bought Premium, or started a free day in the last 24 hours, in an internal build that sells it.
+7. **Listing copy.** [Listing copy](#listing-copy) has the wording now in `store/play-listing.json`. It says that alerts, station calendars, printable tables and chart controls belong to Premium, and how Premium is sold. Every build sells Premium and offers the monthly free day, so a tester can try those features for a day without buying.
 8. **Listing languages.** `store/play-listing.json` has en-US only. The iOS listing also has es-MX and fr-CA, and the app ships in the languages `locales_config.xml` lists.
 
 ## Checks
@@ -97,7 +97,7 @@ Read from `app/build/intermediates/merged_manifest/release`.
 | `WAKE_LOCK`, `FOREGROUND_SERVICE`, `ACCESS_WIFI_STATE` | WorkManager and other libraries | Background work. No service declares a foreground service type |
 | `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX Core | Private receivers |
 
-There is no `AD_ID`, no exact-alarm permission and no background location. `PremiumLinkActivity` is disabled. The components that libraries add are the Play Billing proxy activities, `GoogleApiActivity`, WorkManager's services and receivers, Room's invalidation service, the profile installer receiver and the Google DataTransport services.
+There is no `AD_ID`, no exact-alarm permission and no background location. `PremiumLinkActivity` is enabled and claims `slackwater://premium`. The components that libraries add are the Play Billing proxy activities, `GoogleApiActivity`, WorkManager's services and receivers, Room's invalidation service, the profile installer receiver and the Google DataTransport services.
 
 ## Licenses and notices
 
@@ -159,13 +159,13 @@ The Play Billing Library and Play services are not open source. Every other thir
 | Sun, moon, twilight and eclipses | The code is present (`SunSheet.kt`, `MoonSheet.kt`, `SummaryMoon.kt`, `SkyScene.kt`). Behavior was not exercised by hand |
 | "No account, no ads, no tracking" | No advertising or analytics library is in the dependency graph, and the manifest has no `AD_ID`. See [Data safety](#data-safety) |
 | "the app is open source" | The About dialog links the repository |
-| Premium | A release build shows no purchase sheet, no Support row and no free day. Saving an alert, publishing a station calendar, a printable table, and hiding the sky each answer that Premium is required. The switch between a rotary current's curve and its hodograph is absent (`rotaryChartView`). The exception is a device that bought in an internal build that sells Premium: an ordinary build keeps that purchase and asks Play about it, so alerts, calendars, printable tables and the sky control stay unlocked there, and the hodograph switch stays absent. A free day started in such a build runs out its 24 hours the same way. Station calendars are local calendars on the device and sync nowhere |
+| Premium | A release build shows the Support row, the Premium sheet with the yearly and lifetime plans, and the monthly free day. Without Premium, saving an alert, publishing a station calendar, a printable table, and hiding the sky each answer that Premium is required. Station calendars are local calendars on the device and sync nowhere |
 
 Not verified here: the screenshots in `store/screenshots` against the build, and the feature graphic.
 
-### While Premium is on sale
+### The Premium paragraph
 
-`premiumOnSale` in `store/play-listing.json` keeps the paragraph that names Premium's features and its yearly and lifetime purchases. It names printable tables, which the iOS paragraph it came from does not. Put it back in place of the "not yet on sale" paragraph in the release that sells Premium; the [Console runbook](../play-console-runbook.md#turning-premium-on-for-release-12) lists what else that release changes. Play's [subscriptions policy](https://support.google.com/googleplay/android-developer/answer/9900533) asks that a listing disclose "the cost of your subscription, the frequency of your billing cycle, the automatic renewal terms", so check that paragraph against it then.
+The listing's Premium paragraph names Premium's features and its yearly and lifetime purchases. It names printable tables, which the iOS paragraph it came from does not. The [Console runbook](../play-console-runbook.md#premium-in-release-builds-12) lists what else a release that sells Premium needs. Play's [subscriptions policy](https://support.google.com/googleplay/android-developer/answer/9900533) asks an app to disclose "the cost of your subscription, the frequency of your billing cycle, the automatic renewal terms", and names "in-app promotions, splash screens, and subscription plan selection screens" as where; it does not name the store listing. The paragraph gives the billing cycle and the renewal, and leaves the price to the Premium sheet, which shows the price Play returns for the account. Checked December 17, 2026.
 
 ## Data safety
 
@@ -177,7 +177,7 @@ The form is required: "All developers that have an app published on Google Play 
 | --- | --- | --- |
 | Map style, tiles, glyphs and sprites from `tiles.openfreemap.org` | The area viewed or downloaded, which includes the area around the device's location and saved stations; the IP address; a User-Agent with the app's name, version and package | `BASEMAP_STYLE_URL` in `NativeStationMap.kt`, `ChartPackManager.kt`, MapLibre's OkHttp client |
 | Station list, metadata and predictions from `api-iwls.dfo-mpo.gc.ca` | The station and period asked for; the IP address; Android's default User-Agent. No identifier and no coordinates | `IwlsFetch.kt`, `IwlsTransport.kt` in the Slackwater IWLS client. Before Android 15 the connection also trusts the Sectigo R46 root in `res/raw/sectigo_root_r46.pem`, for this host only (`res/xml/network_security_config.xml`); the file matches `e071171e.0` in Android 15's [system certificates](https://android.googlesource.com/platform/system/ca-certificates/+/refs/heads/android15-release/files/e071171e.0) |
-| Play Billing, through the Play Store app | Nothing on a device that has only run ordinary builds. `PremiumStore.foreground` builds no `BillingClient` unless the device holds a saved purchase, and `PremiumAcknowledgeWorker` builds one only for a payment left pending or unacknowledged. Only an internal build that sells Premium can leave either behind, so this reaches devices that bought in one, and no other device on the closed track | `PremiumStore.kt`, `PremiumAcknowledgeWorker.kt` |
+| Play Billing, through the Play Store app | The Play account's purchases of the two Premium products, asked of the Play Store app on the device. `PremiumStore.foreground` builds a `BillingClient` each time the app comes to the front, for every user, and `PremiumAcknowledgeWorker` builds one for a payment left pending or unacknowledged. The library brings Google's DataTransport, which can send the library's own diagnostics to Google | `PremiumStore.kt`, `PremiumAcknowledgeWorker.kt` |
 | Links to slackwater.xyz and GitHub, the share sheet, and the problem report | Open in the browser or another app the user chooses. The problem report is a `mailto:` draft with the station, time and app version, which the user sends or discards | `AboutSettingsLinks.kt`, `ProblemReport.kt` |
 
 Nothing else in the release dependency graph makes requests on its own. MapLibre Native has no telemetry module in this distribution. Google DataTransport, which the Play Billing Library uses to send its own diagnostics to Google, is in the bundle; its backend reads the device model, hardware, manufacturer, fingerprint, locale, country, network type and carrier code. The merged manifest gives it no provider that starts with the app, and nothing in the app calls it except the Billing Library. Google's documentation of what the Billing Library sends was not found: <https://developer.android.com/google/play/billing/security> and `/billing/integrate` say nothing on it.
@@ -192,9 +192,9 @@ Nothing else in the release dependency graph makes requests on its own. MapLibre
 | Approximate location | See below | |
 | Personal info, financial info, health, messages, photos, audio, files, contacts | Not collected | The app has no access to them and sends none |
 | Calendar events | Not collected | Read and written in the device's local calendar account; no request carries them |
-| Purchase history | Not collected | No purchase can be made, and there is no Open Waters server. For Play's own processing the help page says "you don't need to declare collection of the data that the payment service collects" when the app never accesses it and the service collects it directly |
+| Purchase history | Not collected | The entitlement stays on the device, and there is no Open Waters server. For Play's own processing the help page says "you don't need to declare collection of the data that the payment service collects" when the app never accesses it and the service collects it directly |
 | App activity, in-app search, other actions | Not collected | Searches run against the bundled catalog. A Canadian request names a station, which is not user-generated content or a search query |
-| App info and performance (crash logs, diagnostics) | Not collected | No crash or analytics library; DataTransport is idle without a `BillingClient`, which the candidate builds only on a device that bought, or left a payment pending, in an internal build that sells Premium. Those devices are the owner's license testers; decide whether they change this answer |
+| App info and performance (crash logs, diagnostics) | Not collected | No crash or analytics library. The Billing Library's DataTransport is the one open question; see [With Premium on sale](#with-premium-on-sale) |
 | Device or other IDs | Not collected | No identifier is read or sent |
 
 ### Location
@@ -205,9 +205,11 @@ The requests do convey where the device is, coarsely: with location allowed, the
 
 Recommendation: declare **Approximate location** as **collected** and **shared**, for **App functionality**, and optional, since the app works without location permission. Whether the processing counts as ephemeral depends on what OpenFreeMap and Cloudflare keep, which their policies do not settle; do not claim it. Moving the map to an Open Waters host would end the sharing and leave the collection. The alternative reading, that a tile address is not location data, makes the whole form "no data collected or shared"; this audit does not recommend it.
 
-### When Premium goes on sale
+### With Premium on sale
 
-Purchase history stays "not collected" while the app keeps the entitlement on the device and has no server. The Billing Library then runs for every user, and with it DataTransport's diagnostics to Google; decide the App info and performance and Device or other IDs answers from Google's guidance for the library at that time.
+Purchase history stays "not collected" while the app keeps the entitlement on the device and has no server. The Billing Library runs for every user, and with it DataTransport, which can send the library's diagnostics to Google.
+
+Google's guidance, read December 17, 2026, names no Data safety type that the Billing Library requires. The [Data safety help page](https://support.google.com/googleplay/android-developer/answer/10787469) exempts what the payment service collects directly, and asks only to "consider whether your app collects other financial information, like purchase history". The Billing [integration guide](https://developer.android.com/google/play/billing/integrate) and [release notes](https://developer.android.com/google/play/billing/release-notes) through 9.2.1 say nothing about what the library sends, and the [Play services data disclosure](https://developers.google.com/android/guides/play-data-disclosure) does not cover it. So App info and performance and Device or other IDs stay "not collected". What the library sends off the device is not measured here; if a capture shows diagnostics leaving through the app's own process, declare App info and performance, Diagnostics, as collected for app functionality.
 
 ### Links the Console asks for
 
@@ -222,7 +224,7 @@ Purchase history stays "not collected" while the app keeps the entitlement on th
 ### Other App content declarations
 
 - **Ads:** none.
-- **App access:** no sign-in. Tell the reviewer that the Premium features are locked in this build.
+- **App access:** no sign-in. Tell the reviewer that the Premium features open with a purchase or with the free day on the Premium sheet.
 - **Health apps and Financial features:** both declarations are required of every app with a closed track, including one with no such features ([health](https://support.google.com/googleplay/android-developer/answer/14738291), [financial](https://support.google.com/googleplay/android-developer/answer/13849271)). The app has neither.
 - **Foreground service types:** none to declare. Downloads that outlive the app use a user-initiated data transfer job, which the [foreground service help](https://support.google.com/googleplay/android-developer/answer/13392821) recommends over the `dataSync` type.
 - **Advertising ID:** not used; the manifest has no `AD_ID` permission.
@@ -237,7 +239,7 @@ Whether the Government apps and News declarations are asked of every app was not
 | Target API | "New apps and app updates must target Android 16 (API level 36) or higher to be submitted to Google Play" ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/11926878)) | `targetSdk` 37 |
 | Play Billing Library | Versions 8 and 9 are supported; version 9's deadline for new apps and updates is August 31, 2028 ([deprecation FAQ](https://developer.android.com/google/play/billing/deprecation-faq)) | 9.1.0, the newest in the [release notes](https://developer.android.com/google/play/billing/release-notes) |
 | Closed testing with 12 testers for 14 days | Applies to "personal developer accounts created after November 13, 2023" ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465)) | The account is an organization's. The page has no sentence about organization accounts |
-| Listing accuracy | "All features available to the user should be clear and documented in your store listing" and "don't include any hidden, dormant, or undocumented features" ([Deceptive Behavior](https://support.google.com/googleplay/android-developer/answer/9888077)) | The listing names Premium's features and says nothing can be bought. The purchase code and the hodograph switch are in the build and switched off; whether Play reads that as dormant is not something this audit can settle |
+| Listing accuracy | "All features available to the user should be clear and documented in your store listing" and "don't include any hidden, dormant, or undocumented features" ([Deceptive Behavior](https://support.google.com/googleplay/android-developer/answer/9888077)) | The listing names Premium's features and how Premium is sold, and the build sells it |
 
 Neither the target API page nor the Billing FAQ says whether it applies to a closed testing track.
 
@@ -247,9 +249,9 @@ Play's [exact alarm policy](https://support.google.com/googleplay/android-develo
 
 The candidate declares neither. On Android 12 and later `canScheduleExactAlarms()` is therefore false, every reminder is set with `setAndAllowWhileIdle`, and Android may deliver it late. The app says so: an alert's status reads "Android may delay delivery". The app has no control that asks for exact access. On Android 8 to 11 reminders are exact.
 
-The closed candidate sets no reminders on a device that never held Premium: saving an alert needs Premium, which that build neither sells nor lends for a day, and `AlertReceiver` delivers nothing without the entitlement. A device that bought, or is inside a free day it started, in an internal build that sells Premium keeps its reminders, inexact on Android 12 and later.
+A device sets reminders only while it holds Premium or a free day: saving an alert needs the entitlement, and `AlertReceiver` delivers nothing without it. Those reminders are inexact on Android 12 and later.
 
-Recommendation: ship the closed build as it is, which needs no declaration. Measure how late reminders arrive on a handset with an internal build that sells Premium and a license tester's purchase, alongside the purchase checks in the [Console runbook](../play-console-runbook.md#part-2-license-tester-purchase-checks-12). If the delay matters, declare `SCHEDULE_EXACT_ALARM` and link the system's Alarms and reminders setting from the alert status; `RescheduleReceiver` already handles the permission change. A tide app is not among the cases `USE_EXACT_ALARM` allows.
+Recommendation: ship without the declaration. Measure how late reminders arrive on a handset with a license tester's purchase, alongside the purchase checks in the [Console runbook](../play-console-runbook.md#part-2-license-tester-purchase-checks-12). If the delay matters, declare `SCHEDULE_EXACT_ALARM` and link the system's Alarms and reminders setting from the alert status; `RescheduleReceiver` already handles the permission change. A tide app is not among the cases `USE_EXACT_ALARM` allows.
 
 ## Not checked
 
@@ -259,8 +261,8 @@ Recommendation: ship the closed build as it is, which needs no declaration. Meas
 - The Play-delivered APKs' compression. Only the bundle's `BundleConfig.pb` and CI's release APK were checked.
 - The 32-bit native libraries' alignment.
 - The screenshots and feature graphic against the build.
-- The on-sale Premium paragraph against Play's subscription disclosure rules.
-- Reminder delivery and lateness, which the closed candidate exercises only on a device that already holds a purchase or a running free day.
-- What the Play Billing Library sends to Google once a `BillingClient` exists.
+- Reminder delivery and lateness.
+- What the Play Billing Library sends to Google.
+- Purchases on a minified build.
 - The text of each bundled MapLibre dependency's license against its upstream; the notices were checked for the presence of each component, not compared line by line.
 - The parity ledger and #17's checklist, which another change owns.
