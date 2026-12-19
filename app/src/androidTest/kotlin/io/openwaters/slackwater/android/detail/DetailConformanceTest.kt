@@ -178,7 +178,7 @@ class DetailConformanceTest {
         val release = kotlinx.coroutines.CompletableDeferred<Unit>()
         val downloads = OnlineGateDownloads(
             { (catalog.resolve(it) as? io.openwaters.slackwater.android.core.station.StationResolution.Live)?.identity },
-            store::coverage, { station, anchor, today ->
+            store::coverage, { station, anchor, today, _ ->
                 started.complete(anchor)
                 release.await()
                 val start = anchor.minusSeconds(48 * 3600L)
@@ -186,6 +186,7 @@ class DetailConformanceTest {
                     io.openwaters.slackwater.android.data.downloaded(start.plusSeconds(900L * index), kotlin.math.cos(index / 8.0), 40.0, 220.0)
                 }
                 store.save(station.id, OnlineWindowBlock(points, 40.0, 220.0), today)
+                points.last().time
             }, network, kotlinx.coroutines.flow.MutableStateFlow(false), { now },
         )
         val visible = androidx.compose.runtime.mutableStateOf(true)
@@ -205,7 +206,8 @@ class DetailConformanceTest {
                 val zone = java.time.ZoneId.of("America/Vancouver")
                 val day = now.atZone(zone).toLocalDate()
                 val window = io.openwaters.slackwater.android.core.timeline.TimelineWindow.fixed(day, zone)
-                val points = List(228 * 4 + 1) { index ->
+                // Stop before next week's midnight so that week really is unavailable.
+                val points = List(210 * 4 + 1) { index ->
                     io.openwaters.slackwater.android.data.downloaded(window.start.plusSeconds(900L * index), kotlin.math.cos(index / 8.0), 40.0, 220.0)
                 }
                 runBlocking { store.save(id, OnlineWindowBlock(points, 40.0, 220.0), now) }
@@ -315,6 +317,59 @@ class DetailConformanceTest {
     // Scrubber §17 scenario 25 at slackwater-ios 8ae73ec: a full-span fetch that comes back short and is short again
     // on its retry is the end. The strip stops at the last sample, the alert line's row reads the end-of-prediction
     // notice there, a press parks nothing, and leaving the end puts the row back.
+    @Test fun savedOnlineEdgeSurvivesHeldDownloadAndFailedRelaunch() {
+        val id = StationId("chs/08064")
+        val models = ModelStore.get(context)
+        val store = OnlineWindowStore(models)
+        val previous = runBlocking { models.read(id, ModelKind.ONLINE_WINDOW) }
+        assertTrue(previous is StoredModel.Ready || previous is StoredModel.Missing)
+        val catalog = BundledStationCatalog(context.assets)
+        val start = now.minusSeconds(3 * 86400)
+        val points = List(76 * 4 + 1) { index ->
+            io.openwaters.slackwater.android.data.downloaded(start.plusSeconds(900L * index),
+                kotlin.math.cos(index / 8.0), 40.0, 220.0)
+        }
+        fun session(hold: Boolean) = OnlineGateDownloads(
+            { (catalog.resolve(it) as? StationResolution.Live)?.identity }, store::coverage, { _, _, _, _ ->
+                if (hold) kotlinx.coroutines.awaitCancellation()
+                throw java.io.IOException("Refresh failed")
+            }, kotlinx.coroutines.flow.MutableStateFlow(true), kotlinx.coroutines.flow.MutableStateFlow(false),
+            { now }, retryDelayMillis = 1)
+        val active = androidx.compose.runtime.mutableStateOf<OnlineGateDownloads?>(session(true))
+        try {
+            runBlocking {
+                models.remove(id, ModelKind.ONLINE_WINDOW)
+                store.save(id, OnlineWindowBlock(points, 40.0, 220.0), now)
+            }
+            compose.setContent {
+                active.value?.let {
+                    StationDetailScreen(StationListModel.get(context), id, now, points.last().time, {}, {}, downloads = it)
+                }
+            }
+            fun checkEdge(label: Int) {
+                val text = context.getString(label)
+                val row = hasTestTag("onlineEdgeStatus") and hasText(text)
+                compose.waitUntil(30_000) { compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("detailTimeline").assertIsDisplayed()
+                compose.onNode(row).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithTag("detailPredictionEnd").assertDoesNotExist()
+                assertTrue(active.value!!.knownEnds.value.isEmpty())
+            }
+            checkEdge(io.openwaters.slackwater.android.R.string.gate_downloading)
+            compose.runOnIdle { active.value = null }
+            compose.waitForIdle()
+            compose.runOnIdle { active.value = session(false) }
+            checkEdge(io.openwaters.slackwater.android.R.string.gate_failed)
+        } finally {
+            compose.runOnIdle { active.value = null }
+            compose.waitForIdle()
+            runBlocking {
+                if (previous is StoredModel.Ready) models.write(id, ModelKind.ONLINE_WINDOW, previous.record)
+                else models.remove(id, ModelKind.ONLINE_WINDOW)
+            }
+        }
+    }
+
     @Test fun onlineGateEndOfPredictionStopsTheStripAndSaysSo() {
         val id = StationId("chs/08064")
         val zone = java.time.ZoneId.of("America/Vancouver")
@@ -328,13 +383,14 @@ class DetailConformanceTest {
         var fetches = 0
         val downloads = OnlineGateDownloads(
             { (catalog.resolve(it) as? StationResolution.Live)?.identity },
-            store::coverage, { station, anchor, today ->
+            store::coverage, { station, anchor, today, _ ->
                 fetches++
                 val start = anchor.minusSeconds(48 * 3600L)
                 val points = List((java.time.Duration.between(start, end).toMinutes() / 15).toInt() + 1) { index ->
                     io.openwaters.slackwater.android.data.downloaded(start.plusSeconds(900L * index), kotlin.math.cos(index / 8.0), 40.0, 220.0)
                 }
                 store.save(station.id, OnlineWindowBlock(points, 40.0, 220.0), today)
+                points.last().time
             }, kotlinx.coroutines.flow.MutableStateFlow(true), kotlinx.coroutines.flow.MutableStateFlow(false), { now },
             retryDelayMillis = 200,
         )
@@ -417,6 +473,8 @@ class DetailConformanceTest {
                 else -> io.openwaters.slackwater.android.R.string.gate_offline
             })
             compose.waitUntil(30_000) { compose.onAllNodes(hasText(line) and notice).fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodesWithTag("chs-download-notice").assertCountEquals(1)
+            compose.onNodeWithTag("detailPredictionEnd").assertDoesNotExist()
             // A running download hides the date; a paused one keeps it.
             if (paused == null) compose.onNodeWithText("Predictions available through", substring = true).assertDoesNotExist()
             else compose.onNodeWithText("Predictions available through", substring = true).assertExists()

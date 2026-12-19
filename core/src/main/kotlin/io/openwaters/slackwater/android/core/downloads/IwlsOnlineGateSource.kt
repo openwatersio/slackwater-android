@@ -18,7 +18,7 @@ import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-data class FetchedOnlineGate(val points: List<CurrentPoint>, val floodDirection: Double, val ebbDirection: Double)
+data class FetchedOnlineGate(val points: List<CurrentPoint>, val floodDirection: Double, val ebbDirection: Double, val matchedEnd: Instant?)
 
 class IwlsOnlineGateSource internal constructor(cacheDirectory: File, transport: IwlsTransport) {
     constructor(cacheDirectory: File) : this(cacheDirectory, HttpUrlConnectionTransport())
@@ -26,7 +26,7 @@ class IwlsOnlineGateSource internal constructor(cacheDirectory: File, transport:
     private val stations = IwlsStationDirectory(cacheDirectory, transport)
     private val client = IwlsClient(transport)
 
-    suspend fun fetch(station: StationIdentity, anchor: Instant): FetchedOnlineGate = withContext(Dispatchers.IO) {
+    suspend fun fetch(station: StationIdentity, anchor: Instant, pendingEnd: Instant? = null): FetchedOnlineGate = withContext(Dispatchers.IO) {
         if (station.kind != StationKind.CanadianCurrent) throw IwlsException.Permanent("Station is not a Canadian current gate")
         val zone = station.currentGateZone()
         val day = anchor.atZone(zone).toLocalDate()
@@ -43,12 +43,23 @@ class IwlsOnlineGateSource internal constructor(cacheDirectory: File, transport:
         val directions = mutableListOf<HarmonicSample>()
         // Not toSeconds(), which Android lacks before API 31.
         val days = Duration.between(start, end).seconds / 86_400.0
-        for (chunk in IwlsFetch.chunkPlan(days, end)) {
+        val plan = IwlsFetch.chunkPlan(days, end)
+        suspend fun read(chunk: io.openwaters.slackwater.iwls.ChsChunk) {
             suspend fun series(code: String) = client.series(code, iwls.id, chunk).map {
                 HarmonicSample(Instant.ofEpochMilli(it.tMillis), it.value)
             }
             speeds += series(ChsCurrentFit.SPEED_SERIES)
             directions += series(ChsCurrentFit.DIRECTION_SERIES)
+        }
+        plan.forEach { read(it) }
+        // The full retry is the first fresh confirmation. Recheck the tail and every later
+        // chunk so a new publication in either series invalidates the cutoff.
+        if (pendingEnd != null && matchedEnd(start, speeds, directions) == pendingEnd) {
+            val tail = plan.filter { it.end >= pendingEnd }
+            val from = maxOf(start, tail.last().start)
+            speeds.removeAll { it.time >= from }
+            directions.removeAll { it.time >= from }
+            tail.forEach { read(it) }
         }
         // CHS data model §4: keep the full speed and direction beside the flood-axis projection, and keep a measured
         // speed whose direction is missing as a known speed with unknown direction rather than dropping it.
@@ -62,6 +73,20 @@ class IwlsOnlineGateSource internal constructor(cacheDirectory: File, transport:
             else CurrentPoint(time, 0.0, speed, null, magnitudeIsKnown = true)
         }
         if (points.isEmpty()) throw IwlsException.Permanent("${station.name}: IWLS returned no current speeds")
-        FetchedOnlineGate(fillUnknownAxis(points), flood, ebb)
+        FetchedOnlineGate(fillUnknownAxis(points), flood, ebb, matchedEnd(start, speeds, directions))
     }
+}
+
+internal fun matchedEnd(start: Instant, speeds: List<HarmonicSample>, directions: List<HarmonicSample>): Instant? {
+    val end = speeds.maxOfOrNull { it.time } ?: return null
+    if (end < start || directions.maxOfOrNull { it.time } != end) return null
+    val valid = speeds.filter { it.value.isFinite() && it.value >= 0 }.mapTo(hashSetOf()) { it.time }
+    val bearings = directions.filter { it.value.isFinite() }.mapTo(hashSetOf()) { it.time }
+    var time = start
+    while (time <= end) {
+        if (time !in valid || time !in bearings) return null
+        if (time == end) return end
+        time = time.plusSeconds(900)
+    }
+    return null
 }

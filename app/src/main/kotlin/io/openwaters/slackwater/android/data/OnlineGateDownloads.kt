@@ -22,7 +22,7 @@ internal enum class OnlineDownloadState { DOWNLOADING, WAITING_TO_RETRY, FAILED,
 internal class OnlineGateDownloads(
     private val stationFor: suspend (StationId) -> StationIdentity?,
     private val coverage: suspend (StationId) -> List<TimeSpan>,
-    private val download: suspend (StationIdentity, Instant, Instant) -> Unit,
+    private val download: suspend (StationIdentity, Instant, Instant, Instant?) -> Instant?,
     val online: StateFlow<Boolean>,
     val restricted: StateFlow<Boolean>,
     private val clock: () -> Instant = Instant::now,
@@ -58,11 +58,7 @@ internal class OnlineGateDownloads(
     private val mutableStates = MutableStateFlow<Map<Pair<StationId, LocalDate>, OnlineDownloadState>>(emptyMap())
     val weekStates = mutableStates.asStateFlow()
 
-    /**
-     * Each gate's known end: the last sample CHS has published, learned from a fetch that came back short of its
-     * 30-day span once its retry was spent (scrubber §4.2 at slackwater-ios 8ae73ec). Held in memory only, so a
-     * relaunch fetches again rather than trusting an old end.
-     */
+    /** Session-only cutoffs confirmed by fresh speed and direction responses (scrubber §4.2). */
     private val ends = MutableStateFlow<Map<StationId, Instant>>(emptyMap())
     val knownEnds = ends.asStateFlow()
 
@@ -90,20 +86,6 @@ internal class OnlineGateDownloads(
      */
     private fun gapPast(blocks: List<TimeSpan>, known: Instant, span: TimelineWindow) =
         blocks.any { run -> span.start in run && run.end >= known && (span.end !in run || blocks.any { it.end > run.end }) }
-
-    /**
-     * After a retry that failed or couldn't run, a known end the saved samples run past follows them: to their own
-     * end while they are still short, or away once they aren't. The old end is certainly stale by then, and the saved
-     * end is the latest CHS has been seen to publish. Samples past a gap leave it in place.
-     */
-    private fun followSaved(blocks: List<TimeSpan>, id: StationId, span: TimelineWindow, day: LocalDate, zone: java.time.ZoneId) {
-        val known = ends.value[id] ?: return
-        if (blocks.none { it.end > known }) return
-        val short = shortEnd(blocks, span, day, zone)
-        if (short == null && gapPast(blocks, known, span)) return
-        ends.update { if (short != null) it + (id to short) else it - id }
-        pendingShorts.remove(id)
-    }
 
     private fun status(id: StationId, day: LocalDate, state: OnlineDownloadState?) {
         val key = id to day
@@ -213,10 +195,10 @@ internal class OnlineGateDownloads(
     private fun refreshedEnough(anchor: Instant) = anchor.plus(TimelineWindow.onlineFetch).minus(Duration.ofHours(12))
 
     /**
-     * Where a fetch anchored at [anchor] reaches when CHS has published its whole span. The slack is a few 15-minute
-     * samples, for a response that stops one sample before the requested end; anything shorter came back short.
+     * Where a fetch anchored at [anchor] reaches when CHS has published its whole span. The slack is one 15-minute
+     * sample, for a response that stops one sample before the requested end; anything shorter came back short.
      */
-    private fun fullSpan(anchor: Instant) = anchor.plus(TimelineWindow.onlineFetch).minus(Duration.ofHours(1))
+    private fun fullSpan(anchor: Instant) = anchor.plus(TimelineWindow.onlineFetch).minus(Duration.ofMinutes(15))
 
     /**
      * The retry a page's served-but-short fetch still owes, after the usual delay and without holding up the page,
@@ -258,7 +240,7 @@ internal class OnlineGateDownloads(
         val retrying = last && online.value && !restricted.value
         if (covered != null && !manual && !retrying && (!refresh || restricted.value || !online.value || refreshedDay[id] == day ||
                 covered.end >= refreshedEnough(anchor))) {
-            if (last) followSaved(saved, id, span, day, zone)
+            if (last) pendingShorts.remove(id)
             status(id, day, null)
             return Attempt.COVERED
         }
@@ -271,13 +253,12 @@ internal class OnlineGateDownloads(
             return Attempt.UNAVAILABLE
         }
         try {
-            transferring(id, day, background, { if (!quiet) status(id, day, OnlineDownloadState.DOWNLOADING) }) {
+            val pendingEnd = pendingShorts[id]
+            val matched = transferring(id, day, background, { if (!quiet) status(id, day, OnlineDownloadState.DOWNLOADING) }) {
                 if (quiet) refreshedDay[id] = day
-                download(station, anchor, clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant())
+                download(station, anchor, clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant(), pendingEnd)
             }
             val blocks = coverage(id)
-            // Any saved sample past the known end means CHS has published more, and the end lifts. A block that is
-            // still short keeps the old end until its retry settles the new one, so the week stays served meanwhile.
             val known = ends.value[id]
             // A pending short end goes only once samples run past it: a fetch for an earlier week that ends inside the
             // saved data says nothing about where the publication stops.
@@ -285,39 +266,31 @@ internal class OnlineGateDownloads(
                 if (known != null && blocks.any { it.end > known }) ends.update { it - id }
                 pendingShorts[id]?.let { short -> if (blocks.any { it.end > short }) pendingShorts.remove(id, short) }
             }
-            if (blocks.none { span.start in it && span.end in it }) {
-                // The fetch asks for a month ahead of the anchor. A block that holds the window's start but stops
-                // before its end came back short; once the retry is spent, its last sample is the known end.
-                val short = shortEnd(blocks, span, day, zone)
-                if (short == null) {
-                    // A gap after the known end leaves the week it serves served.
-                    if (known == null || !gapPast(blocks, known, span)) lift()
-                    throw IwlsException.Permanent("Downloaded predictions do not cover this week")
-                }
-                if (!last && known != short && pendingShorts.put(id, short) != short) {
-                    if (!quiet) status(id, day, OnlineDownloadState.WAITING_TO_RETRY)
-                    return Attempt.RETRY
-                }
-                ends.update { it + (id to short) }
-                pendingShorts.remove(id)
-            } else {
-                // The week is served, but short is measured against the fetch's span: a block that stops before the
-                // month it asked for, with nothing saved past it, is an end once its retry is spent too.
-                val served = blocks.first { span.start in it && span.end in it }.end
-                when {
-                    served >= fullSpan(anchor) -> lift()
-                    // Samples past a gap prove nothing, so an end the served block still reaches stays.
-                    blocks.any { it.end > served } -> if (known == null || served < known) lift()
-                    known == served -> lift()
-                    last || pendingShorts.put(id, served) == served -> {
-                        ends.update { it + (id to served) }
-                        pendingShorts.remove(id)
+            val served = blocks.firstOrNull { span.start in it && span.end in it }
+            val short = if (served == null) shortEnd(blocks, span, day, zone)
+                else served.end.takeIf { it < fullSpan(anchor) && blocks.none { block -> block.end > it } }
+            if (short == null) {
+                if (known == null || !gapPast(blocks, known, span)) lift()
+                if (served == null) throw IwlsException.Permanent("Downloaded predictions do not cover this week")
+            } else if (known != short) {
+                lift()
+                if (matched == short && pendingEnd == short) {
+                    ends.update { it + (id to short) }
+                    pendingShorts.remove(id)
+                } else {
+                    pendingShorts.remove(id)
+                    if (!last && matched == short) {
+                        pendingShorts[id] = short
+                        if (served != null) {
+                            failedWeeks.remove(id to day)
+                            status(id, day, null)
+                            return Attempt.SERVED_RETRY
+                        }
                     }
-                    // A new short end waits for its retry, and the old end, if any, holds until then.
-                    else -> {
-                        failedWeeks.remove(id to day)
-                        status(id, day, null)
-                        return Attempt.SERVED_RETRY
+                    if (served == null) {
+                        if (last) throw IwlsException.Transient("Unconfirmed prediction end")
+                        status(id, day, OnlineDownloadState.WAITING_TO_RETRY)
+                        return Attempt.RETRY
                     }
                 }
             }
@@ -328,8 +301,7 @@ internal class OnlineGateDownloads(
             if (quiet) refreshedDay.remove(id, day)
             throw cancelled
         } catch (failure: Exception) {
-            // A failed retry leaves its first attempt's short block saved, past the old end.
-            if (last) try { followSaved(coverage(id), id, span, day, zone) } catch (_: IOException) {}
+            if (last) pendingShorts.remove(id)
             if (quiet) {
                 // The week is served. A retry can be quiet after a first attempt that wasn't, so its notice goes too.
                 status(id, day, null)
@@ -507,9 +479,10 @@ internal class OnlineGateDownloads(
             val restricted = MutableStateFlow(false)
             val service = OnlineGateDownloads({ id ->
                 if (gates[id]?.online == true) (catalog.resolve(id) as? StationResolution.Live)?.identity else null
-            }, store::coverage, { station, anchor, today ->
-                val result = source.fetch(station, anchor)
+            }, store::coverage, { station, anchor, today, pending ->
+                val result = source.fetch(station, anchor, pending)
                 store.save(station.id, OnlineWindowBlock(result.points, result.floodDirection, result.ebbDirection), today)
+                result.matchedEnd
             }, online, restricted)
             watchDownloadNetwork(app, preserveHandoffs = true) { available, limited, _ ->
                 restricted.value = limited

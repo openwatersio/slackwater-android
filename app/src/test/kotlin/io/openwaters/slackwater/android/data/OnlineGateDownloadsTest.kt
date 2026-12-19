@@ -19,8 +19,18 @@ class OnlineGateDownloadsTest {
     private val full = TimeSpan(now.minusSeconds(2 * 86400L), now.plusSeconds(30 * 86400L))
     private val network = MutableStateFlow(true)
     private val saver = MutableStateFlow(false)
+    private fun downloadsWithVectors(
+        station: suspend (StationId) -> StationIdentity?, coverage: suspend (StationId) -> List<TimeSpan>,
+        save: suspend (StationIdentity, Instant, Instant) -> Unit,
+        online: MutableStateFlow<Boolean>, restricted: MutableStateFlow<Boolean>, clock: () -> Instant,
+        retryDelayMillis: Long = 60_000,
+    ) = OnlineGateDownloads(station, coverage, { gate, anchor, today, _ ->
+        save(gate, anchor, today)
+        blocks.maxOfOrNull { it.end }
+    }, online, restricted, clock, retryDelayMillis)
+
     private fun service(fetch: suspend () -> Unit) =
-        OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> fetch() }, network, saver, { now }, retryDelayMillis = 1)
+        downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> fetch() }, network, saver, { now }, retryDelayMillis = 1)
 
     @Test fun manualRetryStartsANewBoundedCycleAndCoverageSurvivesOffline() = runBlocking {
         var tries = 0
@@ -75,7 +85,7 @@ class OnlineGateDownloadsTest {
 
     @Test fun manualRetryInterruptsBackoffAndPreservesCallerHold() = runBlocking {
         var tries = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ ->
             if (++tries == 1) throw IwlsException.Transient("temporary")
             blocks = listOf(full)
         }, network, saver, { now }, retryDelayMillis = 60_000)
@@ -87,7 +97,7 @@ class OnlineGateDownloadsTest {
     }
 
     @Test fun cancelledBackoffWithdrawsTheRetryNotice() = runBlocking {
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> throw IwlsException.Transient("retry") },
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> throw IwlsException.Transient("retry") },
             network, saver, { now }, retryDelayMillis = 60_000)
         val job = launch { downloads.fetch(gate.id, day) }
         downloads.weekStates.first { it[gate.id to day] == OnlineDownloadState.WAITING_TO_RETRY }
@@ -125,7 +135,7 @@ class OnlineGateDownloadsTest {
         private val stations = listOf(gate, second, opened).associateBy { it.id }
         /** Runs as a request checks a gate's saved weeks. */
         var checking: suspend (StationId) -> Unit = {}
-        val downloads = OnlineGateDownloads(stations::get, { id ->
+        val downloads = downloadsWithVectors(stations::get, { id ->
             checking(id)
             if (id in order) listOf(full) else emptyList()
         }, { station, _, _ ->
@@ -173,7 +183,7 @@ class OnlineGateDownloadsTest {
         val openedStarted = CompletableDeferred<Unit>()
         val failOpened = CompletableDeferred<Unit>()
         val saved = java.util.concurrent.atomic.AtomicBoolean(false)
-        val downloads = OnlineGateDownloads({ id -> if (id == gate.id) gate else opened }, { id ->
+        val downloads = downloadsWithVectors({ id -> if (id == gate.id) gate else opened }, { id ->
             if (id == gate.id && saved.get()) {
                 laneHeld.complete(Unit)
                 releaseLane.await()
@@ -310,7 +320,7 @@ class OnlineGateDownloadsTest {
         val other = gate.copy(id = StationId("chs-other"))
         val saved = java.util.concurrent.ConcurrentHashMap<StationId, List<TimeSpan>>()
         var invalidAttempts = 0
-        val downloads = OnlineGateDownloads({ if (it == gate.id) gate else other }, { saved[it].orEmpty() },
+        val downloads = downloadsWithVectors({ if (it == gate.id) gate else other }, { saved[it].orEmpty() },
             { station, _, _ ->
                 if (station.id == gate.id) invalidAttempts++
                 require(station.id != gate.id) { "invalid projected speed" }
@@ -345,7 +355,7 @@ class OnlineGateDownloadsTest {
     @Test fun aShortFetchBecomesTheKnownEndOnlyOnceItsRetryIsSpent() = runBlocking {
         val short = full.copy(end = now.plusSeconds(3 * 86400L))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
             network, saver, { now }, retryDelayMillis = 500)
         val request = async { downloads.fetch(gate.id, day) }
         downloads.weekStates.first { it[gate.id to day] == OnlineDownloadState.WAITING_TO_RETRY }
@@ -389,13 +399,11 @@ class OnlineGateDownloadsTest {
         assertTrue(downloads.weekStates.value.isEmpty())
     }
 
-    // While the retry waits, the old end keeps serving the week it already served. When the retry fails, the end
-    // follows the saved samples rather than trailing them.
-    @Test fun theOldEndServesTheWeekWhileALaterShortEndWaitsForItsRetry() = runBlocking {
+    @Test fun aFailedRetryLeavesTheExtendedRunTemporary() = runBlocking {
         val first = full.copy(end = now.plusSeconds(3 * 86400L))
         var published = first
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ ->
             if (++attempts == 4) throw IwlsException.Transient("unavailable")
             blocks = listOf(published)
         }, network, saver, { now }, retryDelayMillis = 500)
@@ -403,23 +411,20 @@ class OnlineGateDownloadsTest {
         published = full.copy(end = now.plusSeconds(4 * 86400L))
         val refresh = async { downloads.refreshIfStale(gate.id, day) }
         withTimeout(5_000) { while (attempts < 3) delay(10) }
-        // Past the first attempt's own bookkeeping, well inside the retry's wait.
-        delay(150)
-        assertEquals(first.end, downloads.knownEnds.value[gate.id])
-        assertTrue(downloads.fetch(gate.id, day))
-        assertTrue(downloads.weekStates.value.isEmpty())
+        downloads.weekStates.first { it[gate.id to day] == OnlineDownloadState.WAITING_TO_RETRY }
+        assertNull(downloads.knownEnds.value[gate.id])
         refresh.await()
         assertEquals(4, attempts)
-        assertEquals(published.end, downloads.knownEnds.value[gate.id])
-        assertTrue(downloads.fetch(gate.id, day))
-        assertTrue(downloads.weekStates.value.isEmpty())
+        assertNull(downloads.knownEnds.value[gate.id])
+        assertEquals(published, blocks.single())
+        assertEquals(OnlineDownloadState.FAILED, downloads.weekStates.value[gate.id to day])
     }
 
     // Retry now during the wait is the retry: a second fetch as short as the first settles the end without another wait.
     @Test fun aManualFetchAsShortAsTheFirstSettlesTheEnd() = runBlocking {
         val short = full.copy(end = now.plusSeconds(3 * 86400L))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
             network, saver, { now }, retryDelayMillis = 60_000)
         val first = async { downloads.fetch(gate.id, day) }
         downloads.weekStates.first { it[gate.id to day] == OnlineDownloadState.WAITING_TO_RETRY }
@@ -435,7 +440,7 @@ class OnlineGateDownloadsTest {
         val first = full.copy(end = now.plusSeconds(3 * 86400L))
         var published = first
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(published) },
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(published) },
             network, saver, { now }, retryDelayMillis = 60_000)
         val opened = async { downloads.fetch(gate.id, day) }
         withTimeout(5_000) { while (attempts < 1) delay(10) }
@@ -470,12 +475,11 @@ class OnlineGateDownloadsTest {
         assertTrue(downloads.weekStates.value.isEmpty())
     }
 
-    // A retry that can't run because the network went away leaves the end following the saved samples too.
-    @Test fun aRetryThatCannotRunMovesTheEndToTheSavedSamples() = runBlocking {
+    @Test fun anOfflineRetryCannotConfirmTheExtendedRun() = runBlocking {
         val first = full.copy(end = now.plusSeconds(3 * 86400L))
         var published = first
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ ->
             attempts++
             blocks = listOf(published)
         }, network, saver, { now }, retryDelayMillis = 300)
@@ -486,16 +490,15 @@ class OnlineGateDownloadsTest {
         network.value = false
         refresh.await()
         assertEquals(3, attempts)
-        assertEquals(published.end, downloads.knownEnds.value[gate.id])
+        assertNull(downloads.knownEnds.value[gate.id])
+        assertEquals(published, blocks.single())
     }
 
-    // A day the saved block doesn't reach waits for its retry; when the retry finds that day served by the old end and
-    // then fails, it leaves no retry notice behind.
-    @Test fun aRetryThatFindsItsWeekServedClearsItsNotice() = runBlocking {
+    @Test fun aFailedRetryForAnEarlierWeekCannotConfirmAnExtension() = runBlocking {
         val earlier = day.minusDays(3)
         val first = full.copy(end = now.plusSeconds(3 * 86400L))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, anchor, _ ->
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, anchor, _ ->
             attempts++
             when {
                 attempts <= 2 -> blocks = listOf(first)
@@ -505,9 +508,10 @@ class OnlineGateDownloadsTest {
         }, network, saver, { now }, retryDelayMillis = 1)
         assertTrue(downloads.fetch(gate.id, day))
         assertEquals(first.end, downloads.knownEnds.value[gate.id])
-        assertTrue(downloads.fetch(gate.id, earlier))
+        assertFalse(downloads.fetch(gate.id, earlier))
         assertEquals(4, attempts)
-        assertTrue(downloads.weekStates.value.isEmpty())
+        assertNull(downloads.knownEnds.value[gate.id])
+        assertEquals(OnlineDownloadState.FAILED, downloads.weekStates.value[gate.id to earlier])
     }
 
     // Scrubber §4.2 at slackwater-ios 8ae73ec measures short against the fetch's 30-day span, not the strip's window:
@@ -516,7 +520,7 @@ class OnlineGateDownloadsTest {
     @Test fun aFetchShortOfItsSpanButServingTheWeekBecomesTheEndAfterItsRetry() = runBlocking {
         val short = full.copy(end = now.plusSeconds(15 * 86400L))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
             network, saver, { now }, retryDelayMillis = 300)
         assertTrue(downloads.fetch(gate.id, day))
         assertEquals(1, attempts)
@@ -534,7 +538,7 @@ class OnlineGateDownloadsTest {
     @Test fun aServedShortFetchWhoseRetryReachesFurtherOrFailsLeavesNoEnd() = runBlocking {
         val short = full.copy(end = now.plusSeconds(15 * 86400L))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ ->
             attempts++
             blocks = listOf(if (attempts == 1) short else full)
         }, network, saver, { now }, retryDelayMillis = 1)
@@ -542,7 +546,7 @@ class OnlineGateDownloadsTest {
         withTimeout(5_000) { while (attempts < 2) delay(10) }
         delay(50)
         assertTrue(downloads.knownEnds.value.isEmpty())
-        val failing = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ ->
+        val failing = downloadsWithVectors({ gate }, { blocks }, { _, _, _ ->
             if (++attempts == 3) blocks = listOf(short) else throw IwlsException.Transient("unavailable")
         }, network, saver, { now }, retryDelayMillis = 1)
         blocks = emptyList()
@@ -582,13 +586,13 @@ class OnlineGateDownloadsTest {
         val short = full.copy(end = now.plusSeconds(15 * 86400L))
         blocks = listOf(full.copy(end = now.plusSeconds(10 * 86400L)))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
             network, saver, { now }, retryDelayMillis = 100)
         withTimeout(5_000) { downloads.refreshIfStale(gate.id, day) }
         assertEquals(2, attempts)
         assertEquals(short.end, downloads.knownEnds.value[gate.id])
         var reads = 0
-        val failing = OnlineGateDownloads({ gate }, { if (++reads > 2) throw java.io.IOException("unreadable") else blocks },
+        val failing = downloadsWithVectors({ gate }, { if (++reads > 2) throw java.io.IOException("unreadable") else blocks },
             { _, _, _ -> blocks = listOf(short.copy(end = short.end.plusSeconds(86400))) }, network, saver, { now }, retryDelayMillis = 1)
         assertTrue(withTimeout(5_000) { failing.refreshIfStale(gate.id, day.plusDays(1)) } == true)
         assertTrue(failing.weekStates.value.isEmpty())
@@ -616,7 +620,7 @@ class OnlineGateDownloadsTest {
     @Test fun aManualFetchDuringAServedRefreshWaitFetchesAndSettlesTheEnd() = runBlocking {
         val short = full.copy(end = now.plusSeconds(15 * 86400L))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
             network, saver, { now }, retryDelayMillis = 60_000)
         val refresh = launch { downloads.refreshIfStale(gate.id, day) }
         withTimeout(5_000) { while (attempts < 1) delay(10) }
@@ -631,7 +635,7 @@ class OnlineGateDownloadsTest {
     @Test fun anEarlierWeeksFetchLeavesThePendingRetry() = runBlocking {
         val short = full.copy(end = now.plusSeconds(15 * 86400L))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, anchor, _ ->
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, anchor, _ ->
             attempts++
             blocks = listOf(TimeSpan(minOf(anchor.minusSeconds(2 * 86400L), blocks.firstOrNull()?.start ?: anchor), short.end))
         }, network, saver, { now }, retryDelayMillis = 300)
@@ -647,7 +651,7 @@ class OnlineGateDownloadsTest {
         val downloads = service { blocks = listOf(short) }
         assertTrue(downloads.fetch(gate.id, day))
         assertEquals(short.end, withTimeout(5_000) { downloads.knownEnds.first { gate.id in it }[gate.id] })
-        val nearlyFull = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> blocks = listOf(full.copy(end = full.end.minusSeconds(900))) },
+        val nearlyFull = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> blocks = listOf(full.copy(end = full.end.minusSeconds(900))) },
             network, saver, { now }, retryDelayMillis = 1)
         assertTrue(nearlyFull.fetch(gate.id, day, manual = true))
         delay(100)
@@ -659,7 +663,7 @@ class OnlineGateDownloadsTest {
     @Test fun aServedPrefetchRetriesInItsOwnJobWithoutHoldingUpAPage() = runBlocking {
         val short = full.copy(end = now.plusSeconds(15 * 86400L))
         var attempts = 0
-        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
+        val downloads = downloadsWithVectors({ gate }, { blocks }, { _, _, _ -> attempts++; blocks = listOf(short) },
             network, saver, { now }, retryDelayMillis = 60_000)
         val prefetch = launch { downloads.prefetch(listOf(gate.id)) }
         withTimeout(5_000) { while (attempts < 1) delay(10) }
@@ -691,5 +695,18 @@ class OnlineGateDownloadsTest {
         downloads.reconnected()
         assertFalse(downloads.fetch(gate.id, day))
         assertEquals(1, attempts)
+    }
+
+    @Test fun storedEndAloneCannotConfirmAMissingOrChangedRetryVector() = runBlocking {
+        val short = full.copy(end = now.plusSeconds(86400))
+        for (retry in listOf(null, short.end.minusSeconds(900), short.end.plusSeconds(900))) {
+            blocks = emptyList()
+            val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _, pending ->
+                blocks = listOf(short)
+                if (pending == null) short.end else retry
+            }, network, saver, { now }, retryDelayMillis = 1)
+            assertFalse(downloads.fetch(gate.id, day))
+            assertNull(downloads.knownEnds.value[gate.id])
+        }
     }
 }

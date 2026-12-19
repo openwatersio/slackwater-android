@@ -176,4 +176,17 @@ class PrintableTableTest {
         assertFalse(row.night)
         assertEquals("NOAA 9449880", table.source)
     }
+
+    @Test fun onlineWeekAndMonthKeepTheLastSampleOnlyThroughItsInstant() {
+        val gate = station.copy(kind = StationKind.CanadianCurrent)
+        for (span in PrintSpan.entries) {
+            val rows = listOf(anchor, anchor.plusSeconds(1)).map { CurrentEvent(it, 0.0, CurrentEventKind.SLACK) }
+            val table = make(gate, span) {
+                ready(TimeSpan(it.start, anchor), PredictionSeries.Current(emptyList(), rows, 90.0, 270.0),
+                    StationCapabilities.ONLINE_CURRENT)
+            }
+            assertEquals(anchor.plusNanos(1), table.covered.single().end)
+            assertEquals(listOf(anchor), table.days.flatMap { it.entries }.filter { it.kind == PrintEventKind.SLACK }.map { it.time })
+        }
+    }
 }
