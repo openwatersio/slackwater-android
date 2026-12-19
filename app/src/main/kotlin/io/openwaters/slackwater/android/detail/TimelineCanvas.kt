@@ -64,6 +64,7 @@ internal fun TimelineCanvas(
     showSky: Boolean = true,
     controlsVisible: Boolean = true,
     pageScrolling: Boolean = false,
+    skyHeader: SkyHeader? = null,
     onTarget: (Instant) -> Unit = {},
     onNow: () -> Unit = {},
     fixedWindow: Boolean = false,
@@ -143,7 +144,7 @@ internal fun TimelineCanvas(
     // another thread they land a frame or more late and stutter against the strip. Frames keep coming with the
     // bodies off: the gradient and eclipse shading still follow the sun (scrubber §14).
     val skyBucket = selected.epochSecond / 10
-    val bodies = remember(skyScene, skyBucket) { skyScene?.frame(Instant.ofEpochSecond(skyBucket * 10), stars = false) }
+    val bodies = remember(skyScene, skyBucket, showSky) { skyScene?.frame(Instant.ofEpochSecond(skyBucket * 10), stars = false, showPlanets = showSky) }
     // The star field costs too much for the main thread on every frame of a drag, and a late star does not show.
     // It outlives a rebuilt scene, so the stars stay up until the new scene places them.
     var starField by remember(station.id) { mutableStateOf<Pair<Long, List<SkyStar>>?>(null) }
@@ -364,6 +365,30 @@ internal fun TimelineCanvas(
                 else it.withSelected(knots * sin(Math.toRadians(bearing)), knots * cos(Math.toRadians(bearing)))
             }
         }
+        val hasPlanets = showSky && sky != null && sky.planets.isNotEmpty()
+        var eventBounds by remember { mutableStateOf(Rect.Zero) }
+        var nowBounds by remember { mutableStateOf(Rect.Zero) }
+        val leadRows = remember { mutableStateMapOf<String, Rect>() }
+        fun leadRow(key: String) = Modifier.onPlaced {
+            val half = it.size.width / unit / 2
+            val top = it.positionInParent().y / unit + 12
+            leadRows[key] = Rect(width / 2 - half, top, width / 2 + half, top + it.size.height / unit)
+        }
+        if (hasPlanets) {
+            val above = rise / unit
+            val controls = buildList {
+                addAll(leadRows.filterKeys { it != "value" || lead.value.isNotEmpty() }.values)
+                skyHeader?.let { addAll(it.bounds(unit, bleed.value, above)) }
+                if (!eventBounds.isEmpty) add(eventBounds)
+                if (!nowBounds.isEmpty) add(nowBounds)
+                for (alert in alertMoments) {
+                    val x = width / 2 + (alert.toEpochMilli() - selected.toEpochMilli()) / 200000f
+                    add(Rect(x - 5, 156 + extra, x + 5, 170 + extra))
+                }
+            }
+            val bottom = if (shape != null) HodographGeometry.TOP + extra else 186f + extra - SKY_OVERLAP
+            PlanetLayer(sky, width, 186f + extra, controls, controlsVisible && !pageScrolling, above, bottom)
+        }
         if (shape != null) {
             val geometry = HodographGeometry(width, HodographGeometry.TOP + extra, HodographGeometry.BOTTOM + extra, shape.extentKnots)
             val compass = stringArrayResource(R.array.pdf_compass).let { listOf(it[0], it[4], it[8], it[12]) }
@@ -434,19 +459,13 @@ internal fun TimelineCanvas(
                 native.restore()
             }
         }
-        var eventBounds by remember { mutableStateOf(Rect.Zero) }
-        var nowBounds by remember { mutableStateOf(Rect.Zero) }
-        if (showSky && sky != null && sky.planets.isNotEmpty()) {
-            val controls = if (controlsVisible) listOf(eventBounds, nowBounds).filterNot { it.isEmpty } else emptyList()
-            PlanetLayer(sky, width, 186f + extra, leadSize, controls, controlsVisible && !pageScrolling)
-        }
         Column(
             Modifier.align(Alignment.TopCenter).onSizeChanged { leadSize = it }.tourAnchor(TourStep.READ)
             .padding(top = 12.dp).clearAndSetSemantics { contentDescription = description },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
+            Row(leadRow("state"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
@@ -483,7 +502,7 @@ internal fun TimelineCanvas(
                     style = MaterialTheme.typography.labelLarge
                 )
             }
-            if (lead.value.isNotEmpty()) Row(
+            if (lead.value.isNotEmpty()) Row(leadRow("value"),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
@@ -497,13 +516,15 @@ internal fun TimelineCanvas(
                 )
                 Text(lead.unit, Modifier.padding(bottom = 4.dp), fontSize = 21.sp, color = ink)
             }
-            Text(dateTime, color = Color.White, style = MaterialTheme.typography.labelMedium)
+            Text(dateTime, leadRow("date"), color = Color.White, style = MaterialTheme.typography.labelMedium)
         }
-        if (controlsVisible) {
+        // Measure the same ink while scrubbing so the dots do not jump when the pills appear.
+        if (controlsVisible || hasPlanets) {
             val away = !io.openwaters.slackwater.android.core.timeline.isNearSessionNow(selected, now)
             val pillTop = (112f + extra).dp
             ChartPillRow(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = pillTop, start = 8.dp, end = 8.dp),
+                visible = controlsVisible,
                 onBounds = { event, jump ->
                     eventBounds = event
                     nowBounds = jump
@@ -546,7 +567,7 @@ internal fun TimelineCanvas(
                         ChartPill(
                             text,
                             resources.getString(R.string.chart_in, spoken, spokenDuration),
-                            Modifier.testTag("detailCommentary"),
+                            if (controlsVisible) Modifier.testTag("detailCommentary") else null,
                             inkBounds, pillInk,
                         ) { onTarget(stop.at) }
                     }
@@ -557,7 +578,7 @@ internal fun TimelineCanvas(
                         ChartPill(
                             if (selected > now) "‹ $word" else "$word ›",
                             resources.getString(R.string.chart_return),
-                            Modifier.testTag("detailNow"), inkBounds,
+                            if (controlsVisible) Modifier.testTag("detailNow") else null, inkBounds,
                             onClick = onNow,
                         )
                     }
@@ -583,6 +604,7 @@ private fun Modifier.bleed(side: Dp) = if (side == 0.dp) this else layout { meas
 @Composable
 private fun ChartPillRow(
     modifier: Modifier,
+    visible: Boolean,
     onBounds: (Rect, Rect) -> Unit,
     top: Float,
     nowOnLeft: Boolean,
@@ -624,6 +646,7 @@ private fun ChartPillRow(
                     return Rect(start, y, start + ink.width / unit, y + ink.height / unit)
                 }
                 onBounds(bounds(x, event.width, eventInk), bounds(jumpX, jump.width, jumpInk))
+                if (!visible) return@layout
                 event.place(x, (height - event.height) / 2)
                 // The time axis always advances to the right, including in RTL.
                 jump.place(jumpX, (height - jump.height) / 2)
@@ -636,14 +659,16 @@ private fun ChartPillRow(
 private fun ChartPill(
     text: String,
     spoken: String,
-    modifier: Modifier,
+    modifier: Modifier?,
     inkBounds: Modifier,
     ink: Color = Color.White,
     onClick: () -> Unit
 ) {
     TextButton(
         onClick,
-        modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken },
+        (modifier?.semantics { contentDescription = spoken } ?: Modifier.clearAndSetSemantics {})
+            .heightIn(min = 48.dp),
+        enabled = modifier != null,
         shape = CircleShape,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
     ) {

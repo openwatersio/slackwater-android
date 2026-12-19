@@ -125,7 +125,7 @@ class SkyScene(
         } else emptyList()
 
     /** With [stars] off the frame carries no star field, for a caller that places it separately. */
-    fun frame(at: Instant, stars: Boolean = true): SkyFrame? {
+    fun frame(at: Instant, stars: Boolean = true, showPlanets: Boolean = true): SkyFrame? {
         if (at < first || at > last) return null
         val sunArc = nearest(sunArcs, at)
         val sun = body(sunAltAz(at, observer), sunArc)
@@ -143,7 +143,7 @@ class SkyScene(
             lun?.let { it.magUmbral * fraction(at, it.u1, it.peak, it.u4) } ?: 0.0,
             lun?.let { min(1.0, it.magPenumbral) * fraction(at, it.p1, it.peak, it.p4) } ?: 0.0,
             field,
-            planets(at, sun.altitude + (-9 - sun.altitude) * obscuration.pow(4), sunArc)
+            if (showPlanets) planets(at, sun.altitude + (-9 - sun.altitude) * obscuration.pow(4), sunArc) else emptyList()
         )
     }
 

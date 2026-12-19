@@ -1,36 +1,52 @@
 package io.openwaters.slackwater.android.detail
 
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.res.stringResource
-import io.openwaters.slackwater.android.R
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import io.openwaters.almanac.Planet
 import io.openwaters.slackwater.TidePoint
 import io.openwaters.slackwater.TideRatePoint
+import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.prediction.PredictionSeries
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.station.StationIdentity
 import io.openwaters.slackwater.android.core.station.StationKind
 import io.openwaters.slackwater.android.core.timeline.SkyBody
 import io.openwaters.slackwater.android.core.timeline.SkyFrame
+import io.openwaters.slackwater.android.core.timeline.SkyPlanet
 import io.openwaters.slackwater.android.core.timeline.SkyStar
+import io.openwaters.slackwater.android.core.timeline.TimelineAction
+import io.openwaters.slackwater.android.core.timeline.TimelineController
 import io.openwaters.slackwater.android.core.timeline.TimelineWindow
 import io.openwaters.slackwater.android.core.timeline.timelineDays
-import kotlinx.coroutines.runBlocking
-import java.time.ZoneId
 import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -127,11 +143,7 @@ class ChartSkyOffTest {
         }
     }
 
-    @Test fun dawnVenusClearsTheLeadAndSunrisePill() = dawnVenus(withSunrise = true)
-
-    @Test fun dawnVenusGainsItsNameAtRestWhereThereIsRoom() = dawnVenus(withSunrise = false)
-
-    private fun dawnVenus(withSunrise: Boolean) {
+    @Test fun dawnVenusClearsTheLeadAndSunrisePill() {
         val dawn = Instant.parse("2026-12-04T15:30:00Z")
         val station = StationIdentity(StationId("noaa/9449880"), "Friday Harbor", "", 48.545, -123.013, StationKind.Tide, timezone = "America/Los_Angeles")
         val points = (-6..6).map { TidePoint(dawn.plusSeconds(it * 3600L), 1.0 + it * 0.05) }
@@ -139,17 +151,17 @@ class ChartSkyOffTest {
         val days = runBlocking {
             timelineDays(station, ZoneId.of(station.timezone), TimelineWindow(points.first().time, points.last().time))
         }
-        // Keep the same lunar arc in both layouts. Without a sun event there is no commentary pill below Venus.
-        val chartDays = if (withSunrise) days else days.map { it.copy(sunrise = null, sunset = null) }
         val scrolling = mutableStateOf(true)
         val rested = mutableStateOf(true)
         val enabled = mutableStateOf(true)
         lateinit var venus: String
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         compose.setContent {
             venus = stringResource(R.string.planet_venus)
             Box(Modifier.width(390.dp)) {
-                TimelineCanvas(station, series, chartDays, dawn, dawn, showSky = enabled.value,
-                    controlsVisible = rested.value, pageScrolling = scrolling.value)
+                TimelineCanvas(station, series, days, dawn, dawn, showSky = enabled.value,
+                    controlsVisible = rested.value, pageScrolling = scrolling.value,
+                    inputModifier = { label -> Modifier.focusable().semantics { contentDescription = label } })
             }
         }
         val chart = compose.onNodeWithTag("detailSkyReady")
@@ -157,26 +169,92 @@ class ChartSkyOffTest {
             .fetchSemanticsNodes().isNotEmpty() }
         val dot = compose.onNodeWithContentDescription(venus)
         dot.assertIsDisplayed()
-        val moving = chart.captureToImage().toPixelMap()
-        fun changedPixels(): Int {
-            val current = chart.captureToImage().toPixelMap()
+        fun hasPlanet(node: android.view.accessibility.AccessibilityNodeInfo): Boolean =
+            node.contentDescription?.toString() == venus || (0 until node.childCount).any {
+                node.getChild(it)?.let(::hasPlanet) == true
+            }
+        fun checkPoint() {
+            compose.waitUntil(10_000) { automation.rootInActiveWindow?.let(::hasPlanet) == true }
+            val center = dot.fetchSemanticsNode().boundsInRoot.center - chart.fetchSemanticsNode().boundsInRoot.topLeft
+            val pixel = chart.captureToImage().toPixelMap()[center.x.toInt(), center.y.toInt()]
+            assertTrue("Venus at $center was $pixel", pixel.red > 0.65f && pixel.green > 0.65f && pixel.blue > 0.65f)
+        }
+        checkPoint()
+        scrolling.value = false
+        compose.onNodeWithTag("detailCommentary").assertIsDisplayed()
+        checkPoint()
+        val atRest = dot.fetchSemanticsNode().boundsInRoot.center
+        rested.value = false
+        checkPoint()
+        compose.onNodeWithTag("detailCommentary", useUnmergedTree = true).assertDoesNotExist()
+        assertEquals(atRest, dot.fetchSemanticsNode().boundsInRoot.center)
+        enabled.value = false
+        dot.assertDoesNotExist()
+        compose.waitUntil(10_000) { automation.rootInActiveWindow?.let(::hasPlanet) == false }
+    }
+
+    @Test fun rtlPointAndNameFollowChartRestAndScroll() {
+        val controller = TimelineController(now, ZoneId.of("UTC"), TimelineWindow(now.minusSeconds(86400),
+            now.plusSeconds(86400)), 240.0, initialSelection = now, clockMillis = { 0L })
+        val state = mutableStateOf(controller.dispatch(TimelineAction.Tick, 449))
+        val scrolling = mutableStateOf(false)
+        val planet = SkyPlanet(Planet.VENUS, SkyBody(0.25, 32.0), -4.0, 1.0)
+        val sky = noon.copy(moon = SkyBody(0.0, -20.0), planets = listOf(planet))
+        lateinit var name: String
+        compose.setContent {
+            name = stringResource(R.string.planet_venus)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Box(Modifier.size(240.dp, 186.dp).background(androidx.compose.ui.graphics.Color.Black).testTag("sky")) {
+                    PlanetLayer(sky, 240f, 186f, emptyList(), state.value.pillsVisible && !scrolling.value)
+                }
+            }
+        }
+        val chart = compose.onNodeWithTag("sky")
+        val dot = compose.onNodeWithContentDescription(name)
+        val rect = chart.fetchSemanticsNode().boundsInRoot
+        val point = dot.fetchSemanticsNode().boundsInRoot.center - rect.topLeft
+        assertEquals(rect.width / 4, point.x, 1f)
+        fun labelPixels(): Int {
+            val pixels = chart.captureToImage().toPixelMap()
+            assertTrue(pixels[point.x.toInt(), point.y.toInt()].red > 0.95f)
             var count = 0
-            for (y in 0 until moving.height / 3) for (x in 0 until moving.width) {
-                if (current[x, y] != moving[x, y]) count++
+            for (y in pixels.height * 52 / 100 until pixels.height) for (x in 0 until pixels.width) {
+                if (pixels[x, y].red > 0.5f) count++
             }
             return count
         }
+        assertEquals(0, labelPixels())
+        state.value = controller.dispatch(TimelineAction.Tick, 450)
+        assertTrue(labelPixels() > 10)
+        scrolling.value = true
+        assertEquals(0, labelPixels())
+        state.value = controller.dispatch(TimelineAction.BeginDrag, 451)
         scrolling.value = false
-        dot.assertIsDisplayed()
-        if (withSunrise) {
-            compose.onNodeWithTag("detailCommentary").assertIsDisplayed()
-        } else {
-            assertTrue("name at rest", changedPixels() > 10)
+        assertEquals(0, labelPixels())
+    }
+
+    @Test fun highPlanetUsesOpenSkyBesideHeader() {
+        val covered = mutableStateOf(false)
+        val planet = SkyPlanet(Planet.JUPITER, SkyBody(0.25, 70.0), -2.0, 1.0)
+        val sky = noon.copy(moon = SkyBody(0.0, -20.0), planets = listOf(planet))
+        lateinit var name: String
+        compose.setContent {
+            name = stringResource(R.string.planet_jupiter)
+            Box(Modifier.size(240.dp, 250.dp).background(androidx.compose.ui.graphics.Color.Black).testTag("page")) {
+                Box(Modifier.offset(y = 64.dp).size(240.dp, 186.dp)) {
+                    val left = if (covered.value) 40f else 90f
+                    PlanetLayer(sky, 240f, 186f, listOf(Rect(left, -48f, 180f, -10f)), false, rise = 64f)
+                }
+            }
         }
-        rested.value = false
+        val page = compose.onNodeWithTag("page")
+        val dot = compose.onNodeWithContentDescription(name)
         dot.assertIsDisplayed()
-        if (!withSunrise) assertTrue("no name during scrub", changedPixels() == 0)
-        enabled.value = false
+        val point = dot.fetchSemanticsNode().boundsInRoot.center - page.fetchSemanticsNode().boundsInRoot.topLeft
+        val pixels = page.captureToImage().toPixelMap()
+        assertEquals(pixels.height * 40 / 250f, point.y, 1.5f)
+        assertTrue(pixels[point.x.toInt(), point.y.toInt()].red > 0.95f)
+        covered.value = true
         dot.assertDoesNotExist()
     }
 }

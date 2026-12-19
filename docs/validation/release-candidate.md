@@ -138,7 +138,7 @@ The Play Billing Library and Play services are not open source. Every other thir
 | Bright stars, in code | Star positions | Yale Bright Star Catalog through d3-celestial (BSD-3-Clause) |
 | Map tiles, fetched | Basemap | OpenFreeMap, OpenMapTiles, OpenStreetMap contributors |
 
-`scripts/catalog.test.mjs` checks that each data source in the catalog has its credit. The notices say their station and bathymetry credits follow the iOS About view at `b9fb68b7`; that file is unchanged at the pinned iOS commit `d682274c`.
+`scripts/catalog.test.mjs` checks that each data source in the catalog has its credit. The notices say their station and bathymetry credits follow the iOS About view at `b9fb68b7`; that file is unchanged at iOS commit `d682274c`, the pin when this audit ran.
 
 ## Listing copy
 

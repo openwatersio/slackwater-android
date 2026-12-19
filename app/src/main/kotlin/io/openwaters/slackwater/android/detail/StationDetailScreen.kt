@@ -187,6 +187,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
         }
         picker = null
     }
+    val skyHeader = remember(id) { SkyHeader() }
     val scroll = rememberScrollState()
     val page = rememberDetailPageScroll(scroll)
     val tour by model.tour.state.collectAsState()
@@ -208,7 +209,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
             val selected = timeline?.state?.let { if (it.home) null else it.selected }
             val link = detailShareLink(metadata?.route, timeline?.state?.selected.takeUnless { missing }, timeline?.state?.now ?: clock, zone)
             val charted = resolved != null && live && station != null && !missing && detail != null
-            DetailHeader(station, id, live, data, link, linkedTime != null, onSky = charted, onBack) {
+            DetailHeader(station, id, live, data, link, linkedTime != null, onSky = charted, onBack, skyHeader) {
                 if (station != null) model.launchEdit { model.places.setFavorite(station.id, data?.favorites?.contains(station.id) != true) }
             }
             if (linkedTime != null && timeline == null && station != null) Text(station.timeLabel(linkedTime))
@@ -243,7 +244,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     DetailFeedback(station, null, link)
                 }
                 detail == null -> MissingPredictions(station, metadata, model)
-                else -> DetailContent(station, detail, scroll.isScrollInProgress, prefs, repository, downloads, revision, metadata, moon, pageTop, page.scheduleModifier(scroll),
+                else -> DetailContent(station, detail, skyHeader, scroll.isScrollInProgress, prefs, repository, downloads, revision, metadata, moon, pageTop, page.scheduleModifier(scroll),
                     related = { DetailRelated(station, metadata, model, onOpen, nearby = false, now = clock) }) {
                     page.cancelRestore()
                     picker = it.toString()
@@ -278,7 +279,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
 }
 
 @Composable
-private fun DetailContent(station: StationIdentity, detail: LoadedDetail, scrolling: Boolean, prefs: ReadingPreferences,
+private fun DetailContent(station: StationIdentity, detail: LoadedDetail, skyHeader: SkyHeader, scrolling: Boolean, prefs: ReadingPreferences,
                           repository: PredictionRepository, downloads: OnlineGateDownloads, revision: Long, metadata: DetailMetadata?, moon: MoonIllumination?, pageTop: androidx.compose.ui.unit.Dp, scheduleModifier: Modifier, related: @Composable () -> Unit, pick: (LocalDate) -> Unit) {
     val timeline = detail.timeline
     val state = timeline.state
@@ -337,7 +338,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, scroll
             speedUnit = SpeedUnitKind.valueOf(prefs.speedUnit.name), bearingDegrees = prefs.setFormat == SetFormat.DEGREES,
             approximate = cap == StationCapabilities.BOUNDED_CURRENT || cap == StationCapabilities.PROVISIONAL_CURRENT,
             chartModel = detail.ready.chartModel, modelYear = state.now.atZone(timeline.zone).year,
-            pageScrolling = scrolling, showSky = prefs.showSky, fixedWindow = timeline.mode != TimelineMode.CONTINUOUS,
+            skyHeader = skyHeader, pageScrolling = scrolling, showSky = prefs.showSky, fixedWindow = timeline.mode != TimelineMode.CONTINUOUS,
             observations = observed?.points.orEmpty(),
             parked = parked?.epochSecond?.div(60) == state.selected.epochSecond / 60, bleed = PagePadding, paintStart = sideInsets.calculateStartPadding(direction),
             paintEnd = sideInsets.calculateEndPadding(direction), pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })

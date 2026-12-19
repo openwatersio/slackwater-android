@@ -17,10 +17,13 @@ fun SkyBody.centerX(width: Float, radius: Float): Float {
     return px.coerceIn(inset, width - inset)
 }
 
+// The water begins above the astronomical horizon (scrubber §14).
+const val SKY_OVERLAP = 16f
+
 data class PlanetMark(val id: Planet, val x: Float, val y: Float, val radius: Float, val opacity: Float)
 
 data class SkyPlanet(val id: Planet, val body: SkyBody, val magnitude: Double, val opacity: Double) {
-    fun mark(width: Float, horizon: Float, moon: SkyBody): PlanetMark? {
+    fun mark(width: Float, horizon: Float, moon: SkyBody, rise: Float = 0f): PlanetMark? {
         val mx = moon.centerX(width, 11f)
         val my = horizon - 3 * moon.altitude
         var x = body.x * width
@@ -34,7 +37,7 @@ data class SkyPlanet(val id: Planet, val body: SkyBody, val magnitude: Double, v
             val up = sin(alt) * cos(lunar) - cos(alt) * sin(lunar) * cos(delta)
             val forward = sin(alt) * sin(lunar) + cos(alt) * cos(lunar) * cos(delta)
             val separation = Math.toDegrees(atan2(hypot(right, up), forward))
-            val edge = minOf(mx.toDouble(), (width - mx).toDouble(), my + 11)
+            val edge = minOf(mx.toDouble(), (width - mx).toDouble(), my + rise + 11)
             val visible = min(edge / 10, moon.altitude / 5).coerceIn(0.0, 1.0)
             val weight = visible * ((36 - separation) / 12).coerceIn(0.0, 1.0)
             if (weight > 0) {
@@ -52,7 +55,7 @@ data class SkyPlanet(val id: Planet, val body: SkyBody, val magnitude: Double, v
             }
             if (hypot(x - mx, y - my) < 14) return null
         }
-        if (x < 0 || x >= width || y < 0 || y >= horizon) return null
+        if (x < 0 || x >= width || y < -rise || y >= horizon - SKY_OVERLAP) return null
         return PlanetMark(id, x.toFloat(), y.toFloat(), (2 - magnitude * 0.2).coerceIn(1.5, 3.0).toFloat(), alpha.toFloat())
     }
 }
