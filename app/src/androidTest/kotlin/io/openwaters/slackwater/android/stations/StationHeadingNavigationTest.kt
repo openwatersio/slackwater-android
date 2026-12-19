@@ -1,9 +1,13 @@
 package io.openwaters.slackwater.android.stations
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.station.Coordinate
@@ -46,7 +50,11 @@ class StationHeadingNavigationTest {
             }
             val model = StationListModel(context, location = location, scope = scope, places = places)
             compose.setContent {
-                StationListScreen(model, {}, {}, {}, Instant.parse("2026-12-01T12:00:00Z"), onAsk = {})
+                // A lazy item can get a new semantics ID when it re-enters the viewport.
+                // Compose the whole fixture together so each heading is counted in one tree.
+                Box(Modifier.requiredHeight(4000.dp)) {
+                    StationListScreen(model, {}, {}, {}, Instant.parse("2026-12-01T12:00:00Z"), onAsk = {})
+                }
             }
             val titles = linkedMapOf(
                 "location-heading" to R.string.list_my_location,
@@ -64,15 +72,11 @@ class StationHeadingNavigationTest {
             val indices = titles.keys.map(indexFor)
             assertEquals(indices.sorted(), indices)
             val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-            val seen = linkedMapOf<Int, String>()
-            for (index in 0..indexFor("footer")) {
-                list.performScrollToIndex(index)
-                val nodes = compose.onAllNodes(heading, useUnmergedTree = true)
-                for (node in nodes.fetchSemanticsNodes()) {
-                    seen[node.id] = node.config[SemanticsProperties.ContentDescription].single()
-                }
+            compose.onNodeWithTag("footerSettings").assertExists()
+            val seen = compose.onAllNodes(heading, useUnmergedTree = true).fetchSemanticsNodes().map {
+                it.config[SemanticsProperties.ContentDescription].single()
             }
-            assertEquals(titles.values.map(context::getString), seen.values.toList())
+            assertEquals(titles.values.map(context::getString), seen)
         } finally {
             scope.cancel()
             file.delete()

@@ -217,17 +217,34 @@ internal fun DrawScope.drawCurve(
     fun coversTide(box: InkBox): Boolean {
         val radius = CardCurveStyle.DOT_RADIUS * dp
         if (curve.extremes.any { x(it.time) in (box.left - radius)..(box.right + radius) && y(it.value) + radius >= box.top }) return true
-        val nowRadius = (NOW_DOT_DP / 2 + 1) * dp
-        val nowValue = live.lastOrNull()?.heightMetres ?: curve.valueAt(curve.now)
-        if (nowX in (box.left - nowRadius)..(box.right + nowRadius) && y(nowValue) + nowRadius >= box.top) return true
+        val observation = live.lastOrNull()
+        val markerRadius = (NOW_DOT_DP / 2 + if (observation == null) 1 else 0) * dp
+        val markerX = observation?.let { x(it.time) } ?: nowX
+        val markerY = y(observation?.heightMetres ?: curve.valueAt(curve.now))
+        if (markerX in (box.left - markerRadius)..(box.right + markerRadius) && markerY + markerRadius >= box.top) return true
 
         val stroke = LINE_WIDTH_DP * dp / 2
-        val from = curve.start.plusMillis(((box.left - stroke) / widthPx * spanMillis).toLong())
-        val to = curve.start.plusMillis(((box.right + stroke) / widthPx * spanMillis).toLong())
+        val left = box.left - stroke
+        val right = box.right + stroke
         val limit = box.top - stroke
-        if (y(curve.valueAt(from)) >= limit || y(curve.valueAt(to)) >= limit) return true
-        if (curve.samples.any { it.time in from..to && y(it.value) >= limit }) return true
-        return live.any { it.time in from..to && y(it.heightMetres) >= limit }
+        fun crosses(ax: Float, ay: Float, bx: Float, by: Float): Boolean {
+            if (bx < left || ax > right || maxOf(ay, by) < limit) return false
+            if (bx == ax) return true
+            // The lower end of the segment clipped to the label's width is closest to the text.
+            val edge = if (by > ay) minOf(bx, right) else maxOf(ax, left)
+            return ay + (by - ay) * ((edge - ax) / (bx - ax)) >= limit
+        }
+        for (i in 1 until curve.samples.size) {
+            val a = curve.samples[i - 1]
+            val b = curve.samples[i]
+            if (crosses(x(a.time), y(a.value), x(b.time), y(b.value))) return true
+        }
+        for (i in 1 until live.size) {
+            val a = live[i - 1]
+            val b = live[i]
+            if (crosses(x(a.time), y(a.heightMetres), x(b.time), y(b.heightMetres))) return true
+        }
+        return false
     }
     val widgetTide = annotationBackground != Color.Unspecified && !curve.includesZero
     val timeInk = mutableListOf<InkBox>()
@@ -320,7 +337,7 @@ internal fun DrawScope.drawCurve(
             for (point in live.drop(1)) lineTo(x(point.time), y(point.heightMetres))
         }
         drawPath(trace, Color.White, style = Stroke(2.5f * dp, cap = StrokeCap.Round))
-        drawCircle(Color.White, NOW_DOT_DP / 2 * dp, Offset(nowX, y(live.last().heightMetres)))
+        drawCircle(Color.White, NOW_DOT_DP / 2 * dp, Offset(x(live.last().time), y(live.last().heightMetres)))
         return
     }
 

@@ -25,6 +25,7 @@ class ReminderAccessStoreTest {
 
     private suspend fun openStore(
         convert: suspend () -> Unit = {},
+        refresh: (Instant?) -> Unit = {},
         action: suspend (ReminderAccessStore, DataStore<Preferences>) -> Unit,
     ) {
         val job = SupervisorJob()
@@ -32,9 +33,21 @@ class ReminderAccessStoreTest {
             val data = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) {
                 File(directory.root, "access.preferences_pb")
             }
-            action(ReminderAccessStore(data, convert), data)
+            action(ReminderAccessStore(data, convert, refresh), data)
         } finally {
             job.cancelAndJoin()
+        }
+    }
+
+    @Test fun widgetsRefreshOnTrialPurchaseAndConfirmedLapse() = runBlocking {
+        val calls = mutableListOf<Instant?>()
+        openStore(refresh = { calls.add(it) }) { store, _ ->
+            store.startFreeDay(start, utc)
+            store.syncPurchase(true, start)
+            store.syncPurchase(true, start)
+            store.syncPurchase(false, start)
+            store.syncPurchase(false, start.plusSeconds(61))
+            assertEquals(listOf(end, null, end), calls)
         }
     }
 

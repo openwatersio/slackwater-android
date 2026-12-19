@@ -13,6 +13,7 @@ import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.prediction.TimeSpan
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.core.timeline.TimelineWindow
+import io.openwaters.slackwater.android.core.timeline.temporaryOnlineEnd
 import io.openwaters.slackwater.android.data.*
 import io.openwaters.slackwater.android.stations.StationDownloadStatus
 import io.openwaters.slackwater.android.stations.onlineDownloadStatus
@@ -34,9 +35,6 @@ internal fun coveredThrough(spans: List<TimeSpan>, window: TimelineWindow, zone:
 internal val LocalOpenDownloads = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
-internal fun onlineCoverage(id: StationId, revision: Long) = onlineCoverageOrNull(id, revision).orEmpty()
-
-@Composable
 internal fun onlineCoverageOrNull(id: StationId, revision: Long): List<TimeSpan>? {
     val context = LocalContext.current
     val store = remember(context) { OnlineWindowStore(ModelStore.get(context)) }
@@ -47,14 +45,13 @@ internal fun onlineCoverageOrNull(id: StationId, revision: Long): List<TimeSpan>
 }
 
 /**
- * The last local day the saved predictions serve. Where the gate has a known [end] after today's midnight (scrubber
+ * The last local day the saved predictions serve. Where the gate has a known [end] at or after today's midnight (scrubber
  * §4.2 at slackwater-ios 8ae73ec) and the block holding today's window reaches it, that is the last day the end
  * reaches into, whether it cuts today's window or a later one: each page up to it opens, cut at the end, and nothing
- * past it exists to run out. A block that has grown past the end while a later end waits for its retry still serves
- * through the end in force.
+ * past it exists to run out.
  */
 internal fun savedThrough(spans: List<TimeSpan>, today: LocalDate, zone: ZoneId, end: Instant? = null): LocalDate? {
-    if (end != null && end > today.atStartOfDay(zone).toInstant()) {
+    if (end != null && end >= today.atStartOfDay(zone).toInstant()) {
         val start = TimelineWindow.fixed(today, zone).start
         if (spans.any { start in it && end in it }) return end.minusNanos(1).atZone(zone).toLocalDate()
     }
@@ -74,25 +71,28 @@ internal fun OnlineValidity(through: LocalDate?, today: LocalDate) {
         else stringResource(R.string.detail_network_missing, through.format(monthDay)))
 }
 
+internal fun displayedThrough(saved: List<TimeSpan>, today: LocalDate, zone: ZoneId,
+                              confirmed: Instant?, displayed: Instant?, now: Instant): LocalDate? {
+    val lastDay = displayed?.minusNanos(1)?.atZone(zone)?.toLocalDate()
+    val todayEnd = temporaryOnlineEnd(saved, today, zone, now) ?: confirmed
+    return lastDay?.takeIf { it >= today } ?: savedThrough(saved, today, zone, todayEnd) ?: lastDay
+}
+
 @Composable
-internal fun OnlineGateValidity(downloads: OnlineGateDownloads, id: StationId, today: LocalDate, zone: ZoneId, saved: List<TimeSpan>, displayEnd: Instant?) {
+internal fun OnlineGateValidity(downloads: OnlineGateDownloads, id: StationId, today: LocalDate, through: LocalDate?, actionDay: LocalDate) {
     val online by downloads.online.collectAsState()
     val states by downloads.weekStates.collectAsState()
-    val ends by downloads.knownEnds.collectAsState()
     val scope = rememberCoroutineScope()
     val open = LocalOpenDownloads.current
-    val state = states[id to today]
+    val state = states[id to actionDay]
     Card {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.gate_offline_available), style = MaterialTheme.typography.titleMedium)
-            // A linked day can have a usable strip before today's longer look-back finishes downloading.
-            val through = displayEnd?.minusNanos(1)?.atZone(zone)?.toLocalDate()
-                ?: savedThrough(saved, today, zone, ends[id])
             OnlineValidity(through, today)
             Text(stringResource(R.string.gate_offline_expectation))
             TextButton(enabled = online && (state != OnlineDownloadState.DOWNLOADING || open != null), onClick = {
                 if (state == OnlineDownloadState.DOWNLOADING) open?.invoke()
-                else scope.launch { downloads.fetch(id, today, manual = true) }
+                else scope.launch { downloads.fetch(id, actionDay, manual = true) }
             }) {
                 Text(stringResource(when (state) {
                     OnlineDownloadState.DOWNLOADING -> R.string.gate_all_downloads
@@ -107,11 +107,9 @@ internal fun OnlineGateValidity(downloads: OnlineGateDownloads, id: StationId, t
 
 @Composable
 internal fun OnlineGateStatus(downloads: OnlineGateDownloads, id: StationId, day: LocalDate,
-                             today: LocalDate, zone: ZoneId, revision: Long, online: Boolean,
+                             today: LocalDate, through: LocalDate?, online: Boolean,
                              explanation: @Composable () -> Unit = {}, retry: () -> Unit, now: () -> Unit) {
     val states by downloads.weekStates.collectAsState()
-    val ends by downloads.knownEnds.collectAsState()
-    val through = savedThrough(onlineCoverage(id, revision), today, zone, ends[id])
     val state = states[id to day]
     val open = LocalOpenDownloads.current
     val queued by remember(downloads, id, day) { downloads.queuedWeek(id, day) }.collectAsState(false)

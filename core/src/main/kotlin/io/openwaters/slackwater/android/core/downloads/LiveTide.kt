@@ -7,21 +7,30 @@ import kotlin.math.abs
 
 fun TidePoint.freshAt(now: Instant) = time <= now && now < time.plusSeconds(45 * 60L)
 
-/** Newest continuous run from TideObservations (sorted, unique), following iOS LiveLevels.swift. */
+/** Split before thinning, retaining both endpoints even when they share a minute.
+ * https://github.com/openwatersio/slackwater-ios/blob/b6afb290750e4917b82f5c059c7c793eb2529c37/Slackwater/LiveLevels.swift
+ */
+fun latestTideStretch(points: List<TidePoint>, preserveMinuteEnds: Boolean = false): List<TidePoint> {
+    var start = points.lastIndex
+    while (start > 0 && points[start].time <= points[start - 1].time.plusSeconds(1800)) start--
+    return points.filterIndexed { i, point ->
+        val minute = point.time.epochSecond / 60
+        // A cache reader (including an older build) will check gaps again. The last reading in
+        // each minute preserves the exact gap to the first reading of the next occupied minute.
+        i >= start && (i == start || i == points.lastIndex || minute != points[i - 1].time.epochSecond / 60 ||
+            (preserveMinuteEnds && minute != points[i + 1].time.epochSecond / 60))
+    }
+}
+
+/** Takes the sorted, thinned output of latestTideStretch. */
 fun liveTideRun(
     points: List<TidePoint>, now: Instant, samples: List<Instant>, predict: (Instant) -> Double?,
 ): List<TidePoint> {
-    val offsets = points.mapNotNull { point ->
-        if (point.time > now) return@mapNotNull null
-        val gap = point.heightMetres - (predict(point.time) ?: return@mapNotNull null)
-        if (gap.isFinite()) TidePoint(point.time, gap) else null
-    }
-    if (offsets.lastOrNull()?.freshAt(now) != true) return emptyList()
-    var start = offsets.lastIndex
-    while (start > 0 && offsets[start].time <= offsets[start - 1].time.plusSeconds(1800)) start--
-    // Split before thinning so dropping a sample cannot manufacture an outage.
-    val run = offsets.filterIndexed { i, point ->
-        i >= start && (i == start || i == offsets.lastIndex || point.time.epochSecond / 60 != offsets[i - 1].time.epochSecond / 60)
+    if (points.lastOrNull()?.freshAt(now) != true) return emptyList()
+    val run = points.map { point ->
+        val gap = point.heightMetres - (predict(point.time) ?: return emptyList())
+        if (!gap.isFinite()) return emptyList()
+        TidePoint(point.time, gap)
     }
     val smooth = run.map { point ->
         var total = 0.0

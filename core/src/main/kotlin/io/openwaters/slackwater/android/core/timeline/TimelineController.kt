@@ -87,13 +87,10 @@ class TimelineController(
 ) {
     init { require(viewport >= 0 && viewport.isFinite()) }
 
-    /**
-     * An online gate's known end, the last sample CHS has published (scrubber §4.2 at slackwater-ios 8ae73ec). A new
-     * end applies to the next window the strip asks for; the window on screen stays until then.
-     */
+    /** Confirmed or temporary limit for the next window. The current strip stays until publication. */
     var onlineEnd: Instant? = onlineEnd
 
-    /** The window a schedule anchored on [day] shows: an online gate's stops at its known end. */
+    /** The window a schedule anchored on [day] shows: an online gate's stops at the last available sample. */
     fun anchorWindow(day: LocalDate): TimelineWindow =
         if (mode == TimelineMode.ONLINE) TimelineWindow.online(day, zone, onlineEnd) else TimelineWindow.fixed(day, zone)
 

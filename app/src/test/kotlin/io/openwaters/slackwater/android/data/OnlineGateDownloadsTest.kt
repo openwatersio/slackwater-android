@@ -457,8 +457,7 @@ class OnlineGateDownloadsTest {
         assertEquals(published.end, downloads.knownEnds.value[gate.id])
     }
 
-    // A gap after the known end proves nothing past it, and the week the end serves stays served.
-    @Test fun aGapAfterTheKnownEndKeepsTheEnd() = runBlocking {
+    @Test fun aContinuousExtensionLiftsTheEndEvenBeforeAGap() = runBlocking {
         val first = full.copy(end = now.plusSeconds(3 * 86400L))
         var attempts = 0
         val downloads = service {
@@ -470,9 +469,8 @@ class OnlineGateDownloadsTest {
         assertEquals(first.end, downloads.knownEnds.value[gate.id])
         downloads.refreshIfStale(gate.id, day)
         assertEquals(3, attempts)
-        assertEquals(first.end, downloads.knownEnds.value[gate.id])
-        assertTrue(downloads.fetch(gate.id, day))
-        assertTrue(downloads.weekStates.value.isEmpty())
+        assertNull(downloads.knownEnds.value[gate.id])
+        assertEquals(first.end.plusSeconds(86400), blocks.first().end)
     }
 
     @Test fun anOfflineRetryCannotConfirmTheExtendedRun() = runBlocking {
@@ -557,9 +555,8 @@ class OnlineGateDownloadsTest {
         assertTrue(failing.weekStates.value.isEmpty())
     }
 
-    // A gap past an end the served block still reaches proves nothing, whichever week's fetch brought it, so a later
-    // page the end serves stays served.
-    @Test fun aGapAfterAnEndPastTheFirstWeekKeepsTheEnd() {
+    // Only growth of the first run invalidates its cutoff. The second run is disconnected.
+    @Test fun onlyAnExtensionBeforeTheGapLiftsTheEnd() {
         for (overshoot in listOf(0L, 43200L)) runBlocking {
             blocks = emptyList()
             network.value = true
@@ -574,9 +571,9 @@ class OnlineGateDownloadsTest {
             assertEquals(first.end, withTimeout(5_000) { downloads.knownEnds.first { gate.id in it }[gate.id] })
             assertTrue(downloads.fetch(gate.id, day, manual = true))
             assertEquals(3, attempts)
-            assertEquals("overshoot $overshoot", first.end, downloads.knownEnds.value[gate.id])
+            assertEquals("overshoot $overshoot", first.end.takeIf { overshoot == 0L }, downloads.knownEnds.value[gate.id])
             network.value = false
-            assertTrue(downloads.fetch(gate.id, day.plusDays(10)))
+            assertEquals(overshoot == 0L, downloads.fetch(gate.id, day.plusDays(10)))
         }
     }
 
@@ -598,9 +595,7 @@ class OnlineGateDownloadsTest {
         assertTrue(failing.weekStates.value.isEmpty())
     }
 
-    // A week whose window starts inside the run that reaches the end, but lies past it, proves nothing about the end:
-    // a fetch for it that grows the run without reaching that week keeps the end serving today's.
-    @Test fun aFetchForAWeekPastTheRunKeepsTheEnd() = runBlocking {
+    @Test fun extensionLiftsTheEndEvenWhenTheRequestedDayRemainsUnavailable() = runBlocking {
         val first = full.copy(end = now.plusSeconds(3 * 86400L + 6 * 3600L))
         var attempts = 0
         val downloads = service {
@@ -610,9 +605,9 @@ class OnlineGateDownloadsTest {
         assertTrue(downloads.fetch(gate.id, day))
         assertEquals(first.end, downloads.knownEnds.value[gate.id])
         assertFalse(downloads.fetch(gate.id, day.plusDays(5), manual = true))
-        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        assertNull(downloads.knownEnds.value[gate.id])
         network.value = false
-        assertTrue(downloads.fetch(gate.id, day))
+        assertFalse(downloads.fetch(gate.id, day))
     }
 
     // Update during a served refresh's retry wait fetches for itself, and that second fetch as short as the first
@@ -708,5 +703,42 @@ class OnlineGateDownloadsTest {
             assertFalse(downloads.fetch(gate.id, day))
             assertNull(downloads.knownEnds.value[gate.id])
         }
+    }
+
+    @Test fun shorterFreshVectorsCannotConfirmALongerSavedRun() = runBlocking {
+        val saved = full.copy(end = now.plusSeconds(4 * 86400))
+        blocks = listOf(saved)
+        val downloads = OnlineGateDownloads({ gate }, { blocks }, { _, _, _, _ ->
+            saved.end.minusSeconds(900)
+        }, network, saver, { now }, retryDelayMillis = 1)
+        assertFalse(downloads.fetch(gate.id, day))
+        assertNull(downloads.knownEnds.value[gate.id])
+    }
+
+    @Test fun cancellingAfterSaveLiftsAContinuouslyExtendedCutoff() = checkCancelledSave(continuous = true)
+
+    @Test fun cancellingAfterSaveKeepsACutoffBeforeAGap() = checkCancelledSave(continuous = false)
+
+    private fun checkCancelledSave(continuous: Boolean) = runBlocking {
+        val first = full.copy(end = now.plusSeconds(3 * 86400))
+        var updating = false
+        val committed = CompletableDeferred<Unit>()
+        val downloads = service {
+            if (!updating) blocks = listOf(first)
+            else {
+                blocks = if (continuous) listOf(full) else listOf(first, full.copy(start = first.end.plusSeconds(86400)))
+                committed.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        assertTrue(downloads.fetch(gate.id, day))
+        assertEquals(first.end, downloads.knownEnds.value[gate.id])
+        updating = true
+        val refresh = launch { downloads.refreshIfStale(gate.id, day) }
+        withTimeout(5000) { committed.await() }
+        refresh.cancelAndJoin()
+        assertEquals(first.end.takeUnless { continuous }, downloads.knownEnds.value[gate.id])
+        network.value = false
+        assertTrue(downloads.fetch(gate.id, day.plusDays(7)))
     }
 }

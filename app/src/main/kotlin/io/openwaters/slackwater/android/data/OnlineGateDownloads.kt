@@ -79,14 +79,6 @@ internal class OnlineGateDownloads(
         blocks.firstOrNull { span.start in it }?.end
             ?.takeIf { end -> TimelineWindow.online(day, zone, end).end == end && blocks.none { it.end > end } }
 
-    /**
-     * Whether saved samples past the gate's [known] end only follow a gap: the run holding [span]'s start still
-     * reaches the end, so the weeks it served are still served, and a gap, or a week it can't reach, proves nothing
-     * past it. A run that covers [span] whole needs a later block after it to count, since without one it simply grew.
-     */
-    private fun gapPast(blocks: List<TimeSpan>, known: Instant, span: TimelineWindow) =
-        blocks.any { run -> span.start in run && run.end >= known && (span.end !in run || blocks.any { it.end > run.end }) }
-
     private fun status(id: StationId, day: LocalDate, state: OnlineDownloadState?) {
         val key = id to day
         mutableStates.update { if (state == null) it - key else it + (key to state) }
@@ -225,6 +217,13 @@ internal class OnlineGateDownloads(
         }
     }
 
+    // A later disconnected run says nothing about this cutoff. Only its own run can extend it.
+    private fun reconcileEnds(id: StationId, blocks: List<TimeSpan>) {
+        fun extended(end: Instant) = blocks.any { end in it && it.end > end }
+        ends.value[id]?.takeIf(::extended)?.let { ends.update { current -> current - id } }
+        pendingShorts[id]?.takeIf(::extended)?.let { pendingShorts.remove(id, it) }
+    }
+
     private suspend fun attempt(
         station: StationIdentity, day: LocalDate, manual: Boolean, refresh: Boolean, last: Boolean, background: Boolean,
     ): Attempt {
@@ -233,6 +232,7 @@ internal class OnlineGateDownloads(
         val anchor = day.atStartOfDay(zone).toInstant()
         val span = TimelineWindow.fixed(day, zone)
         val saved = coverage(id)
+        reconcileEnds(id, saved)
         val covered = weekBlock(saved, id, day, zone)
         val quiet = covered != null && !manual
         // A retry ([last]) fetches while the network allows it: a quiet refresh that came back short has already
@@ -259,21 +259,15 @@ internal class OnlineGateDownloads(
                 download(station, anchor, clock().atZone(zone).toLocalDate().atStartOfDay(zone).toInstant(), pendingEnd)
             }
             val blocks = coverage(id)
+            reconcileEnds(id, blocks)
             val known = ends.value[id]
-            // A pending short end goes only once samples run past it: a fetch for an earlier week that ends inside the
-            // saved data says nothing about where the publication stops.
-            fun lift() {
-                if (known != null && blocks.any { it.end > known }) ends.update { it - id }
-                pendingShorts[id]?.let { short -> if (blocks.any { it.end > short }) pendingShorts.remove(id, short) }
-            }
             val served = blocks.firstOrNull { span.start in it && span.end in it }
             val short = if (served == null) shortEnd(blocks, span, day, zone)
                 else served.end.takeIf { it < fullSpan(anchor) && blocks.none { block -> block.end > it } }
             if (short == null) {
-                if (known == null || !gapPast(blocks, known, span)) lift()
+                if (last) pendingShorts.remove(id)
                 if (served == null) throw IwlsException.Permanent("Downloaded predictions do not cover this week")
             } else if (known != short) {
-                lift()
                 if (matched == short && pendingEnd == short) {
                     ends.update { it + (id to short) }
                     pendingShorts.remove(id)
@@ -299,6 +293,14 @@ internal class OnlineGateDownloads(
             return Attempt.COVERED
         } catch (cancelled: CancellationException) {
             if (quiet) refreshedDay.remove(id, day)
+            // Atomic replacement may already have committed before cancellation reached the caller.
+            if (id in ends.value || pendingShorts.containsKey(id)) withContext(NonCancellable) {
+                try {
+                    reconcileEnds(id, coverage(id))
+                } catch (failure: IOException) {
+                    cancelled.addSuppressed(failure)
+                }
+            }
             throw cancelled
         } catch (failure: Exception) {
             if (last) pendingShorts.remove(id)

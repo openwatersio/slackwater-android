@@ -33,7 +33,8 @@ class TimelineWindowTest {
         val end = midnight.plus(Duration.ofHours(30))
         assertEquals(TimelineWindow(fixed.start, end), TimelineWindow.online(anchor, zone, end))
         // An end before the anchor's own day, or past the window, leaves the fixed window to the honesty state.
-        assertEquals(fixed, TimelineWindow.online(anchor, zone, midnight))
+        assertEquals(fixed, TimelineWindow.online(anchor, zone, midnight.minusSeconds(1)))
+        assertEquals(TimelineWindow(fixed.start, midnight), TimelineWindow.online(anchor, zone, midnight))
         assertEquals(fixed, TimelineWindow.online(anchor, zone, fixed.end.plusSeconds(1)))
     }
 

@@ -36,32 +36,40 @@ class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionT
     private var chsHandle: Handle? = null
 
     suspend fun read(gauge: ObservationGauge, from: Instant, to: Instant): ObservedTide? =
+        fetch(gauge, from, to)?.takeIf { it.points.isNotEmpty() }
+
+    /** Null means a temporary failure. An empty result invalidates a previously accepted gauge. */
+    suspend fun fetch(gauge: ObservationGauge, from: Instant, to: Instant): ObservedTide? =
         withContext(Dispatchers.IO) {
             try {
                 when (gauge) {
                     is ObservationGauge.Stillwell -> stillwell(gauge, from, to)
                     is ObservationGauge.Chs -> chs(gauge, from, to)
-                }?.takeIf { it.points.isNotEmpty() }
+                } ?: rejected
             } catch (_: IOException) {
                 null
             } catch (_: JsonParseException) {
                 null
-            } catch (_: IwlsException) {
+            } catch (_: IwlsException.Transient) {
                 null
+            } catch (error: IwlsException.Permanent) {
+                // The client decides whether to retry. Only a withdrawn endpoint invalidates a past reading.
+                if (withdrawn.any { error.message == "HTTP $it" }) rejected else null
             }
         }
 
     private suspend fun stillwell(gauge: ObservationGauge.Stillwell, from: Instant, to: Instant): ObservedTide? {
         if (!stillwellId.matches(gauge.gauge)) return null
-        val body = get("$STILLWELL/stations/${gauge.gauge}/levels?start=$from&end=$to&units=meters&step=raw")
-            ?.objectOrNull() ?: return null
-        val station = body.get("station")?.objectOrNull() ?: return null
+        val document = get("$STILLWELL/stations/${gauge.gauge}/levels?start=$from&end=$to&units=meters&step=raw")
+            ?: return null
+        val body = document.objectOrNull() ?: throw IOException("Invalid Stillwell response")
+        val station = body.get("station")?.objectOrNull() ?: throw IOException("Missing Stillwell station")
         if (station.string("id") != gauge.gauge || station.string("tide_station") != gauge.station ||
             body.string("datum") != gauge.datum || body.string("frame") != "gauge" ||
             body.string("status") == "offline") return null
         val attribution = body.array("attribution")?.mapNotNull { it.stringOrNull()?.takeIf(String::isNotBlank) }.orEmpty()
         if (attribution.isEmpty()) return null
-        val rows = body.array("levels") ?: return null
+        val rows = body.array("levels") ?: throw IOException("Missing Stillwell levels")
         val points = readings(rows, from, to, "time", "level") {
             it.string("flag") in stillwellFlags
         }
@@ -71,10 +79,11 @@ class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionT
     private suspend fun chs(gauge: ObservationGauge.Chs, from: Instant, to: Instant): ObservedTide? {
         if (!chsCode.matches(gauge.code)) return null
         val (handle, body) = chsData(gauge, ChsChunk(from, to)) ?: return null
-        val rows = JsonParser.parseString(body).takeIf(JsonElement::isJsonArray)?.asJsonArray ?: return null
+        val rows = JsonParser.parseString(body).takeIf(JsonElement::isJsonArray)?.asJsonArray
+            ?: throw IOException("Expected an IWLS array")
         val points = readings(rows, from, to, "eventDate", "value") {
             it.string("qcFlagCode") == CHS_QUALITY_CHECKED &&
-                (gauge.fittedStationId == null || it.string("timeSeriesId") == handle.series)
+                (handle.series == null || it.string("timeSeriesId") == handle.series)
         }
         return ObservedTide(points, emptyList())
     }
@@ -96,21 +105,28 @@ class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionT
 
     private suspend fun chsId(code: String): Handle? {
         val rows = JsonParser.parseString(iwls.observationStation(code))
-            .takeIf(JsonElement::isJsonArray)?.asJsonArray ?: return null
+            .takeIf(JsonElement::isJsonArray)?.asJsonArray
+            ?: throw IOException("Expected an IWLS array")
         val row = rows.mapNotNull(JsonElement::objectOrNull).singleOrNull { it.string("code") == code } ?: return null
         val operating = row.get("operating")?.takeIf(JsonElement::isJsonPrimitive)?.asJsonPrimitive
         if (operating?.isBoolean != true || !operating.asBoolean) return null
-        val series = row.array("timeSeries")?.mapNotNull { it.objectOrNull() }?.singleOrNull { it.string("code") == "wlo" } ?: return null
+        val series = row.array("timeSeries")?.mapNotNull { it.objectOrNull() }
+            ?.filter { it.string("code") == "wlo" }.orEmpty()
+        if (series.size != 1) return null
         val id = row.string("id")?.takeIf(chsHandleId::matches) ?: return null
-        return Handle(code, id, series.string("id")).also { chsHandle = it }
+        return Handle(code, id, series.single().string("id")).also { chsHandle = it }
     }
 
     private suspend fun get(url: String): JsonElement? {
         val response = transport.get(URI.create(url).toURL())
-        return response.body?.takeIf { response.status == 200 }?.let(JsonParser::parseString)
+        if (response.status in withdrawn) return null
+        if (response.status != 200) throw IOException("HTTP ${response.status}")
+        return JsonParser.parseString(response.body ?: throw IOException("Empty Stillwell response"))
     }
 
     private companion object {
+        val withdrawn = setOf(404, 410, 451)
+        val rejected = ObservedTide(emptyList(), emptyList())
         const val STILLWELL = "https://api.openwaters.io/water-levels"
         // A live feed can contain unchecked readings. See https://www.tides.gc.ca/en/web-services-offered-canadian-hydrographic-service
         const val CHS_QUALITY_CHECKED = "1"
@@ -137,6 +153,7 @@ private fun readings(
         val value = row.get(heightField)?.takeIf(JsonElement::isJsonPrimitive)?.asJsonPrimitive
         val height = value?.takeIf { it.isNumber }?.asDouble ?: continue
         // The renderer stores the centre and span of the plot as floats.
+        // Match LiveLevels.swift: a later accepted row at the same instant is a correction.
         if (time in from..to && abs(height) <= Float.MAX_VALUE / 2.0) levels[time] = TidePoint(time, height)
     }
     return levels.values.toList()
