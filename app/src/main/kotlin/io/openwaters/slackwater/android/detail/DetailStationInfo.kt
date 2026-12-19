@@ -38,33 +38,33 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun DetailHeader(station: StationIdentity?, id: StationId, live: Boolean, data: StationListState?,
-                          link: String?, linked: Boolean, onSky: Boolean, back: () -> Unit, toggle: () -> Unit) {
+                          link: String?, linked: Boolean, onSky: Boolean, back: () -> Unit, skyHeader: SkyHeader, toggle: () -> Unit) {
     val context = LocalContext.current
     val favorite = data?.favorites?.contains(station?.id ?: id) == true
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val backLabel = stringResource(if (linked) R.string.reminder_back_to_stations else R.string.station_back)
-        IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = backLabel }) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
+        IconButton(onClick = back, modifier = skyHeader.area("back").semantics { contentDescription = backLabel }) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
         Spacer(Modifier.weight(1f))
         // Over the sky the label is white: the theme's green falls short of 4.5:1 on a day sky (scrubber §14).
-        if (link != null) TextButton(onClick = {
+        if (link != null) TextButton(modifier = skyHeader.area("share"), onClick = {
             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, link), null))
         }, colors = if (onSky) ButtonDefaults.textButtonColors(contentColor = androidx.compose.ui.graphics.Color.White)
             else ButtonDefaults.textButtonColors()) { Text(stringResource(R.string.detail_share)) }
         if (live) {
             val star = stringResource(if (favorite) R.string.station_unstar else R.string.station_star)
-            IconButton(onClick = toggle, modifier = Modifier.tourAnchor(TourStep.STAR).semantics { contentDescription = star }) {
+            IconButton(onClick = toggle, modifier = skyHeader.area("favorite").tourAnchor(TourStep.STAR).semantics { contentDescription = star }) {
                 Text(if (favorite) "★" else "☆", color = if (favorite) androidx.compose.ui.graphics.Color(0xfff0c860) else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall)
             }
         }
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         val map = io.openwaters.slackwater.android.map.LocalOpenStationMap.current
-        Text(station?.name ?: id.value, Modifier.then(if (map == null || station == null || station.kind == StationKind.Retired) Modifier else Modifier.clickable(onClickLabel = stringResource(R.string.detail_map), role = Role.Button) { map(station) }).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(station?.name ?: id.value, skyHeader.area("name").then(if (map == null || station == null || station.kind == StationKind.Retired) Modifier else Modifier.clickable(onClickLabel = stringResource(R.string.detail_map), role = Role.Button) { map(station) }).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         val location = (data?.slot as? LocationSlot.Located)?.fix?.coordinate
         val distance = if (location != null && station != null) stringResource(R.string.list_distance_nm,
             formatNauticalMiles(distanceKm(station.coordinate, location), LocalConfiguration.current.locales[0])) else null
-        Text(listOfNotNull(station?.region?.takeIf(String::isNotBlank), distance).joinToString(" • "))
+        Text(listOfNotNull(station?.region?.takeIf(String::isNotBlank), distance).joinToString(" • "), skyHeader.area("region"))
     }
 }
 

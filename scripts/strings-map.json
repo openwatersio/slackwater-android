@@ -679,11 +679,33 @@
     },
     {
       "name": "detail_show_sky",
-      "key": "Sun, moon and stars",
-      "english": "Sun, moon and stars",
-      "overrides": {
-        "fr-CA": "Soleil, Lune et étoiles"
-      }
+      "key": "Sun, moon, stars and planets",
+      "english": "Sun, moon, stars and planets"
+    },
+    {
+      "name": "planet_mercury",
+      "key": "Mercury",
+      "english": "Mercury"
+    },
+    {
+      "name": "planet_venus",
+      "key": "Venus",
+      "english": "Venus"
+    },
+    {
+      "name": "planet_mars",
+      "key": "Mars",
+      "english": "Mars"
+    },
+    {
+      "name": "planet_jupiter",
+      "key": "Jupiter",
+      "english": "Jupiter"
+    },
+    {
+      "name": "planet_saturn",
+      "key": "Saturn",
+      "english": "Saturn"
     },
     {
       "name": "premium_sky_controls",
