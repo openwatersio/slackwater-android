@@ -42,6 +42,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 // List §6.4 colours: a tide line in sky blue, a current in yellow outside its slack windows and blue inside, slack
 // in go green, tide highs teal and lows amber. A current's flood fill and speed thread follow current charts §15.1
@@ -113,6 +116,7 @@ internal fun DrawScope.drawCurve(
     valueText: (CurveExtreme) -> String?,
     ink: Color,
     showAnnotations: Boolean = true,
+    approximateBackground: Color = Color.Unspecified,
 ) {
     if (curve.samples.size < 2 || size.width <= 0f) return
     val dp = density
@@ -219,8 +223,9 @@ internal fun DrawScope.drawCurve(
 
     // Extremes: a tide turn gets a dot; every extreme gets a hanging reading unless it would leave the card or
     // land on an axis time or on a reading that claimed the space first.
-    val valueStyle = TextStyle(fontSize = VALUE_FONT_SP.sp, fontWeight = FontWeight.SemiBold)
-    val glyphStyle = TextStyle(fontSize = GLYPH_FONT_SP.sp, fontWeight = FontWeight.Bold)
+    val backing = if (approximate) approximateBackground else Color.Unspecified
+    val valueStyle = TextStyle(background = backing, fontSize = VALUE_FONT_SP.sp, fontWeight = FontWeight.SemiBold)
+    val glyphStyle = TextStyle(background = backing, fontSize = GLYPH_FONT_SP.sp, fontWeight = FontWeight.Bold)
     fun fade(extreme: CurveExtreme) = if (extreme.time < curve.now) CardCurveStyle.PAST_FADE else 1f
     fun tint(extreme: CurveExtreme) = (if (extreme.high) GraphHigh else GraphLow).copy(alpha = fade(extreme))
     // Every dot before any reading: readings are not drawn in time order, and a reading reads better over a
@@ -245,14 +250,34 @@ internal fun DrawScope.drawCurve(
         }
         val glyphColor = if (extreme.kind == CurveExtreme.Kind.TIDE) tint(extreme) else readingInk
         val glyph = glyphText?.let { measurer.measure(it, glyphStyle.copy(color = glyphColor)) }
-        val (glyphY, valueY) = CardCurve.hangCentres(dot.y, toward, dp)
+        val rotation = if (extreme.kind == CurveExtreme.Kind.CURRENT) extreme.setDegrees?.toFloat() ?: 0f else 0f
+        val (defaultGlyphY, defaultValueY) = CardCurve.hangCentres(dot.y, toward, dp)
+        var glyphY = defaultGlyphY
+        var valueY = defaultValueY
+        val glyphSize = glyph?.inkSize()
+        val valueSize = value?.inkSize()
+        val boxes = if (backing != Color.Unspecified && glyphSize != null) {
+            // The backing rotates with the arrow. Reserve its full extent before placing the speed.
+            val angle = Math.toRadians(rotation.toDouble())
+            val c = abs(cos(angle)).toFloat()
+            val s = abs(sin(angle)).toFloat()
+            val rotated = InkSize(glyphSize.width * c + glyphSize.height * s, glyphSize.width * s + glyphSize.height * c)
+            val arrowOffset = maxOf(abs(defaultGlyphY - dot.y), rotated.height / 2 + dp)
+            glyphY = dot.y + toward * arrowOffset
+            if (valueSize != null) {
+                val gap = (rotated.height + valueSize.height) / 2 + dp
+                valueY = dot.y + toward * maxOf(abs(defaultValueY - dot.y), arrowOffset + gap)
+            }
+            listOfNotNull(rotated.boxAt(dot.x, glyphY), valueSize?.boxAt(dot.x, valueY))
+        } else {
+            CardCurve.hangingInk(dot.x, dot.y, toward, glyphSize, valueSize, dp)
+        }
         val glyphCentre = Offset(dot.x, glyphY)
         val valueCentre = Offset(dot.x, valueY)
-        val boxes = CardCurve.hangingInk(dot.x, dot.y, toward, glyph?.inkSize(), value?.inkSize(), dp)
+        if (backing != Color.Unspecified && boxes.any { it.top < 0 || it.bottom > size.height || it.left < 0 || it.right > size.width }) continue
         readings[HangingReading(extreme.time, toward, boxes)] = {
             glyph?.let {
                 val topLeft = glyphCentre - Offset(it.size.width / 2f, it.size.height / 2f)
-                val rotation = if (extreme.kind == CurveExtreme.Kind.CURRENT) extreme.setDegrees?.toFloat() ?: 0f else 0f
                 rotate(rotation, pivot = glyphCentre) { drawText(it, topLeft = topLeft) }
             }
             value?.let { drawText(it, topLeft = valueCentre - Offset(it.size.width / 2f, it.size.height / 2f)) }

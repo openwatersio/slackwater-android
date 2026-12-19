@@ -14,7 +14,7 @@ These Pixel Launcher captures on API 37 show the same minute at Friday Harbor, W
 | --- | --- |
 | ![Friday Harbor at night above a small daylight card for Apra Harbor](widget-small.png) | ![Wide cards with the moon at Friday Harbor and both sun and moon at Apra Harbor](widget-wide.png) |
 
-Turn Sky off in Settings. Both cards should refresh and keep their gradients while the sun and moon disappear. The sky follows the printed snapshot time even if Android delays the next refresh. On API 26–30 the launcher may show square corners because the layout's outline clipping requires API 31.
+With Premium, turn Sky off in Settings. Without Premium, you can restore Sky but cannot turn it off. Both cards should refresh and keep their gradients while the sun and moon disappear. The sky follows the printed snapshot time even if Android delays the next refresh. On API 26–30 the bitmap supplies the rounded corners. API 31 and later clip the gradient to the card outline.
 
 `WidgetRenderingTest.fridayHarborSkyFollowsTheStampedInstantAtBothSizes` checks daylight, twilight and night at fixed times, including the darkening at the bottom of the card and the lit side of the moon.
 

@@ -21,11 +21,11 @@ class WidgetSnapshotTest {
     }
 
     @Test fun combinedVariantsFitTheBitmapBudgetOnSmallScreensAndTallTablets() {
-        for ((screenWidth, screenHeight) in listOf(160 to 240, 3200 to 2400)) {
-            val sizes = List(16) { (233 + it * 65) to (110 + it * 13) }
+        for (api in listOf(26, 31)) for ((screenWidth, screenHeight) in listOf(160 to 240, 3200 to 2400)) {
+            val sizes = List(if (api >= 31) 16 else 2) { (233 + it * 65) to (110 + it * 13) }
             val pixels = sizes.sumOf { (width, height) ->
-                val scale = widgetBitmapScale(width, height, 4f, screenWidth, screenHeight, sizes.size)
-                (width * scale).toInt() * (height * scale).toInt() + SKY_PIXELS
+                val scale = widgetBitmapScale(width, height, 4f, screenWidth, screenHeight, sizes.size, api)
+                (width * scale).toInt() * (height * scale).toInt() + skyPixels(api)
             }
             assertTrue(pixels * 4 <= 512 * 1024)
             assertTrue(pixels <= screenWidth * screenHeight)
