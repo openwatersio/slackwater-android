@@ -51,7 +51,7 @@ private val UmbraLabel = Color(0xFFD98A66)
 private val Night = SheetInk.Night
 
 /** The Moon's look at one instant: its lit fraction and how it stands in this sky. */
-private data class MoonLook(val fraction: Double, val waxing: Boolean, val tilt: Double?)
+internal data class MoonLook(val fraction: Double, val waxing: Boolean, val tilt: Double?)
 
 private data class MoonSheetFacts(
     val now: MoonLook,
@@ -277,7 +277,7 @@ private fun MoonGlyph(fraction: Double, waxing: Boolean, size: Dp, umbra: Double
 }
 
 /** Draws the Moon in a [disc]-wide square whose top left is the current origin. */
-private fun DrawScope.drawMoon(disc: Float, look: MoonLook, umbra: Double = 0.0, wash: Double = 0.0) {
+internal fun DrawScope.drawMoon(disc: Float, look: MoonLook, umbra: Double = 0.0, wash: Double = 0.0) {
     val r = disc / 2 - 1.dp.toPx()
     val c = Offset(disc / 2, disc / 2)
     drawCircle(Color(0xEB00122C).copy(alpha = .18f), r, c)

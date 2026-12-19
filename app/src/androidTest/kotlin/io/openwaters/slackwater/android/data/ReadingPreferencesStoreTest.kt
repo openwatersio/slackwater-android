@@ -73,7 +73,8 @@ class ReadingPreferencesStoreTest {
 
     @Test fun skyCanAlwaysReturnToItsDefaultAfterPremiumLapses() = withFile { file ->
         withScope { scope ->
-            val store = ReadingPreferencesStore.open(file, scope)
+            val refreshes = mutableListOf<Long>()
+            val store = ReadingPreferencesStore.open(file, scope) { refreshes += it }
             assertFalse(store.changeSkyVisibility(false) { false })
             assertTrue(store.preferences.first().getOrThrow().showSky)
             try {
@@ -82,9 +83,12 @@ class ReadingPreferencesStoreTest {
             } catch (_: IOException) {
                 assertTrue(store.preferences.first().getOrThrow().showSky)
             }
+            assertTrue(refreshes.isEmpty())
             assertTrue(store.changeSkyVisibility(false) { true })
+            assertEquals(listOf(0L), refreshes)
             assertFalse(store.preferences.first().getOrThrow().showSky)
             assertTrue(store.changeSkyVisibility(true) { error("Restoring sky needs no entitlement") })
+            assertEquals(listOf(0L, 0L), refreshes)
             assertTrue(store.preferences.first().getOrThrow().showSky)
         }
     }

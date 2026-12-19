@@ -165,7 +165,7 @@ class ReadingPreferencesStore private constructor(private val data: DataStore<Pr
             true
         }
 
-    internal suspend fun setShowSky(show: Boolean) { data.edit { it[skyKey] = show } }
+    internal suspend fun setShowSky(show: Boolean) { editReading { it[skyKey] = show } }
 
     suspend fun setHeightUnits(units: HeightUnits) = editReading { it[heightUnitsKey] = units.stored }
 

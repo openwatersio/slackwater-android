@@ -1,6 +1,9 @@
 package io.openwaters.slackwater.android.widgets
 
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
 import android.view.View
+import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
@@ -38,6 +41,40 @@ class WidgetRenderingTest {
             view = remote.apply(context, FrameLayout(context))
         }
         return view
+    }
+
+    @Test fun fridayHarborSkyFollowsTheStampedInstantAtBothSizes() = runBlocking {
+        val repo = AndroidPredictionRepository(context)
+        suspend fun card(time: String, wide: Boolean, show: Boolean = true) =
+            rendered(repo, StationId("noaa/9449880"), Instant.parse("2026-07-22T${time}:00Z"),
+                ReadingPreferences(showSky = show), wide)
+        fun View.image(id: Int) = (findViewById<ImageView>(id).drawable as BitmapDrawable).bitmap
+        for (wide in listOf(false, true)) {
+            val day = card("00:00", wide)
+            val dusk = card("04:30", wide)
+            val night = card("08:00", wide)
+            val sky = day.image(R.id.widget_sky)
+            val blue = Color.blue(sky.getPixel(0, 0))
+            assertEquals(136.0, blue.toDouble(), 2.0)
+            assertEquals(65.0, Color.blue(sky.getPixel(0, sky.height - 1)).toDouble(), 2.0)
+            assertTrue(Color.blue(dusk.image(R.id.widget_sky).getPixel(0, 0)) in 30 until blue)
+            assertEquals(15, Color.blue(night.image(R.id.widget_sky).getPixel(0, 0)))
+            val hidden = card("00:00", wide, false)
+            assertTrue(sky.sameAs(hidden.image(R.id.widget_sky)))
+            if (wide) {
+                assertEquals(View.GONE, dusk.findViewById<View>(R.id.widget_sun).visibility)
+                assertEquals(View.GONE, night.findViewById<View>(R.id.widget_moon).visibility)
+                for (id in listOf(R.id.widget_sun, R.id.widget_moon)) {
+                    assertEquals(View.VISIBLE, day.findViewById<View>(id).visibility)
+                    assertEquals(View.GONE, hidden.findViewById<View>(id).visibility)
+                }
+                val moon = day.image(R.id.widget_moon)
+                assertTrue(Color.alpha(moon.getPixel(24, 16)) > Color.alpha(moon.getPixel(8, 16)))
+            } else {
+                assertNull(day.findViewById<View>(R.id.widget_sun))
+                assertNull(day.findViewById<View>(R.id.widget_moon))
+            }
+        }
     }
 
     /** A current's caption names its next confirmed event of any kind, a maximum or minimum with its speed. */

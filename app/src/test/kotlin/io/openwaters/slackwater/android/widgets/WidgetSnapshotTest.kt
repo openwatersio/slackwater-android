@@ -25,7 +25,7 @@ class WidgetSnapshotTest {
             val sizes = List(16) { (233 + it * 65) to (110 + it * 13) }
             val pixels = sizes.sumOf { (width, height) ->
                 val scale = widgetBitmapScale(width, height, 4f, screenWidth, screenHeight, sizes.size)
-                (width * scale).toInt() * (height * scale).toInt()
+                (width * scale).toInt() * (height * scale).toInt() + SKY_PIXELS
             }
             assertTrue(pixels * 4 <= 512 * 1024)
             assertTrue(pixels <= screenWidth * screenHeight)

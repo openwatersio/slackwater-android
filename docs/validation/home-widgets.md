@@ -6,6 +6,18 @@ On the Android API 37 emulator, add Slackwater from the Pixel Launcher widget pi
 
 With both emulator radios off and the app process absent, the launcher retained the wide card with its snapshot time. Tapping it delivered `slackwater://station/noaa%2F9449880` to the main activity and opened the Friday Harbor tide timeline. Restore Wi-Fi and cellular data after the check.
 
+### Sky at the snapshot time
+
+These Pixel Launcher captures on API 37 show the same minute at Friday Harbor, Washington (8:38 PM PST), and Apra Harbor, Guam (2:38 PM the next day). The small card shows daylight in Guam. Drag its right edge to four columns to see the sun and the waxing moon. Only the moon is up at Friday Harbor.
+
+| Small Apra Harbor card | Wide Apra Harbor card |
+| --- | --- |
+| ![Friday Harbor at night above a small daylight card for Apra Harbor](widget-small.png) | ![Wide cards with the moon at Friday Harbor and both sun and moon at Apra Harbor](widget-wide.png) |
+
+Turn Sky off in Settings. Both cards should refresh and keep their gradients while the sun and moon disappear. The sky follows the printed snapshot time even if Android delays the next refresh. On API 26–30 the launcher may show square corners because the layout's outline clipping requires API 31.
+
+`WidgetRenderingTest.fridayHarborSkyFollowsTheStampedInstantAtBothSizes` checks daylight, twilight and night at fixed times, including the darkening at the bottom of the card and the lit side of the moon.
+
 ## Coverage and refresh
 
 An online current station needs a saved uninterrupted prediction covering the requested widget span. A current fit must pass the same recipe and fit-window checks used in the app. The rendering tests use an expired Arran Rapids window and compatible and incompatible Johnstone Strait fits. Settings tests exercise station successors and selection by tide or current.
@@ -26,4 +38,4 @@ adb shell pidof io.openwaters.slackwater.android
 
 Confirm the PID changed and the station still offers “Remove from favorites.” Restore its original favorite state afterward.
 
-The device test `WidgetRenderingTest.widgetReadsCompleteFitOnBothSidesOfAtomicReplacement` renders Johnstone Strait Central through the widget’s AndroidPredictionRepository and RemoteViews using an isolated model directory. It pauses the writer after syncing a replacement current fit to a temporary file. The displayed speed matches the original fit while the new fit is staged and matches the replacement fit after publication. The curve is visible at both reads. All four widget rendering tests passed on API 37.
+The device test `WidgetRenderingTest.widgetReadsCompleteFitOnBothSidesOfAtomicReplacement` renders Johnstone Strait Central through the widget’s AndroidPredictionRepository and RemoteViews using an isolated model directory. It pauses the writer after syncing a replacement current fit to a temporary file. The displayed speed matches the original fit while the new fit is staged and matches the replacement fit after publication. The curve is visible at both reads.

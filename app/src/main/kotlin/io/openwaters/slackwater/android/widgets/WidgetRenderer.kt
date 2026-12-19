@@ -80,6 +80,11 @@ internal suspend fun renderStationWidget(
     views.setViewVisibility(R.id.widget_event, View.GONE)
     // A launcher can reuse the view, so each render sets or clears the description it last had.
     views.setContentDescription(R.id.widget_reading, null)
+    views.setImageViewBitmap(R.id.widget_sky, null)
+    if (wide) {
+        views.setViewVisibility(R.id.widget_sun, View.GONE)
+        views.setViewVisibility(R.id.widget_moon, View.GONE)
+    }
     if (identity == null) {
         val message = when {
             station != null -> R.string.card_unavailable
@@ -90,6 +95,7 @@ internal suspend fun renderStationWidget(
         return@withContext views
     }
     val prefs = preferences ?: ReadingPreferencesStore.get(context).preferences.first().getOrDefault(ReadingPreferences())
+    views.paintSky(identity, now, wide && prefs.showSky)
     val threshold = prefs.effectiveThresholdKn(identity.id)
     val span = widgetSpan(now, wide)
     val result = repository.load(identity.id, span, PredictionPurpose.WIDGET)
@@ -216,7 +222,7 @@ private fun Context.readingLine(reading: CardReading, prefs: ReadingPreferences,
 /** All sizes in a responsive update share one bitmap budget. Leave room for its RemoteViews data and stay below
  * the launcher's 1.5-screen ARGB bitmap limit even on small displays. */
 internal fun widgetBitmapScale(widthDp: Int, heightDp: Int, density: Float, screenWidth: Int, screenHeight: Int, variants: Int): Float {
-    val pixelBudget = (minOf(131_072L, screenWidth.toLong() * screenHeight) / variants).coerceAtLeast(1)
+    val pixelBudget = (minOf(131_072L, screenWidth.toLong() * screenHeight) / variants - SKY_PIXELS).coerceAtLeast(1)
     return minOf(density, sqrt(pixelBudget.toDouble() / (widthDp * heightDp)).toFloat())
 }
 
