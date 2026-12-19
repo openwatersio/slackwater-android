@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -62,6 +63,7 @@ internal fun TimelineCanvas(
     approximate: Boolean = false,
     showSky: Boolean = true,
     controlsVisible: Boolean = true,
+    pageScrolling: Boolean = false,
     onTarget: (Instant) -> Unit = {},
     onNow: () -> Unit = {},
     fixedWindow: Boolean = false,
@@ -432,6 +434,12 @@ internal fun TimelineCanvas(
                 native.restore()
             }
         }
+        var eventBounds by remember { mutableStateOf(Rect.Zero) }
+        var nowBounds by remember { mutableStateOf(Rect.Zero) }
+        if (showSky && sky != null && sky.planets.isNotEmpty()) {
+            val controls = if (controlsVisible) listOf(eventBounds, nowBounds).filterNot { it.isEmpty } else emptyList()
+            PlanetLayer(sky, width, 186f + extra, leadSize, controls, controlsVisible && !pageScrolling)
+        }
         Column(
             Modifier.align(Alignment.TopCenter).onSizeChanged { leadSize = it }.tourAnchor(TourStep.READ)
             .padding(top = 12.dp).clearAndSetSemantics { contentDescription = description },
@@ -496,9 +504,14 @@ internal fun TimelineCanvas(
             val pillTop = (112f + extra).dp
             ChartPillRow(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = pillTop, start = 8.dp, end = 8.dp),
+                onBounds = { event, jump ->
+                    eventBounds = event
+                    nowBounds = jump
+                },
+                top = pillTop.value,
                 nowOnLeft = selected > now,
                 hasCommentary = stop != null,
-                commentary = {
+                commentary = { inkBounds ->
                     if (stop != null) {
                         val duration = Duration.between(selected, stop.at).toMinutes().coerceAtLeast(0)
                         val countdown =
@@ -534,17 +547,17 @@ internal fun TimelineCanvas(
                             text,
                             resources.getString(R.string.chart_in, spoken, spokenDuration),
                             Modifier.testTag("detailCommentary"),
-                            pillInk,
+                            inkBounds, pillInk,
                         ) { onTarget(stop.at) }
                     }
                 },
-                now = {
+                now = { inkBounds ->
                     if (away) {
                         val word = resources.getString(R.string.chart_now)
                         ChartPill(
                             if (selected > now) "‹ $word" else "$word ›",
                             resources.getString(R.string.chart_return),
-                            Modifier.testTag("detailNow"),
+                            Modifier.testTag("detailNow"), inkBounds,
                             onClick = onNow,
                         )
                     }
@@ -570,18 +583,23 @@ private fun Modifier.bleed(side: Dp) = if (side == 0.dp) this else layout { meas
 @Composable
 private fun ChartPillRow(
     modifier: Modifier,
+    onBounds: (Rect, Rect) -> Unit,
+    top: Float,
     nowOnLeft: Boolean,
     hasCommentary: Boolean,
-    commentary: @Composable () -> Unit,
-    now: @Composable () -> Unit,
+    commentary: @Composable (Modifier) -> Unit,
+    now: @Composable (Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
+    // Only the painted pill obscures the sky. The rest of its 48 dp touch target is transparent.
+    var eventInk by remember { mutableStateOf(IntSize.Zero) }
+    var jumpInk by remember { mutableStateOf(IntSize.Zero) }
     // Scrubber §10 caps the pills at the first accessibility size while the reading keeps scaling.
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
         Layout(
             content = {
-                Box { commentary() }
-                Box { now() }
+                Box { commentary(Modifier.onSizeChanged { eventInk = it }) }
+                Box { now(Modifier.onSizeChanged { jumpInk = it }) }
             },
             modifier = modifier,
         ) { children, constraints ->
@@ -597,9 +615,18 @@ private fun ChartPillRow(
             val center = (width - event.width) / 2
             val x = if (nowOnLeft) maxOf(center, edge) else minOf(center, width - edge - event.width)
             layout(width, height) {
+                val jumpX = if (nowOnLeft) 0 else width - jump.width
+                fun bounds(left: Int, buttonWidth: Int, ink: IntSize): Rect {
+                    if (buttonWidth == 0) return Rect.Zero
+                    val unit = density.density
+                    val start = 8 + (left + (buttonWidth - ink.width) / 2) / unit
+                    val y = top + (height - ink.height) / 2 / unit
+                    return Rect(start, y, start + ink.width / unit, y + ink.height / unit)
+                }
+                onBounds(bounds(x, event.width, eventInk), bounds(jumpX, jump.width, jumpInk))
                 event.place(x, (height - event.height) / 2)
                 // The time axis always advances to the right, including in RTL.
-                jump.place(if (nowOnLeft) 0 else width - jump.width, (height - jump.height) / 2)
+                jump.place(jumpX, (height - jump.height) / 2)
             }
         }
     }
@@ -610,6 +637,7 @@ private fun ChartPill(
     text: String,
     spoken: String,
     modifier: Modifier,
+    inkBounds: Modifier,
     ink: Color = Color.White,
     onClick: () -> Unit
 ) {
@@ -621,7 +649,7 @@ private fun ChartPill(
     ) {
         Text(
             text,
-            Modifier.background(Color(0xc0253951), CircleShape)
+            inkBounds.background(Color(0xc0253951), CircleShape)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             color = ink,
             fontSize = 13.sp,

@@ -157,7 +157,7 @@ internal fun DetailTour(
         if (!tour.armed) return@LaunchedEffect
         val state = timeline.state
         val coverage = state.coverage.start..state.coverage.end
-        // The sky steps point at bodies the strip draws only with Sun, moon and stars on.
+        // The sky steps point at bodies the strip draws only with Sun, moon, stars and planets on.
         // Replay commits the sky preference before opening this page. Read it before claiming the tour,
         // including when the detail observer still has its previous value.
         val sky = !talkBack && (preferences.preferences.first().getOrNull()?.showSky ?: showSky)

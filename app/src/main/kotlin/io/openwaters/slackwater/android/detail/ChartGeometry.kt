@@ -205,13 +205,6 @@ internal class ChartDrawing(
         c.drawRect(paintLeft, -rise, paintRight, floor, pen); pen.shader = null
         if (!bodies) return
         val bodyLayer = c.saveLayer(0f, -rise, width, horizon + 30, null)
-        fun cx(body: SkyBody, r: Float): Float {
-            val px = (body.x * (width + 2 * r) - r).toFloat()
-            if (!body.hold || body.altitude <= 0 || width < 4 * r) return px
-            val inset = r * (3 * (body.altitude / 10).coerceAtMost(1.0) - 1).toFloat()
-            return px.coerceIn(inset, width - inset)
-        }
-
         fun cy(body: SkyBody) = horizon - (3 * body.altitude).toFloat()
         for ((index, star) in sky.stars.withIndex()) disc(
             (star.body.x * width).toFloat(),
@@ -225,7 +218,7 @@ internal class ChartDrawing(
                 ) * ((star.body.altitude + 10) / 50).coerceIn(0.0, 1.0)
             )
         )
-        val sx = cx(sky.sun, 8f);
+        val sx = sky.sun.centerX(width, 8f);
         val sy = cy(sky.sun)
         if (sky.sun.altitude > -9) {
             pen.shader = RadialGradient(
@@ -238,7 +231,7 @@ internal class ChartDrawing(
             )
             disc(sx, sy, 27f, paper); pen.shader = null; disc(sx, sy, 8f, 0xfff0c860.toInt())
         }
-        var mx = cx(sky.moon, 11f);
+        var mx = sky.moon.centerX(width, 11f);
         var my = cy(sky.moon)
         if (sky.obscuration > 0) {
             val angle = atan2(my - sy, mx - sx)

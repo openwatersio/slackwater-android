@@ -1,5 +1,10 @@
 package io.openwaters.slackwater.android.detail
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.res.stringResource
+import io.openwaters.slackwater.android.R
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -21,6 +26,10 @@ import io.openwaters.slackwater.android.core.station.StationKind
 import io.openwaters.slackwater.android.core.timeline.SkyBody
 import io.openwaters.slackwater.android.core.timeline.SkyFrame
 import io.openwaters.slackwater.android.core.timeline.SkyStar
+import io.openwaters.slackwater.android.core.timeline.TimelineWindow
+import io.openwaters.slackwater.android.core.timeline.timelineDays
+import kotlinx.coroutines.runBlocking
+import java.time.ZoneId
 import java.time.Instant
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -116,5 +125,58 @@ class ChartSkyOffTest {
             val corner = compose.onNodeWithTag("skyOffPlot").captureToImage().toPixelMap()[4, 4]
             corner.blue > 0.4f && corner.blue > corner.red + 0.25f
         }
+    }
+
+    @Test fun dawnVenusClearsTheLeadAndSunrisePill() = dawnVenus(withSunrise = true)
+
+    @Test fun dawnVenusGainsItsNameAtRestWhereThereIsRoom() = dawnVenus(withSunrise = false)
+
+    private fun dawnVenus(withSunrise: Boolean) {
+        val dawn = Instant.parse("2026-12-04T15:30:00Z")
+        val station = StationIdentity(StationId("noaa/9449880"), "Friday Harbor", "", 48.545, -123.013, StationKind.Tide, timezone = "America/Los_Angeles")
+        val points = (-6..6).map { TidePoint(dawn.plusSeconds(it * 3600L), 1.0 + it * 0.05) }
+        val series = PredictionSeries.Tide(points, points.map { TideRatePoint(it.time, 0.05) }, emptyList())
+        val days = runBlocking {
+            timelineDays(station, ZoneId.of(station.timezone), TimelineWindow(points.first().time, points.last().time))
+        }
+        // Keep the same lunar arc in both layouts. Without a sun event there is no commentary pill below Venus.
+        val chartDays = if (withSunrise) days else days.map { it.copy(sunrise = null, sunset = null) }
+        val scrolling = mutableStateOf(true)
+        val rested = mutableStateOf(true)
+        val enabled = mutableStateOf(true)
+        lateinit var venus: String
+        compose.setContent {
+            venus = stringResource(R.string.planet_venus)
+            Box(Modifier.width(390.dp)) {
+                TimelineCanvas(station, series, chartDays, dawn, dawn, showSky = enabled.value,
+                    controlsVisible = rested.value, pageScrolling = scrolling.value)
+            }
+        }
+        val chart = compose.onNodeWithTag("detailSkyReady")
+        compose.waitUntil(60_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("detailSkyReady"))
+            .fetchSemanticsNodes().isNotEmpty() }
+        val dot = compose.onNodeWithContentDescription(venus)
+        dot.assertIsDisplayed()
+        val moving = chart.captureToImage().toPixelMap()
+        fun changedPixels(): Int {
+            val current = chart.captureToImage().toPixelMap()
+            var count = 0
+            for (y in 0 until moving.height / 3) for (x in 0 until moving.width) {
+                if (current[x, y] != moving[x, y]) count++
+            }
+            return count
+        }
+        scrolling.value = false
+        dot.assertIsDisplayed()
+        if (withSunrise) {
+            compose.onNodeWithTag("detailCommentary").assertIsDisplayed()
+        } else {
+            assertTrue("name at rest", changedPixels() > 10)
+        }
+        rested.value = false
+        dot.assertIsDisplayed()
+        if (!withSunrise) assertTrue("no name during scrub", changedPixels() == 0)
+        enabled.value = false
+        dot.assertDoesNotExist()
     }
 }

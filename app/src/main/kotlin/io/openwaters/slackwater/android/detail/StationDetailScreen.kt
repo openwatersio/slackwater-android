@@ -243,7 +243,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     DetailFeedback(station, null, link)
                 }
                 detail == null -> MissingPredictions(station, metadata, model)
-                else -> DetailContent(station, detail, prefs, repository, downloads, revision, metadata, moon, pageTop, page.scheduleModifier(scroll),
+                else -> DetailContent(station, detail, scroll.isScrollInProgress, prefs, repository, downloads, revision, metadata, moon, pageTop, page.scheduleModifier(scroll),
                     related = { DetailRelated(station, metadata, model, onOpen, nearby = false, now = clock) }) {
                     page.cancelRestore()
                     picker = it.toString()
@@ -278,7 +278,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
 }
 
 @Composable
-private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs: ReadingPreferences,
+private fun DetailContent(station: StationIdentity, detail: LoadedDetail, scrolling: Boolean, prefs: ReadingPreferences,
                           repository: PredictionRepository, downloads: OnlineGateDownloads, revision: Long, metadata: DetailMetadata?, moon: MoonIllumination?, pageTop: androidx.compose.ui.unit.Dp, scheduleModifier: Modifier, related: @Composable () -> Unit, pick: (LocalDate) -> Unit) {
     val timeline = detail.timeline
     val state = timeline.state
@@ -337,7 +337,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
             speedUnit = SpeedUnitKind.valueOf(prefs.speedUnit.name), bearingDegrees = prefs.setFormat == SetFormat.DEGREES,
             approximate = cap == StationCapabilities.BOUNDED_CURRENT || cap == StationCapabilities.PROVISIONAL_CURRENT,
             chartModel = detail.ready.chartModel, modelYear = state.now.atZone(timeline.zone).year,
-            showSky = prefs.showSky, fixedWindow = timeline.mode != TimelineMode.CONTINUOUS,
+            pageScrolling = scrolling, showSky = prefs.showSky, fixedWindow = timeline.mode != TimelineMode.CONTINUOUS,
             observations = observed?.points.orEmpty(),
             parked = parked?.epochSecond?.div(60) == state.selected.epochSecond / 60, bleed = PagePadding, paintStart = sideInsets.calculateStartPadding(direction),
             paintEnd = sideInsets.calculateEndPadding(direction), pageTop = pageTop, controlsVisible = state.pillsVisible, onTarget = timeline::jump, onNow = { timeline.dispatch(TimelineAction.Now(Instant.now())) })
