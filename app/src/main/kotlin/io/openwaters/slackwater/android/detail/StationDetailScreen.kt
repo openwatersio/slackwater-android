@@ -97,14 +97,19 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
     }
     DisposableEffect(Unit) { onDispose { loaded?.timeline?.close() } }
     val gate = metadata?.gate?.online == true
-    val coverage = if (gate) onlineCoverageOrNull(id, revision) else emptyList()
+    val coverage = if (gate && station != null) onlineCoverageOrNull(station.id, revision) else emptyList()
     val saved = coverage.orEmpty()
     val checkingGate = station?.kind == StationKind.CanadianCurrent && (metadata == null || coverage == null)
     val sessionNow = loaded?.timeline?.state?.now ?: reloadAt ?: clock
     val anchorDay = restoredDay?.let(LocalDate::parse)
         ?: (restoredTime?.let(Instant::parse) ?: sessionNow).atZone(zone).toLocalDate()
-    val requestedAnchor = loaded?.timeline?.state?.takeIf { it.awaitingCoverage }?.onlineDayRequested
-    val onlineEnd = knownEnds[id] ?: temporaryOnlineEnd(saved, requestedAnchor ?: anchorDay, zone, sessionNow)
+    val confirmedEnd = station?.id?.let { knownEnds[it] }
+    val current = loaded?.timeline
+    val requestedAnchor = current?.missingDay ?: current?.state?.onlineDayRequested
+    val pageDay = requestedAnchor ?: current?.state?.anchor ?: anchorDay
+    val onlineEnd = temporaryOnlineEnd(saved, pageDay, zone, sessionNow) ?: confirmedEnd
+    val pageWindow = TimelineWindow.online(pageDay, zone, onlineEnd)
+    val pageReady = saved.any { pageWindow.start in it && pageWindow.end in it }
     LaunchedEffect(station, revision, reloadAt, pickerRevision, onlineEnd, checkingGate) {
         if (checkingGate) { loading = true; return@LaunchedEffect }
         if (station == null || !live) { loading = resolved == null; return@LaunchedEffect }
@@ -150,13 +155,15 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
     val timeline = detail?.timeline
     DetailHinge(timeline)
     if (timeline != null && station != null) {
-        LaunchedEffect(timeline, onlineEnd) { timeline.onlineEnd = onlineEnd }
-        DetailTimelineEffects(timeline, station, prefs.effectiveThresholdKn(station.id), prefs.showSky, online) { day ->
-            // The fetch may learn the known end; the strip reads it before it looks for the week's block again.
-            downloads.fetch(station.id, day).also { covered ->
-                if (covered) timeline.onlineEnd = downloads.knownEnds.value[station.id]
+        LaunchedEffect(timeline, onlineEnd, requestedAnchor, pageReady) {
+            timeline.onlineEnd = onlineEnd
+            // Coverage can arrive after a failed request, or from another download.
+            if (requestedAnchor != null && pageReady && timeline.missingDay == requestedAnchor) {
+                timeline.dispatch(TimelineAction.PickDay(requestedAnchor))
             }
         }
+        DetailTimelineEffects(timeline, station, prefs.effectiveThresholdKn(station.id), prefs.showSky, online,
+            pageReady = pageReady) { day -> downloads.fetch(station.id, day) }
         LaunchedEffect(timeline) {
             snapshotFlow { timeline.state }.collect { state ->
                 if (state.viewport > 0.0 && state.motion != TimelineMotion.INITIAL_POSITIONING) {
@@ -167,26 +174,24 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
             }
         }
     }
-    val today = (timeline?.state?.now ?: clock).atZone(zone).toLocalDate()
+    val validityNow = timeline?.state?.now ?: clock
+    val today = validityNow.atZone(zone).toLocalDate()
     val requestedDay = timeline?.missingDay ?: restoredDay?.let(LocalDate::parse)
         ?: (restoredTime?.let(Instant::parse) ?: clock).atZone(zone).toLocalDate()
     val gateId = station?.id?.takeIf { gate }
     val missing = gate && !checkingGate && !loading && (detail == null || timeline?.missingDay != null)
     var retry by remember(id, requestedDay) { mutableIntStateOf(0) }
-    val refreshDay = if (onlineEnd != null && knownEnds[id] == null) anchorDay else today
+    val refreshDay = if (timeline?.predictionEnd != null && timeline.predictionEnd != confirmedEnd) timeline.state.anchor else today
     LaunchedEffect(gateId, refreshDay, online, detail != null) {
         if (gateId != null && online && detail != null) downloads.refreshIfStale(gateId, refreshDay)
     }
     LaunchedEffect(gateId, missing, requestedDay, retry, online) {
         if (gateId != null && missing && online) {
-            val covered = downloads.fetch(gateId, requestedDay, manual = retry > 0)
-            if (covered && timeline?.missingDay == requestedDay) {
-                timeline.onlineEnd = downloads.knownEnds.value[gateId]
-                timeline.dispatch(TimelineAction.PickDay(requestedDay))
-            }
+            downloads.fetch(gateId, requestedDay, manual = retry > 0)
             if (requestedDay != today) downloads.refreshIfStale(gateId, today)
         }
     }
+    val through = displayedThrough(saved, today, zone, confirmedEnd, timeline?.predictionEnd.takeUnless { missing }, validityNow)
     var picker by rememberStationDialog<String?>(null)
     fun pickDay(day: LocalDate) {
         if (timeline != null) timeline.dispatch(TimelineAction.PickDay(day))
@@ -232,7 +237,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                 missing -> {
                     if (saved.isNotEmpty()) ScheduleWeekBar(requestedDay, requestedDay.plusDays(6), clock, zone,
                         choose = { picker = requestedDay.toString() }, change = { pickDay(requestedDay.plusWeeks(it.toLong())) })
-                    OnlineGateStatus(downloads, station.id, requestedDay, today, zone, revision, online,
+                    OnlineGateStatus(downloads, station.id, requestedDay, today, through, online,
                         explanation = { GateExplanation(metadata?.gate, prefs.speedUnit) }, retry = { retry++ }) {
                         val now = Instant.now()
                         if (timeline != null) timeline.dispatch(TimelineAction.Now(now))
@@ -252,7 +257,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     DetailFeedback(station, null, link)
                 }
                 detail == null -> MissingPredictions(station, metadata, model)
-                else -> DetailContent(station, detail, prefs, repository, downloads, saved, revision, metadata, moon, pageTop, page.scheduleModifier(scroll),
+                else -> DetailContent(station, detail, prefs, repository, downloads, through, pageReady, revision, metadata, moon, pageTop, page.scheduleModifier(scroll),
                     related = { DetailRelated(station, metadata, model, onOpen, nearby = false, now = clock) }) {
                     page.cancelRestore()
                     picker = it.toString()
@@ -267,7 +272,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
                     }
                     // The source sentence sits with the station's other source rows rather than under the notice
                     // (#304). A gate waiting on its download still shows none (detail §12.3).
-                    StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, zone, revision, onlineEnd,
+                    StationDetails(station, metadata, detail?.ready, prefs.speedUnit, today, saved, through,
                         provenance = if (!footer) null else { {
                             DetailProvenance(station, metadata, detail?.ready, metadata?.currentReferenceName
                                 ?: metadata?.reference?.let { data?.stations?.get(StationId(it))?.name }, prefs.speedUnit,
@@ -288,7 +293,7 @@ private fun StationDetailBody(model: StationListModel, id: StationId, clock: Ins
 
 @Composable
 private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs: ReadingPreferences,
-                          repository: PredictionRepository, downloads: OnlineGateDownloads, saved: List<TimeSpan>, revision: Long, metadata: DetailMetadata?, moon: MoonIllumination?, pageTop: androidx.compose.ui.unit.Dp, scheduleModifier: Modifier, related: @Composable () -> Unit, pick: (LocalDate) -> Unit) {
+                          repository: PredictionRepository, downloads: OnlineGateDownloads, through: LocalDate?, pageReady: Boolean, revision: Long, metadata: DetailMetadata?, moon: MoonIllumination?, pageTop: androidx.compose.ui.unit.Dp, scheduleModifier: Modifier, related: @Composable () -> Unit, pick: (LocalDate) -> Unit) {
     val timeline = detail.timeline
     val state = timeline.state
     val series = timeline.series
@@ -336,10 +341,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         val sideInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()
         val direction = LocalLayoutDirection.current
         val confirmed by downloads.knownEnds.collectAsState()
-        val forward = state.onlineDayRequested?.takeIf { day ->
-            val window = TimelineWindow.online(day, timeline.zone, confirmed[station.id])
-            day > state.anchor && saved.none { window.start in it && window.end in it }
-        }
+        val forward = state.onlineDayRequested?.takeIf { it > state.anchor && !pageReady }
         val predictionEnd = timeline.predictionEnd ?: state.coverage.end.takeIf { forward != null }
         val atEdge = state.atPredictionEnd(predictionEnd)
         val rotaryChart = rememberRotaryChart((series as? PredictionSeries.Current)?.rotary == true, prefs.rotaryChart)
@@ -374,16 +376,15 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         }
         if (timeline.mode == TimelineMode.ONLINE) {
             val today = state.now.atZone(timeline.zone).toLocalDate()
-            OnlineGateValidity(downloads, station.id, today, timeline.zone, saved, timeline.predictionEnd)
+            val actionDay = forward ?: state.anchor.takeIf { timeline.predictionEnd != null && confirmed[station.id] != timeline.predictionEnd } ?: today
+            OnlineGateValidity(downloads, station.id, today, through, actionDay)
             state.onlineDayRequested?.takeUnless { atEdge }?.let { day ->
                 val online by downloads.online.collectAsState()
                 val scope = rememberCoroutineScope()
-                OnlineGateStatus(downloads, station.id, day, today, timeline.zone, revision, online, retry = {
+                OnlineGateStatus(downloads, station.id, day, today, through, online, retry = {
                     val generation = timeline.state.generation
                     scope.launch {
                         if (downloads.fetch(station.id, day, manual = true) && timeline.state.generation == generation && timeline.state.onlineDayRequested == day) {
-                            // The fetch may learn the known end; the strip asks for the window it gives.
-                            timeline.onlineEnd = downloads.knownEnds.value[station.id]
                             timeline.online(day, generation)
                         }
                     }

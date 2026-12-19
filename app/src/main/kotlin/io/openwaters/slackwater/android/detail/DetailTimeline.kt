@@ -56,11 +56,13 @@ internal class DetailTimeline(
         get() = endState
         set(value) { controller.onlineEnd = value; endState = value }
 
+    private var publishedEnd by mutableStateOf(controller.onlineEnd)
+
     /** Fog marks the last visible sample regardless of whether its cutoff is confirmed. */
     val predictionEnd: Instant?
         get() = when (mode) {
             TimelineMode.PREVIEW -> state.coverage.end
-            TimelineMode.ONLINE -> onlineEnd?.takeIf { it == state.coverage.end }
+            TimelineMode.ONLINE -> publishedEnd?.takeIf { it == state.coverage.end }
             TimelineMode.CONTINUOUS -> null
         }
 
@@ -101,9 +103,11 @@ internal class DetailTimeline(
         }
         if (state.motion == TimelineMotion.DRAG) return
         pendingPage = null
+        if (page.window.end < TimelineWindow.fixed(page.day, zone).end) onlineEnd = page.window.end
         controller.dispatch(TimelineAction.OnlineBlock(page.day, page.window))
         sync()
         if (state.coverage == page.window) {
+            publishedEnd = onlineEnd
             series = page.series
             days = page.days
         }
@@ -148,11 +152,26 @@ internal class DetailTimeline(
             // A fetch can learn the gate's known end, which shortens the window this day asks for.
             window = controller.anchorWindow(day)
             val span = TimeSpan(window.start, window.end)
-            return withContext(Dispatchers.IO) {
-                repository.load(station.id, span, PredictionPurpose.DISPLAY).onlineTimelineBlock(TimelineWindow(span.start, span.end))
+            val result = withContext(Dispatchers.IO) {
+                repository.load(station.id, span, PredictionPurpose.DISPLAY)
             }
+            result.onlineTimelineBlock(window)?.let { return it }
+            if (closed || state.generation != generation || state.onlineDayRequested != day) return null
+            // A picker can finish this read before Compose observes the requested day.
+            val spans = when (result) {
+                is PredictionResult.Ready -> listOf(result.coverage)
+                is PredictionResult.Disjoint -> result.blocks.map { it.coverage }
+                is PredictionResult.Unavailable -> return null
+            }
+            val end = temporaryOnlineEnd(spans, day, zone, state.now) ?: return null
+            window = TimelineWindow.online(day, zone, end)
+            return result.onlineTimelineBlock(window)
         }
-        val block = readBlock() ?: if (fetch?.invoke(day) == true) readBlock() else null
+        val block = readBlock() ?: if (fetch != null) {
+            // Failed confirmation can still leave a usable saved block.
+            fetch(day)
+            readBlock()
+        } else null
         val chrome = block?.let { fixedDays(station, zone, window) }
         if (closed || state.generation != generation || state.onlineDayRequested != day) return
         if (block == null) {
@@ -212,7 +231,7 @@ private suspend fun fixedDays(station: StationIdentity, zone: ZoneId, window: Ti
     withContext(Dispatchers.Default) { timelineDays(station, zone, window) }
 
 @Composable
-internal fun DetailTimelineEffects(timeline: DetailTimeline, station: StationIdentity, thresholdKnots: Double, showSky: Boolean, onlineAvailable: Boolean = false, fetch: (suspend (LocalDate) -> Boolean)? = null) {
+internal fun DetailTimelineEffects(timeline: DetailTimeline, station: StationIdentity, thresholdKnots: Double, showSky: Boolean, onlineAvailable: Boolean = false, pageReady: Boolean = false, fetch: (suspend (LocalDate) -> Boolean)? = null) {
     val state = timeline.state
     val series = timeline.series
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -265,20 +284,21 @@ internal fun DetailTimelineEffects(timeline: DetailTimeline, station: StationIde
         try { timeline.refresh() } catch (e: CancellationException) { throw e }
         catch (_: Exception) { /* A failed neighbor leaves the published strip reachable. */ }
     }
-    if (timeline.mode == TimelineMode.ONLINE) OnlineTimelineRequests(timeline, onlineAvailable, fetch)
+    if (timeline.mode == TimelineMode.ONLINE) OnlineTimelineRequests(timeline, onlineAvailable, pageReady, fetch)
 }
 
 @Composable
-internal fun OnlineTimelineRequests(timeline: DetailTimeline, available: Boolean, fetch: (suspend (LocalDate) -> Boolean)?) {
+internal fun OnlineTimelineRequests(timeline: DetailTimeline, available: Boolean, pageReady: Boolean = false, fetch: (suspend (LocalDate) -> Boolean)?) {
     val online by rememberUpdatedState(available)
     val transfer by rememberUpdatedState(fetch)
+    val ready by rememberUpdatedState(pageReady)
     LaunchedEffect(timeline) {
         val transfers = mutableMapOf<LocalDate, Deferred<Boolean>>()
         // A gesture can supersede publication while the same transfer still supplies a later request.
         val owner = this
         // The known end is part of the key: a new or lifted end changes the window a day asks for.
-        data class Ask(val day: LocalDate?, val generation: Long, val connected: Boolean, val end: Instant?)
-        snapshotFlow { Ask(timeline.state.onlineDayRequested, timeline.state.generation, online, timeline.onlineEnd) }
+        data class Ask(val day: LocalDate?, val generation: Long, val connected: Boolean, val end: Instant?, val covered: Boolean)
+        snapshotFlow { Ask(timeline.state.onlineDayRequested, timeline.state.generation, online, timeline.onlineEnd, ready) }
             .collectLatest { (day, generation, connected) ->
                 if (day != null) try {
                     timeline.online(day, generation) {

@@ -32,7 +32,7 @@ import io.openwaters.slackwater.android.stations.*
 import io.openwaters.slackwater.android.data.SpeedUnit
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import io.openwaters.slackwater.android.core.prediction.TimeSpan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -136,13 +136,12 @@ internal fun DetailRelated(station: StationIdentity, meta: DetailMetadata?, mode
 
 @Composable
 internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, ready: PredictionResult.Ready?,
-                            speedUnit: SpeedUnit, today: LocalDate, zone: ZoneId, revision: Long,
-                            onlineEnd: java.time.Instant? = null, provenance: (@Composable () -> Unit)? = null) {
+                            speedUnit: SpeedUnit, today: LocalDate, saved: List<TimeSpan>,
+                            through: LocalDate?, provenance: (@Composable () -> Unit)? = null) {
     var expanded by rememberSaveable(station.id.value) { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.detail_details)) }
     if (!expanded) return
     val online = meta?.gate?.online == true
-    val saved = if (online) onlineCoverage(station.id, revision) else emptyList()
     val method = when (ready?.capabilities) {
         StationCapabilities.DERIVED_TIMING -> R.string.detail_derived
         StationCapabilities.ONLINE_CURRENT, StationCapabilities.TIDE_PREVIEW -> R.string.detail_official
@@ -167,7 +166,7 @@ internal fun StationDetails(station: StationIdentity, meta: DetailMetadata?, rea
     if (online) {
         GateExplanation(meta?.gate, speedUnit)
         if (saved.isEmpty()) Text(stringResource(R.string.card_not_downloaded), Modifier.testTag("online-detail-download-status"))
-        else OnlineValidity(savedThrough(saved, today, zone, onlineEnd), today)
+        else OnlineValidity(through, today)
     }
     if (meta?.datum != null) Text(stringResource(R.string.detail_datum_note))
     if (station.kind == StationKind.DerivedGate) {

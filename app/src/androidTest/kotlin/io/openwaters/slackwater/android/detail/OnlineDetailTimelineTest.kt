@@ -31,8 +31,8 @@ class OnlineDetailTimelineTest {
                 PredictionResult.Ready(id, span, "CHS", StationCapabilities.ONLINE_CURRENT, series)
             else PredictionResult.Unavailable(PredictionResult.Reason.OUTSIDE_COVERAGE)
     }
-    private fun timeline() = DetailTimeline(TimelineController(now, zone, window, 360.0, TimelineMode.ONLINE,
-        initialSelection = now, reduceMotion = true), null, repository, station, zone, series, emptyList())
+    private fun timeline(source: PredictionRepository = repository) = DetailTimeline(TimelineController(now, zone, window, 360.0, TimelineMode.ONLINE,
+        initialSelection = now, reduceMotion = true), null, source, station, zone, series, emptyList())
 
     @Test fun nowSupersedesFetchAlreadyInFlight() = runBlocking {
         val timeline = timeline()
@@ -123,5 +123,59 @@ class OnlineDetailTimelineTest {
         timeline.dispatch(TimelineAction.Now(now))
         assertNull(timeline.missingDay)
         assertEquals(today, timeline.state.anchor)
+    }
+
+    @Test fun independentlySavedWeekPublishesWithoutAnotherGesture() {
+        val timeline = timeline()
+        val available = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            OnlineTimelineRequests(timeline, available = true, pageReady = available.value) {
+                entered.complete(Unit)
+                finished.await()
+                false
+            }
+        }
+        compose.runOnIdle { timeline.dispatch(TimelineAction.PickDay(next)) }
+        compose.waitUntil(10_000) { entered.isCompleted }
+        compose.runOnIdle {
+            saved = true
+            available.value = true
+        }
+        compose.waitUntil(10_000) { timeline.state.anchor == next }
+        finished.complete(Unit)
+        compose.runOnIdle { assertNull(timeline.missingDay) }
+    }
+
+    @Test fun pickerReadsPartialBlockBeforeCompositionOrAfterFailedConfirmation() = runBlocking {
+        val end = next.atStartOfDay(zone).toInstant().plusSeconds(3600)
+        for (initiallySaved in listOf(true, false)) {
+            saved = initiallySaved
+            val timeline = timeline(object : PredictionRepository {
+                override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) =
+                    if (saved) PredictionResult.Ready(id, TimeSpan(span.start, end), "CHS",
+                        StationCapabilities.ONLINE_CURRENT, series)
+                    else PredictionResult.Unavailable(PredictionResult.Reason.OUTSIDE_COVERAGE)
+            })
+            if (initiallySaved) timeline.onlineEnd = next.plusWeeks(2).atStartOfDay(zone).toInstant()
+            timeline.dispatch(TimelineAction.PickDay(next))
+            timeline.online(next, timeline.state.generation) {
+                assertFalse(initiallySaved)
+                saved = true
+                false
+            }
+            assertNull(timeline.missingDay)
+            assertEquals(next, timeline.state.anchor)
+            assertEquals(end, timeline.predictionEnd)
+        }
+    }
+
+    @Test fun backwardRequestKeepsThePublishedEdgeUntilReplacement() {
+        val end = now.plusSeconds(86400)
+        val timeline = DetailTimeline(TimelineController(now, zone, TimelineWindow.online(today, zone, end),
+            360.0, TimelineMode.ONLINE, initialSelection = now, reduceMotion = true, onlineEnd = end),
+            null, repository, station, zone, series, emptyList())
+        timeline.dispatch(TimelineAction.PickDay(today.minusWeeks(2)))
+        timeline.onlineEnd = null
+        assertEquals(end, timeline.predictionEnd)
     }
 }

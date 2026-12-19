@@ -47,6 +47,6 @@ fun temporaryOnlineEnd(blocks: List<TimeSpan>, day: LocalDate, zone: ZoneId, now
     val midnight = day.atStartOfDay(zone).toInstant()
     val required = if (day == now.atZone(zone).toLocalDate()) now else midnight
     return blocks.firstOrNull {
-        window.start in it && required in it && it.end > midnight && it.end < window.end
+        window.start in it && required in it && it.end < window.end
     }?.end
 }
