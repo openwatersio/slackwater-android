@@ -9,14 +9,16 @@ data class SkyBody(
     val x: Double,
     val altitude: Double,
     val hold: Boolean = false,
-    val facesSouth: Boolean = false
+    val facesSouth: Boolean = false,
+    val azimuth: Double = 0.0
 )
 
 data class SkyStar(val body: SkyBody, val magnitude: Double)
 /** [limbDegrees] is [moonTiltDegrees]: the Moon's lit limb as seen, the same angle the Moon tile and sheet draw. */
 data class SkyFrame(
     val sun: SkyBody, val moon: SkyBody, val phase: Double, val limbDegrees: Double,
-    val obscuration: Double, val umbra: Double, val wash: Double, val stars: List<SkyStar>
+    val obscuration: Double, val umbra: Double, val wash: Double, val stars: List<SkyStar>,
+    val planets: List<SkyPlanet> = emptyList()
 )
 
 class SkyScene(
@@ -94,7 +96,7 @@ class SkyScene(
         val right = arc?.let { coordinate(it.rise, south) } ?: 180.0
         val x = if (right > left) (coordinate(pos.azDeg, south) - left) / (right - left)
         else 0.5 + coordinate(pos.azDeg, south) / 360
-        return SkyBody(x, pos.altDeg, arc != null && !arc.circumpolar, south)
+        return SkyBody(x, pos.altDeg, arc != null && !arc.circumpolar, south, pos.azDeg)
     }
 
     private fun fraction(at: Instant, a: Instant?, peak: Instant, b: Instant?): Double {
@@ -123,7 +125,7 @@ class SkyScene(
         } else emptyList()
 
     /** With [stars] off the frame carries no star field, for a caller that places it separately. */
-    fun frame(at: Instant, stars: Boolean = true): SkyFrame? {
+    fun frame(at: Instant, stars: Boolean = true, showPlanets: Boolean = true): SkyFrame? {
         if (at < first || at > last) return null
         val sunArc = nearest(sunArcs, at)
         val sun = body(sunAltAz(at, observer), sunArc)
@@ -140,11 +142,25 @@ class SkyScene(
             obscuration,
             lun?.let { it.magUmbral * fraction(at, it.u1, it.peak, it.u4) } ?: 0.0,
             lun?.let { min(1.0, it.magPenumbral) * fraction(at, it.p1, it.peak, it.p4) } ?: 0.0,
-            field)
+            field,
+            if (showPlanets) planets(at, sun.altitude + (-9 - sun.altitude) * obscuration.pow(4), sunArc) else emptyList()
+        )
+    }
+
+    private fun planets(at: Instant, light: Double, arc: Arc?): List<SkyPlanet> {
+        if (light >= 0) return emptyList()
+        return nakedEyePlanets.mapNotNull { id ->
+            val position = planetAltAz(id, at, observer)
+            if (position.altDeg <= 0) return@mapNotNull null
+            val illumination = planetIllumination(id, at)
+            val opacity = planetOpacity(light, position.altDeg, illumination.elongationDeg, illumination.magnitude)
+            if (opacity < 0.2) null else SkyPlanet(id, body(position, arc, north), illumination.magnitude, opacity)
+        }.sortedBy { it.magnitude }
     }
 
     // J2000 rows from the Yale Bright Star Catalog via d3-celestial and the pinned iOS stars.json.
     private companion object {
+        val nakedEyePlanets = listOf(Planet.MERCURY, Planet.VENUS, Planet.MARS, Planet.JUPITER, Planet.SATURN)
         val brightStars by lazy {
             requireNotNull(SkyScene::class.java.getResourceAsStream("/io/openwaters/slackwater/android/core/timeline/bright-stars.csv")).bufferedReader()
                 .useLines { lines ->
