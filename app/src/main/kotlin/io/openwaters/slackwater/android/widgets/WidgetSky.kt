@@ -28,20 +28,24 @@ import io.openwaters.slackwater.android.detail.drawMoon
 import io.openwaters.slackwater.android.detail.phaseIndex
 import io.openwaters.slackwater.android.detail.skyColors
 import java.time.Instant
+import kotlin.math.sqrt
 
 private const val HEIGHT = 256
-private const val DISC = 32
-// Before API 31 the host cannot clip the column, but sends at most two orientations.
+// Before API 31 XML clipToOutline is ignored. Only two orientations share the bitmap budget.
 private fun skyWidth(api: Int) = if (api >= 31) 1 else 48
-internal fun skyPixels(api: Int) = skyWidth(api) * HEIGHT + 2 * DISC * DISC
+internal fun skyPixels(api: Int) = skyWidth(api) * HEIGHT
 
-internal fun RemoteViews.paintSky(context: Context, station: StationIdentity, at: Instant, card: WidgetSize, bodies: Boolean) {
+// Even with both bodies up, leave three quarters of the remaining pixels for the graph.
+internal fun bodySize(remaining: Int, density: Float): Int =
+    minOf(16 * density, sqrt(remaining.coerceAtLeast(0).toFloat() / 8)).toInt().coerceAtLeast(1)
+
+internal fun RemoteViews.paintSky(context: Context, station: StationIdentity, at: Instant, card: WidgetSize, bodies: Boolean, budget: Int): Int {
     val observer = Observer(station.latitude, station.longitude)
     val altitude = try {
         sunAltAz(at, observer).altDeg
     } catch (_: AlmanacOutOfRangeException) {
         // All three Almanac calls accept the same dates. Leave the plain card and its reading intact.
-        return
+        return 0
     }
     val (top, bottom) = skyColors(altitude)
     val width = skyWidth(Build.VERSION.SDK_INT)
@@ -57,19 +61,28 @@ internal fun RemoteViews.paintSky(context: Context, station: StationIdentity, at
     gradient(top, bottom)
     gradient(0x0005122a, 0xcc05122a.toInt())
     setImageViewBitmap(R.id.widget_sky, sky)
-    if (!bodies) return
-    if (altitude >= 0) body(R.id.widget_sun, context.getString(R.string.panel_sun)) { drawCircle(Color(0xfff0c860), size.width * 0.375f) }
+    var used = skyPixels(Build.VERSION.SDK_INT)
+    if (!bodies) return used
+    val disc = bodySize(budget - used, context.resources.displayMetrics.density)
+    if (altitude >= 0) {
+        body(R.id.widget_sun, context.getString(R.string.panel_sun), disc) {
+            drawCircle(Color(0xfff0c860), size.width * 0.375f)
+        }
+        used += disc * disc
+    }
     if (moonAltAz(at, observer).altDeg >= 0) {
         val moon = moonIllumination(at)
         val phase = context.resources.getStringArray(R.array.panel_phases)[phaseIndex(moon.phase)]
-        body(R.id.widget_moon, phase) { drawMoon(size.width, MoonLook(moon.fraction, moon.waxing, null)) }
+        body(R.id.widget_moon, phase, disc) { drawMoon(size.width, MoonLook(moon.fraction, moon.waxing, null), rimAlpha = .9f) }
+        used += disc * disc
     }
+    return used
 }
 
-private fun RemoteViews.body(id: Int, description: String, draw: DrawScope.() -> Unit) {
-    val bitmap = Bitmap.createBitmap(DISC, DISC, Bitmap.Config.ARGB_8888)
-    CanvasDrawScope().draw(Density(2f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()),
-        Size(DISC.toFloat(), DISC.toFloat()), draw)
+private fun RemoteViews.body(id: Int, description: String, disc: Int, draw: DrawScope.() -> Unit) {
+    val bitmap = Bitmap.createBitmap(disc, disc, Bitmap.Config.ARGB_8888)
+    CanvasDrawScope().draw(Density(disc / 16f), LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()),
+        Size(disc.toFloat(), disc.toFloat()), draw)
     setImageViewBitmap(id, bitmap)
     setContentDescription(id, description)
     setViewVisibility(id, View.VISIBLE)

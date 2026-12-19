@@ -8,7 +8,7 @@ With both emulator radios off and the app process absent, the launcher retained 
 
 ### Sky at the snapshot time
 
-These Pixel Launcher captures on API 37 show the same minute at Friday Harbor, Washington (8:38 PM PST), and Apra Harbor, Guam (2:38 PM the next day). The small card shows daylight in Guam. Drag its right edge to four columns to see the sun and the waxing moon. Only the moon is up at Friday Harbor.
+These API 37 Pixel Launcher captures predate the label contrast and moon outline changes. They show the same minute at Friday Harbor, Washington (8:38 PM PST), and Apra Harbor, Guam (2:38 PM the next day). The small card shows daylight in Guam. Drag its right edge to four columns to see the sun and the waxing moon. Only the moon is up at Friday Harbor.
 
 | Small Apra Harbor card | Wide Apra Harbor card |
 | --- | --- |

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.platform.app.InstrumentationRegistry
+import io.openwaters.slackwater.android.widgets.widgetPreferences
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -234,8 +235,10 @@ class ReadingPreferencesStoreTest {
         file.mkdirs()
         try {
             withScope { scope ->
-                val result = ReadingPreferencesStore.open(file, scope).preferences.first()
+                val store = ReadingPreferencesStore.open(file, scope)
+                val result = store.preferences.first()
                 assertTrue(result.exceptionOrNull() is IOException)
+                assertEquals(ReadingPreferences(showSky = false), store.widgetPreferences())
             }
         } finally {
             file.deleteRecursively()

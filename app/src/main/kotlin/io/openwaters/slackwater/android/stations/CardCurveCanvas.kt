@@ -118,7 +118,7 @@ internal fun DrawScope.drawCurve(
     ink: Color,
     showAnnotations: Boolean = true,
     live: List<TidePoint> = emptyList(),
-    approximateBackground: Color = Color.Unspecified,
+    annotationBackground: Color = Color.Unspecified,
 ) {
     if (curve.samples.size < 2 || size.width <= 0f) return
     val dp = density
@@ -213,22 +213,40 @@ internal fun DrawScope.drawCurve(
     val moments = curve.axisMoments(dpPerHour, printableFrom)
     val claimFrom = if (curve.axisTimesAreTurns) curve.now else null
     val kept = CardCurve.thinAxisMoments(moments, { x(it) / dp }, widthPx / dp, minGap = widest, claimFrom = claimFrom)
+    // A widget's opaque time backing must clear the trace and dots, even between sparse samples.
+    fun coversTide(box: InkBox): Boolean {
+        val radius = CardCurveStyle.DOT_RADIUS * dp
+        if (curve.extremes.any { x(it.time) in (box.left - radius)..(box.right + radius) && y(it.value) + radius >= box.top }) return true
+        val nowRadius = (NOW_DOT_DP / 2 + 1) * dp
+        val nowValue = live.lastOrNull()?.heightMetres ?: curve.valueAt(curve.now)
+        if (nowX in (box.left - nowRadius)..(box.right + nowRadius) && y(nowValue) + nowRadius >= box.top) return true
+
+        val stroke = LINE_WIDTH_DP * dp / 2
+        val from = curve.start.plusMillis(((box.left - stroke) / widthPx * spanMillis).toLong())
+        val to = curve.start.plusMillis(((box.right + stroke) / widthPx * spanMillis).toLong())
+        val limit = box.top - stroke
+        if (y(curve.valueAt(from)) >= limit || y(curve.valueAt(to)) >= limit) return true
+        if (curve.samples.any { it.time in from..to && y(it.value) >= limit }) return true
+        return live.any { it.time in from..to && y(it.heightMetres) >= limit }
+    }
+    val widgetTide = annotationBackground != Color.Unspecified && !curve.includesZero
     val timeInk = mutableListOf<InkBox>()
     for (time in kept) {
         val fade = if (time < curve.now) CardCurveStyle.PAST_FADE else 1f
         val color = axisTimeColor(curve.axisInk(time), ink).copy(alpha = fade)
-        val layout = measurer.measure(formatter.format(time), timeStyle.copy(color = color))
-        val centre = Offset(x(time), size.height - TIME_BASELINE_DP * dp)
-        val topLeft = Offset(centre.x - layout.size.width / 2f, centre.y - layout.size.height / 2f)
-        drawText(layout, topLeft = topLeft)
-        timeInk += layout.inkSize().boxAt(centre.x, centre.y)
+        val layout = measurer.measure(formatter.format(time), timeStyle.copy(color = color, background = annotationBackground))
+        val inset = if (widgetTide) maxOf(TIME_BASELINE_DP * dp, layout.size.height / 2f) else TIME_BASELINE_DP * dp
+        val centre = Offset(x(time), size.height - inset)
+        val box = layout.inkSize().boxAt(centre.x, centre.y)
+        if (widgetTide && coversTide(box)) continue
+        drawText(layout, topLeft = Offset(box.left, box.top))
+        timeInk += box
     }
 
     // Extremes: a tide turn gets a dot; every extreme gets a hanging reading unless it would leave the card or
     // land on an axis time or on a reading that claimed the space first.
-    val backing = if (approximate) approximateBackground else Color.Unspecified
-    val valueStyle = TextStyle(background = backing, fontSize = VALUE_FONT_SP.sp, fontWeight = FontWeight.SemiBold)
-    val glyphStyle = TextStyle(background = backing, fontSize = GLYPH_FONT_SP.sp, fontWeight = FontWeight.Bold)
+    val valueStyle = TextStyle(background = annotationBackground, fontSize = VALUE_FONT_SP.sp, fontWeight = FontWeight.SemiBold)
+    val glyphStyle = TextStyle(background = annotationBackground, fontSize = GLYPH_FONT_SP.sp, fontWeight = FontWeight.Bold)
     fun fade(extreme: CurveExtreme) = if (extreme.time < curve.now) CardCurveStyle.PAST_FADE else 1f
     fun tint(extreme: CurveExtreme) = (if (extreme.high) GraphHigh else GraphLow).copy(alpha = fade(extreme))
     // Every dot before any reading: readings are not drawn in time order, and a reading reads better over a
@@ -259,7 +277,7 @@ internal fun DrawScope.drawCurve(
         var valueY = defaultValueY
         val glyphSize = glyph?.inkSize()
         val valueSize = value?.inkSize()
-        val boxes = if (backing != Color.Unspecified && glyphSize != null) {
+        val boxes = if (annotationBackground != Color.Unspecified && glyphSize != null) {
             // The backing rotates with the arrow. Reserve its full extent before placing the speed.
             val angle = Math.toRadians(rotation.toDouble())
             val c = abs(cos(angle)).toFloat()
@@ -277,13 +295,18 @@ internal fun DrawScope.drawCurve(
         }
         val glyphCentre = Offset(dot.x, glyphY)
         val valueCentre = Offset(dot.x, valueY)
-        if (backing != Color.Unspecified && boxes.any { it.top < 0 || it.bottom > size.height || it.left < 0 || it.right > size.width }) continue
-        readings[HangingReading(extreme.time, toward, boxes)] = {
+        // An enlarged axis label can reach even an upward arrow. Keep only a current’s set arrow
+        // when the speed would cover a time or run off a short widget.
+        fun fits(box: InkBox) = box.top >= 0 && box.bottom <= size.height &&
+            box.left >= 0 && box.right <= size.width && timeInk.none(box::overlaps)
+        val visible = if (annotationBackground == Color.Unspecified) boxes else boxes.takeWhile(::fits)
+        if (visible.isEmpty() || (visible.size < boxes.size && extreme.kind != CurveExtreme.Kind.CURRENT)) continue
+        readings[HangingReading(extreme.time, toward, visible)] = {
             glyph?.let {
                 val topLeft = glyphCentre - Offset(it.size.width / 2f, it.size.height / 2f)
                 rotate(rotation, pivot = glyphCentre) { drawText(it, topLeft = topLeft) }
             }
-            value?.let { drawText(it, topLeft = valueCentre - Offset(it.size.width / 2f, it.size.height / 2f)) }
+            if (visible.size == boxes.size) value?.let { drawText(it, topLeft = valueCentre - Offset(it.size.width / 2f, it.size.height / 2f)) }
         }
     }
     for (reading in CardCurve.printedReadings(readings.keys.toList(), curve.now, timeInk)) readings.getValue(reading)()

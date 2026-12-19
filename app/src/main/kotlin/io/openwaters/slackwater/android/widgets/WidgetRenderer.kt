@@ -3,7 +3,6 @@ package io.openwaters.slackwater.android.widgets
 import android.content.Context
 import io.openwaters.slackwater.TidePoint
 import android.graphics.Bitmap
-import android.os.Build
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -56,6 +55,10 @@ internal fun widgetSpan(now: Instant, wide: Boolean): TimeSpan {
     return TimeSpan(now.minus(halfSwing), now.plus(halfSwing.multipliedBy(3)))
 }
 
+// Keep the reading current during a storage failure, but do not reveal bodies the user may have hidden.
+internal suspend fun ReadingPreferencesStore.widgetPreferences() =
+    preferences.first().getOrElse { ReadingPreferences(showSky = false) }
+
 internal suspend fun renderStationWidget(
     context: Context, widgetId: Int, station: StationId?, size: WidgetSize, variants: Int, now: Instant,
     repository: PredictionRepository = AndroidPredictionRepository(context),
@@ -96,14 +99,16 @@ internal suspend fun renderStationWidget(
         views.setTextViewText(R.id.widget_reading, context.getString(message))
         return@withContext views
     }
-    val prefs = preferences ?: ReadingPreferencesStore.get(context).preferences.first().getOrDefault(ReadingPreferences())
+    val prefs = preferences ?: ReadingPreferencesStore.get(context).widgetPreferences()
     val threshold = prefs.effectiveThresholdKn(identity.id)
     val span = widgetSpan(now, wide)
     val result = repository.load(identity.id, span, PredictionPurpose.WIDGET)
     val predicted = cardReading(result, now)
     val block = result.blockAt(now)
     val live = if (predicted is CardReading.Tide && block != null) observations?.read(identity, block, now) else null
-    views.paintSky(context, identity, live?.measuredAt ?: now, size, wide && prefs.showSky)
+    val metrics = context.resources.displayMetrics
+    val budget = widgetPixelBudget(metrics.widthPixels, metrics.heightPixels, variants)
+    val sky = views.paintSky(context, identity, live?.measuredAt ?: now, size, wide && prefs.showSky, budget)
     live?.measuredAt?.let {
         views.setTextViewText(R.id.widget_stamp, context.getString(R.string.widget_snapshot_time, stamp.format(it)))
     }
@@ -163,7 +168,7 @@ internal suspend fun renderStationWidget(
     if (curve != null && (!curve.schematic || wide)) {
         val widthDp = (size.width - 16).roundToInt().coerceIn(32, 4096)
         val heightDp = (size.height - if (wide) 65 else 85).roundToInt().coerceIn(24, 4096)
-        val bitmap = context.graphBitmap(curve, prefs, locale, formatter, ready.approximate, live?.run.orEmpty(), widthDp, heightDp, variants)
+        val bitmap = context.graphBitmap(curve, prefs, locale, formatter, ready.approximate, live?.run.orEmpty(), widthDp, heightDp, budget - sky)
         views.setImageViewBitmap(R.id.widget_curve, bitmap)
         views.setViewVisibility(R.id.widget_curve, View.VISIBLE)
     }
@@ -230,16 +235,19 @@ private fun Context.readingLine(reading: CardReading, prefs: ReadingPreferences,
 
 /** All sizes in a responsive update share one bitmap budget. Leave room for its RemoteViews data and stay below
  * the launcher's 1.5-screen ARGB bitmap limit even on small displays. */
-internal fun widgetBitmapScale(widthDp: Int, heightDp: Int, density: Float, screenWidth: Int, screenHeight: Int, variants: Int, api: Int): Float {
-    val pixelBudget = (minOf(131_072L, screenWidth.toLong() * screenHeight) / variants - skyPixels(api)).coerceAtLeast(1)
+internal fun widgetPixelBudget(screenWidth: Int, screenHeight: Int, variants: Int): Int =
+    (minOf(131_072L, screenWidth.toLong() * screenHeight) / variants).toInt()
+
+internal fun widgetBitmapScale(widthDp: Int, heightDp: Int, density: Float, pixels: Int): Float {
+    val pixelBudget = pixels.coerceAtLeast(1)
     return minOf(density, sqrt(pixelBudget.toDouble() / (widthDp * heightDp)).toFloat())
 }
 
 private fun Context.graphBitmap(
-    curve: CardCurve, prefs: ReadingPreferences, locale: Locale, formatter: DateTimeFormatter, approximate: Boolean, live: List<TidePoint>, widthDp: Int, heightDp: Int, variants: Int,
+    curve: CardCurve, prefs: ReadingPreferences, locale: Locale, formatter: DateTimeFormatter, approximate: Boolean, live: List<TidePoint>, widthDp: Int, heightDp: Int, pixels: Int,
 ): Bitmap {
     val metrics = resources.displayMetrics
-    val scale = widgetBitmapScale(widthDp, heightDp, metrics.density, metrics.widthPixels, metrics.heightPixels, variants, Build.VERSION.SDK_INT)
+    val scale = widgetBitmapScale(widthDp, heightDp, metrics.density, pixels)
     val density = Density(scale, resources.configuration.fontScale)
     val width = (widthDp * scale).toInt().coerceAtLeast(1)
     val height = (heightDp * scale).toInt().coerceAtLeast(1)
@@ -253,7 +261,7 @@ private fun Context.graphBitmap(
                 CurveExtreme.Kind.CURRENT -> formatSpeedValue(abs(extreme.value), prefs.speedUnit.kind, locale)
                 CurveExtreme.Kind.DERIVED -> null
             }
-        }, Color.White, live = live, approximateBackground = Color(0xff05122a))
+        }, Color.White, live = live, annotationBackground = Color(0xff05122a))
     }
     return bitmap
 }

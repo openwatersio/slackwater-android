@@ -12,6 +12,8 @@ import io.openwaters.slackwater.iwls.IwlsResponse
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
+import io.openwaters.slackwater.TidePoint
+import io.openwaters.slackwater.TideRatePoint
 import io.openwaters.slackwater.ChsCurrentFit
 import io.openwaters.slackwater.CurrentEvent
 import io.openwaters.slackwater.CurrentEventKind
@@ -77,7 +79,7 @@ class WidgetRenderingTest {
                     assertEquals(View.GONE, hidden.findViewById<View>(id).visibility)
                 }
                 val moon = day.image(R.id.widget_moon)
-                assertTrue(Color.alpha(moon.getPixel(24, 16)) > Color.alpha(moon.getPixel(8, 16)))
+                assertTrue(Color.alpha(moon.getPixel(moon.width * 3 / 4, moon.height / 2)) > Color.alpha(moon.getPixel(moon.width / 4, moon.height / 2)))
             } else {
                 assertNull(day.findViewById<View>(R.id.widget_sun))
                 assertNull(day.findViewById<View>(R.id.widget_moon))
@@ -85,10 +87,24 @@ class WidgetRenderingTest {
         }
     }
 
+    @Test fun newMoonHasAVisibleRimInDaylight() = runBlocking {
+        val card = rendered(AndroidPredictionRepository(context), StationId("noaa/9449880"),
+            Instant.parse("2024-04-08T18:21:00Z"))
+        val moon = (card.findViewById<ImageView>(R.id.widget_moon).drawable as BitmapDrawable).bitmap
+        val sky = (card.findViewById<ImageView>(R.id.widget_sky).drawable as BitmapDrawable).bitmap
+        val day = sky.getPixel(sky.width / 2, sky.height / 8)
+        for (x in listOf(moon.width / 16, moon.width - 1 - moon.width / 16)) {
+            val rim = androidx.core.graphics.ColorUtils.compositeColors(moon.getPixel(x, moon.height / 2), day)
+            assertTrue(androidx.core.graphics.ColorUtils.calculateContrast(rim, day) >= 3.0)
+        }
+    }
+
     @Test fun outsideAlmanacRangeClearsSkyOnReuseAndKeepsTheReading() = runBlocking {
         val repo = object : PredictionRepository {
             override suspend fun load(id: StationId, span: TimeSpan, purpose: PredictionPurpose) =
-                PredictionResult.Unavailable(PredictionResult.Reason.OUTSIDE_COVERAGE)
+                PredictionResult.Ready(id, span, "fixture", StationCapabilities.HARMONIC_TIDE,
+                    PredictionSeries.Tide(listOf(TidePoint(span.start, 2.0), TidePoint(span.end, 2.0)),
+                        listOf(TideRatePoint(span.start, 0.1), TideRatePoint(span.end, 0.1)), emptyList()))
         }
         val id = StationId("noaa/9449880")
         for (wide in listOf(false, true)) {
@@ -97,10 +113,11 @@ class WidgetRenderingTest {
                 val stamp = view.findViewById<TextView>(R.id.widget_stamp)
                 val before = stamp.text
                 val update = renderStationWidget(context, 0, id, WidgetSize(if (wide) 320f else 140f, 160f),
-                    1, Instant.parse(time), repo, ReadingPreferences(showSky = wide))
+                    1, Instant.parse(time), repo, ReadingPreferences(showSky = wide, savedHeightUnits = HeightUnits.METRIC))
                 InstrumentationRegistry.getInstrumentation().runOnMainSync { update.reapply(context, view) }
                 assertNotEquals(before, stamp.text)
-                assertTrue(view.findViewById<TextView>(R.id.widget_reading).text.isNotBlank())
+                val reading = view.findViewById<TextView>(R.id.widget_reading).text
+                assertTrue(reading.toString(), reading.contains(formatHeightValue(2.0, false, context.resources.configuration.locales[0])))
                 assertNull(view.findViewById<ImageView>(R.id.widget_sky).drawable)
                 if (wide) for (body in listOf(R.id.widget_sun, R.id.widget_moon)) {
                     assertEquals(View.GONE, view.findViewById<View>(body).visibility)
@@ -320,6 +337,7 @@ class WidgetRenderingTest {
             val invalid = rendered(repo, id)
             assertEquals(context.getString(R.string.card_unavailable), invalid.findViewById<TextView>(R.id.widget_reading).text)
             assertEquals(View.GONE, invalid.findViewById<View>(R.id.widget_curve).visibility)
+            assertNotNull(invalid.findViewById<ImageView>(R.id.widget_sky).drawable)
         } finally { directory.deleteRecursively() }
         Unit
     }
