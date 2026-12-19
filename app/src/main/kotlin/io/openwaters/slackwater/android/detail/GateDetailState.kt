@@ -75,7 +75,7 @@ internal fun OnlineValidity(through: LocalDate?, today: LocalDate) {
 }
 
 @Composable
-internal fun OnlineGateValidity(downloads: OnlineGateDownloads, id: StationId, today: LocalDate, zone: ZoneId, revision: Long, displayEnd: Instant? = null) {
+internal fun OnlineGateValidity(downloads: OnlineGateDownloads, id: StationId, today: LocalDate, zone: ZoneId, saved: List<TimeSpan>, displayEnd: Instant?) {
     val online by downloads.online.collectAsState()
     val states by downloads.weekStates.collectAsState()
     val ends by downloads.knownEnds.collectAsState()
@@ -85,7 +85,10 @@ internal fun OnlineGateValidity(downloads: OnlineGateDownloads, id: StationId, t
     Card {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.gate_offline_available), style = MaterialTheme.typography.titleMedium)
-            OnlineValidity(savedThrough(onlineCoverage(id, revision), today, zone, ends[id] ?: displayEnd), today)
+            // A linked day can have a usable strip before today's longer look-back finishes downloading.
+            val through = displayEnd?.minusNanos(1)?.atZone(zone)?.toLocalDate()
+                ?: savedThrough(saved, today, zone, ends[id])
+            OnlineValidity(through, today)
             Text(stringResource(R.string.gate_offline_expectation))
             TextButton(enabled = online && (state != OnlineDownloadState.DOWNLOADING || open != null), onClick = {
                 if (state == OnlineDownloadState.DOWNLOADING) open?.invoke()

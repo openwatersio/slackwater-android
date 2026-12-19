@@ -374,7 +374,7 @@ private fun DetailContent(station: StationIdentity, detail: LoadedDetail, prefs:
         }
         if (timeline.mode == TimelineMode.ONLINE) {
             val today = state.now.atZone(timeline.zone).toLocalDate()
-            OnlineGateValidity(downloads, station.id, today, timeline.zone, revision, timeline.onlineEnd)
+            OnlineGateValidity(downloads, station.id, today, timeline.zone, saved, timeline.predictionEnd)
             state.onlineDayRequested?.takeUnless { atEdge }?.let { day ->
                 val online by downloads.online.collectAsState()
                 val scope = rememberCoroutineScope()
