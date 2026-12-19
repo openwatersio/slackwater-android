@@ -89,6 +89,7 @@ class ReadingPreferencesStoreTest {
             assertEquals(listOf(0L), refreshes)
             assertFalse(store.preferences.first().getOrThrow().showSky)
             assertTrue(store.changeSkyVisibility(true) { error("Restoring sky needs no entitlement") })
+            store.setShowSky(true)
             assertEquals(listOf(0L, 0L), refreshes)
             assertTrue(store.preferences.first().getOrThrow().showSky)
         }
@@ -250,6 +251,7 @@ class ReadingPreferencesStoreTest {
         withScope { scope ->
             val store = ReadingPreferencesStore.open(file, scope)
             assertEquals(ReadingPreferences(), store.preferences.first().getOrThrow())
+            assertEquals(ReadingPreferences(), store.widgetPreferences())
             store.setSpeedUnit(SpeedUnit.KILOMETRES_PER_HOUR)
             assertEquals(SpeedUnit.KILOMETRES_PER_HOUR, store.preferences.first().getOrThrow().speedUnit)
         }

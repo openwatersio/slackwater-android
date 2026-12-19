@@ -22,6 +22,92 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetCurveTextTest {
+    @Test fun slackTimeRowKeepsPeakArrowsOnShortWideCards() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val start = Instant.EPOCH
+        val slack = start.plusSeconds(43200)
+        val end = start.plusSeconds(86400)
+        val samples = (0..8).map { CurveSample(start.plusSeconds(it * 10800L), listOf(0.0, -2.0, 0.0, 2.0)[it % 4]) }
+        val peaks = listOf(CurveExtreme(samples[3].time, 2.0, true, CurveExtreme.Kind.CURRENT, 0.0),
+            CurveExtreme(samples[5].time, -2.0, false, CurveExtreme.Kind.CURRENT, 180.0))
+        val curve = CardCurve(start, end, start.plusSeconds(21600), samples, peaks, true, slacks = listOf(slack))
+        val density = Density(2f)
+        val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
+        for (height in listOf(104, 112, 122)) {
+            val bitmap = Bitmap.createBitmap(468, height, Bitmap.Config.ARGB_8888)
+            CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(468f, height.toFloat())) {
+                drawCurve(curve, measurer, DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneOffset.UTC),
+                    true, { "2.0" }, Color.White, annotationBackground = Color(0xff05122a))
+            }
+            for (x in listOf(175, 292)) {
+                assertTrue("height=$height, peak=$x", (10 until 68).any { y ->
+                    (x - 10..x + 10).any { bitmap.getPixel(it, y) == 0xffef6f4a.toInt() }
+                })
+            }
+        }
+    }
+
+    @Test fun wideCurrentKeepsASlackTimeBesideTheEbb() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val start = Instant.EPOCH
+        val slack = start.plusSeconds(43200)
+        val end = start.plusSeconds(86400)
+        val samples = (0..8).map { CurveSample(start.plusSeconds(it * 10800L), listOf(0.0, -2.0, 0.0, 2.0)[it % 4]) }
+        val curve = CardCurve(start, end, start.plusSeconds(21600), samples, emptyList(), true, slacks = listOf(slack))
+        val density = Density(2f)
+        val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
+        val bitmap = Bitmap.createBitmap(468, 90, Bitmap.Config.ARGB_8888)
+        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(468f, 90f)) {
+            drawCurve(curve, measurer, DateTimeFormatter.ofPattern("hh:mm a", java.util.Locale.US).withZone(ZoneOffset.UTC),
+                false, { null }, Color.White, annotationBackground = Color(0xff05122a))
+        }
+        assertTrue((190..278).any { x -> bitmap.getPixel(x, 70) == 0xff05122a.toInt() })
+    }
+
+    @Test fun slackTimesClearMeasuredAndSchematicMarkers() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val start = Instant.EPOCH
+        val slack = start.plusSeconds(21600)
+        val end = start.plusSeconds(43200)
+        for (scale in listOf(1f, 2f)) for (schematic in listOf(false, true)) {
+            val density = Density(2f, scale)
+            val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
+            val curve = CardCurve(start, end, start,
+                listOf(CurveSample(start, -3.0), CurveSample(slack, 0.0), CurveSample(end, 3.0)),
+                emptyList(), true, schematic, slacks = listOf(slack))
+            fun hasLabel(height: Int): Boolean {
+                val bitmap = Bitmap.createBitmap(248, height, Bitmap.Config.ARGB_8888)
+                CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(248f, height.toFloat())) {
+                    drawCurve(curve, measurer, DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneOffset.UTC),
+                        false, { null }, Color.White, annotationBackground = Color(0xff05122a))
+                }
+                return (0 until height).any { y -> (80..168).any { x -> bitmap.getPixel(x, y) == 0xff05122a.toInt() } }
+            }
+            assertTrue(!hasLabel(50))
+            assertTrue(hasLabel(240))
+        }
+    }
+
+    @Test fun anUnprintableLowDoesNotDisplaceThePreviousHighTime() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val density = Density(2f)
+        val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
+        val start = Instant.EPOCH
+        val high = start.plusSeconds(14400)
+        val low = start.plusSeconds(28800)
+        val end = start.plusSeconds(43200)
+        val curve = CardCurve(start, end, start.plusSeconds(21600),
+            listOf(CurveSample(start, 0.0), CurveSample(high, 2.0), CurveSample(low, 0.0), CurveSample(end, 2.0)),
+            listOf(CurveExtreme(high, 2.0, true, CurveExtreme.Kind.TIDE),
+                CurveExtreme(low, 0.0, false, CurveExtreme.Kind.TIDE)), false)
+        val bitmap = Bitmap.createBitmap(248, 112, Bitmap.Config.ARGB_8888)
+        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(bitmap.asImageBitmap()), Size(248f, 112f)) {
+            drawCurve(curve, measurer, DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneOffset.UTC),
+                false, { null }, Color.White, annotationBackground = Color(0xff05122a))
+        }
+        assertTrue((60..105).any { x -> bitmap.getPixel(x, 92) == 0xff05122a.toInt() })
+    }
+
     @Test fun lowTideTimeClearsTheTroughOrYieldsToIt() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val start = Instant.EPOCH

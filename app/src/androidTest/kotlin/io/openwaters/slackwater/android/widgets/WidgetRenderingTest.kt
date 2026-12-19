@@ -50,6 +50,25 @@ class WidgetRenderingTest {
         return view
     }
 
+    @Test fun skyIconsPreserveTheReadingWidthAtTheWideThreshold() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val view = android.widget.RemoteViews(context.packageName, R.layout.station_widget_wide).apply(context, FrameLayout(context))
+            val reading = view.findViewById<TextView>(R.id.widget_reading)
+            val width = (250 * context.resources.displayMetrics.density).toInt()
+            fun measure(visibility: Int): Int {
+                view.findViewById<ImageView>(R.id.widget_sun).visibility = visibility
+                view.findViewById<ImageView>(R.id.widget_moon).visibility = visibility
+                view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                return reading.measuredWidth
+            }
+            for (phase in listOf("Flooding", "Nousuvirtaus käynnissä")) {
+                reading.text = "12.3 km/h $phase ↗ 045°"
+                assertEquals(measure(View.GONE), measure(View.VISIBLE))
+            }
+        }
+    }
+
     @Test fun fridayHarborSkyFollowsTheStampedInstantAtBothSizes() = runBlocking {
         val repo = AndroidPredictionRepository(context)
         suspend fun card(time: String, wide: Boolean, show: Boolean = true) =

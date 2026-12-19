@@ -73,7 +73,11 @@ internal fun RemoteViews.paintSky(context: Context, station: StationIdentity, at
     if (moonAltAz(at, observer).altDeg >= 0) {
         val moon = moonIllumination(at)
         val phase = context.resources.getStringArray(R.array.panel_phases)[phaseIndex(moon.phase)]
-        body(R.id.widget_moon, phase, disc) { drawMoon(size.width, MoonLook(moon.fraction, moon.waxing, null), rimAlpha = .9f) }
+        body(R.id.widget_moon, phase, disc) {
+            // At mdpi the rim straddles two pixels. Keep both visible against the daytime sky.
+            drawMoon(size.width, MoonLook(moon.fraction, moon.waxing, null),
+                rimAlpha = .9f, rimWidth = maxOf(1.5f, .75f * density))
+        }
         used += disc * disc
     }
     return used

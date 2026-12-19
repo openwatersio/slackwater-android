@@ -55,7 +55,7 @@ internal fun widgetSpan(now: Instant, wide: Boolean): TimeSpan {
     return TimeSpan(now.minus(halfSwing), now.plus(halfSwing.multipliedBy(3)))
 }
 
-// Keep the reading current during a storage failure, but do not reveal bodies the user may have hidden.
+// Keep the reading current when the settings read returns an I/O error, but do not reveal bodies the user may have hidden.
 internal suspend fun ReadingPreferencesStore.widgetPreferences() =
     preferences.first().getOrElse { ReadingPreferences(showSky = false) }
 
