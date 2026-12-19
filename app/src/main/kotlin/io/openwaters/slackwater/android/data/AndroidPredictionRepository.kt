@@ -163,7 +163,8 @@ class AndroidPredictionRepository(
                 null
             }
             if (station != null) return PredictionResult.Ready(id, span, "CHS", StationCapabilities.FITTED_TIDE,
-                EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(subordinate = false, heights = station::heights))
+                EngineAdapter.tide(station, span), chartModel = ChartModel.Tide(subordinate = false, heights = station::heights),
+                fittedIwlsStationId = stored.record.opt("iwlsStationId") as? String)
         }
         val preview = record(id, ModelKind.TIDE_PREVIEW)
             ?: bad(if (stored == StoredModel.Missing) Reason.MISSING_DOWNLOAD else Reason.INVALID_MODEL)

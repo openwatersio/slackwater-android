@@ -42,7 +42,10 @@ class StationWidget : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        if (!hasStationWidgets(context)) clearWidgetSettings(context)
+        if (!hasStationWidgets(context)) {
+            clearWidgetSettings(context)
+            context.getSharedPreferences(WIDGET_OBSERVATIONS, Context.MODE_PRIVATE).edit().clear().apply()
+        }
         WidgetRefreshWorker.cancel(context)
     }
 }
@@ -55,10 +58,11 @@ internal suspend fun updateStationWidgets(context: Context) {
     val manager = context.getSystemService(AppWidgetManager::class.java) ?: return
     val ids = manager.getAppWidgetIds(ComponentName(context, StationWidget::class.java))
     val now = Instant.now()
+    val observations = WidgetObservations(context)
     var retry: IOException? = null
     for (id in ids) {
         try {
-            updateStationWidget(context, manager, id, now)
+            updateStationWidget(context, manager, id, now, observations)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -68,9 +72,10 @@ internal suspend fun updateStationWidgets(context: Context) {
         }
     }
     retry?.let { throw it }
+    observations.discardUnused()
 }
 
-private suspend fun updateStationWidget(context: Context, manager: AppWidgetManager, id: Int, now: Instant) {
+private suspend fun updateStationWidget(context: Context, manager: AppWidgetManager, id: Int, now: Instant, observations: WidgetObservations) {
     val station = widgetStation(context, id)
     val tap = widgetTap(context, id, station)
     val click = PendingIntent.getActivity(context, id, tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -79,7 +84,7 @@ private suspend fun updateStationWidget(context: Context, manager: AppWidgetMana
         options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT),
         options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH), options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT),
     )
-    suspend fun card(size: WidgetSize, variants: Int) = renderStationWidget(context, id, station, size, variants, now).apply {
+    suspend fun card(size: WidgetSize, variants: Int) = renderStationWidget(context, id, station, size, variants, now, observations = observations).apply {
         setOnClickPendingIntent(R.id.widget_card, click)
     }
     val views = if (Build.VERSION.SDK_INT >= 31) {
