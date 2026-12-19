@@ -314,9 +314,7 @@ class DetailConformanceTest {
         }
     }
 
-    // Scrubber §17 scenario 25 at slackwater-ios 8ae73ec: a full-span fetch that comes back short and is short again
-    // on its retry is the end. The strip stops at the last sample, the alert line's row reads the end-of-prediction
-    // notice there, a press parks nothing, and leaving the end puts the row back.
+    // Scrubber §17 scenario 25 at the iOS resources pin. Reopen the saved run with a fresh service.
     @Test fun savedOnlineEdgeSurvivesHeldDownloadAndFailedRelaunch() {
         val id = StationId("chs/08064")
         val models = ModelStore.get(context)
@@ -325,12 +323,14 @@ class DetailConformanceTest {
         assertTrue(previous is StoredModel.Ready || previous is StoredModel.Missing)
         val catalog = BundledStationCatalog(context.assets)
         val start = now.minusSeconds(3 * 86400)
-        val points = List(76 * 4 + 1) { index ->
+        val points = List(100 * 4 + 1) { index ->
             io.openwaters.slackwater.android.data.downloaded(start.plusSeconds(900L * index),
                 kotlin.math.cos(index / 8.0), 40.0, 220.0)
         }
+        val requests = java.util.concurrent.CopyOnWriteArrayList<Instant>()
         fun session(hold: Boolean) = OnlineGateDownloads(
-            { (catalog.resolve(it) as? StationResolution.Live)?.identity }, store::coverage, { _, _, _, _ ->
+            { (catalog.resolve(it) as? StationResolution.Live)?.identity }, store::coverage, { _, anchor, _, _ ->
+                requests.add(anchor)
                 if (hold) kotlinx.coroutines.awaitCancellation()
                 throw java.io.IOException("Refresh failed")
             }, kotlinx.coroutines.flow.MutableStateFlow(true), kotlinx.coroutines.flow.MutableStateFlow(false),
@@ -343,7 +343,7 @@ class DetailConformanceTest {
             }
             compose.setContent {
                 active.value?.let {
-                    StationDetailScreen(StationListModel.get(context), id, now, points.last().time, {}, {}, downloads = it)
+                    StationDetailScreen(StationListModel.get(context), StationId("chs-arran-rapids"), now, points.last().time, {}, {}, downloads = it)
                 }
             }
             fun checkEdge(label: Int) {
@@ -360,6 +360,12 @@ class DetailConformanceTest {
             compose.waitForIdle()
             compose.runOnIdle { active.value = session(false) }
             checkEdge(io.openwaters.slackwater.android.R.string.gate_failed)
+            val count = requests.size
+            compose.onNodeWithText(context.getString(io.openwaters.slackwater.android.R.string.gate_retry))
+                .performScrollTo().performClick()
+            compose.waitUntil(10_000) { requests.size > count }
+            val zone = java.time.ZoneId.of("America/Vancouver")
+            assertEquals(points.last().time.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant(), requests[count])
         } finally {
             compose.runOnIdle { active.value = null }
             compose.waitForIdle()

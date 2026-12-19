@@ -57,6 +57,8 @@ class TimelineCoverageTest {
         fun edge(vararg runs: TimeSpan) = temporaryOnlineEnd(runs.toList(), day, zone, start)
         val short = TimeSpan(window.start, start)
         assertEquals(start, edge(short))
+        val midnight = day.atStartOfDay(zone).toInstant()
+        assertEquals(midnight, temporaryOnlineEnd(listOf(short.copy(end = midnight)), day, zone, midnight.minusSeconds(1)))
         assertNull(edge(short.copy(start = window.start.plusSeconds(1))))
         assertNull(edge(short.copy(end = start.minusSeconds(1)), TimeSpan(start, window.end)))
         assertNull(edge(short.copy(end = window.end)))

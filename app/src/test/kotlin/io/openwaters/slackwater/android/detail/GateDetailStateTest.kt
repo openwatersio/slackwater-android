@@ -31,7 +31,7 @@ class GateDetailStateTest {
         assertTrue(savedThrough(saved, today, zone)!! < today)
     }
 
-    // While a later end waits for its retry the saved block reaches past the end in force, which still serves.
+    // The store revision can arrive before the download service clears the old end.
     @Test fun aBlockGrownPastTheKnownEndStillServesThroughIt() {
         val zone = ZoneId.of("America/Vancouver")
         val today = LocalDate.of(2026, 11, 6)
@@ -57,5 +57,28 @@ class GateDetailStateTest {
         val window = TimelineWindow.fixed(today, zone)
         val end = today.plusDays(3).atStartOfDay(zone).toInstant()
         assertEquals(today.plusDays(2), savedThrough(listOf(TimeSpan(window.start, end)), today, zone, end))
+    }
+
+    @Test fun linkedValidityUsesTheDisplayedDayWithoutExpiringTodaysSavedWeek() {
+        val zone = ZoneId.of("America/Vancouver")
+        val today = LocalDate.of(2026, 11, 6)
+        val fixed = TimelineWindow.fixed(today, zone)
+        val future = fixed.start.plusSeconds(6 * 86400)
+        val linked = TimeSpan(fixed.start.plusSeconds(3 * 86400), future)
+        assertEquals(today.plusDays(3), displayedThrough(listOf(linked), today, zone, null, future, future.minusSeconds(3 * 86400)))
+        val history = TimeSpan(fixed.start.minusSeconds(10 * 86400), fixed.start.minusSeconds(86400))
+        val saved = listOf(history, TimeSpan(fixed.start, fixed.end))
+        assertEquals(today, displayedThrough(saved, today, zone, null, history.end, fixed.start.plusSeconds(2 * 86400)))
+    }
+
+    @Test fun missingDayStillReportsTodaysUsablePartialRun() {
+        val zone = ZoneId.of("America/Vancouver")
+        val today = LocalDate.of(2026, 11, 6)
+        val now = today.atTime(12, 0).atZone(zone).toInstant()
+        val start = TimelineWindow.fixed(today, zone).start
+        val end = now.plusSeconds(86400)
+        assertEquals(today.plusDays(1), displayedThrough(listOf(TimeSpan(start, end)), today, zone, null, null, now))
+        val midnight = today.atStartOfDay(zone).toInstant()
+        assertEquals(today.minusDays(1), savedThrough(listOf(TimeSpan(start, midnight)), today, zone, midnight))
     }
 }

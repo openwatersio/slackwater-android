@@ -42,13 +42,10 @@ data class TimelineWindow(val start: Instant, val end: Instant) {
             return TimelineWindow(midnight.minus(Duration.ofHours(48)), midnight.plus(forward))
         }
 
-        /**
-         * An online gate's window for [anchor]: the fixed window, cut at [end] when CHS has published nothing past it
-         * and that end falls after the anchor's own midnight (scrubber §4.2's known end, at slackwater-ios 8ae73ec).
-         */
+        /** A temporary or confirmed edge may include the anchor midnight itself (iOS OnlineGates.covers). */
         fun online(anchor: LocalDate, zone: ZoneId, end: Instant?): TimelineWindow {
             val fixed = fixed(anchor, zone)
-            return if (end != null && end > anchor.atStartOfDay(zone).toInstant() && end < fixed.end)
+            return if (end != null && end >= anchor.atStartOfDay(zone).toInstant() && end < fixed.end)
                 TimelineWindow(fixed.start, end) else fixed
         }
     }
