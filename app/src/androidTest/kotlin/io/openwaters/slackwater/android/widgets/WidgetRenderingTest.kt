@@ -6,6 +6,9 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.ImageView
+import io.openwaters.slackwater.android.core.downloads.TideObservations
+import io.openwaters.slackwater.android.core.station.formatHeightValue
+import io.openwaters.slackwater.iwls.IwlsResponse
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
@@ -36,8 +39,8 @@ class WidgetRenderingTest {
     private val now = Instant.parse("2026-07-15T12:00:00Z")
 
     private suspend fun rendered(repo: PredictionRepository, id: StationId, at: Instant = now,
-                                prefs: ReadingPreferences = ReadingPreferences(), wide: Boolean = true): View {
-        val remote = renderStationWidget(context, 0, id, WidgetSize(if (wide) 320f else 140f, 160f), 1, at, repo, prefs)
+                                prefs: ReadingPreferences = ReadingPreferences(), wide: Boolean = true, observations: WidgetObservations? = null): View {
+        val remote = renderStationWidget(context, 0, id, WidgetSize(if (wide) 320f else 140f, 160f), 1, at, repo, prefs, observations)
         lateinit var view: View
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             view = remote.apply(context, FrameLayout(context))
@@ -104,6 +107,90 @@ class WidgetRenderingTest {
                     assertNull(view.findViewById<View>(body).contentDescription)
                 }
             }
+        }
+    }
+
+    @Test fun liveWidgetsMatchTheFitAndRespectFreshnessAndAccess() = runBlocking {
+        val directory = File(context.cacheDir, "widget-live-${UUID.randomUUID()}")
+        val models = ModelStore(directory)
+        val repo = AndroidPredictionRepository(context, models)
+        val cache = context.getSharedPreferences(directory.name, 0)
+        val chs = StationId("chs/07120")
+        val seattle = StationId("noaa/9447130")
+        val fit = JSONObject("""{"offset":1.0,"constituents":[{"name":"M2","amplitude":1.0,"phase":10}]}""")
+        var premium = false
+        var calls = 0
+        var series = "level"
+        val time = now.minusSeconds(1200)
+        val client = TideObservations { url ->
+            calls++
+            val body = when {
+                url.path.endsWith("/stations") ->
+                    """[{"code":"07120","id":"victoria","operating":true,"timeSeries":[{"code":"wlo","id":"level"}]}]"""
+                url.path.endsWith("/data") ->
+                    """[{"eventDate":"$time","value":3.5,"timeSeriesId":"$series","qcFlagCode":"1"}]"""
+                else -> """{"station":{"id":"coops/9447130","tide_station":"noaa/9447130"},
+                    "datum":"MLLW","frame":"gauge","status":"reporting","attribution":["NOAA"],
+                    "levels":[{"time":"$time","level":3.5,"flag":"good"}]}"""
+            }
+            IwlsResponse(200, body, null)
+        }
+        val source = WidgetObservations(context, client, { premium }, cache)
+        suspend fun card(id: StationId, wide: Boolean, at: Instant = now, live: Boolean = true) =
+            rendered(repo, id, at, ReadingPreferences(savedHeightUnits = HeightUnits.METRIC), wide, if (live) source else null)
+        fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
+        fun View.sky() = (findViewById<ImageView>(R.id.widget_sky).drawable as BitmapDrawable).bitmap
+        fun View.graph() = (findViewById<ImageView>(R.id.widget_curve).drawable as BitmapDrawable).bitmap
+        try {
+            models.write(chs, ModelKind.TIDE, fit)
+            val baseline = card(chs, true, live = false)
+            card(seattle, false)
+            assertEquals(0, calls)
+            premium = true
+            assertEquals(baseline.text(R.id.widget_reading), card(chs, true).text(R.id.widget_reading))
+            assertEquals(0, calls)
+            models.write(chs, ModelKind.TIDE, fit.put("iwlsStationId", "another"))
+            assertEquals(baseline.text(R.id.widget_reading), card(chs, true).text(R.id.widget_reading))
+            models.write(chs, ModelKind.TIDE, fit.put("iwlsStationId", "victoria"))
+            series = "other"
+            assertEquals(baseline.text(R.id.widget_reading), card(chs, true).text(R.id.widget_reading))
+            val quietCalls = calls
+            card(chs, true, now.plusSeconds(3599))
+            assertEquals(quietCalls, calls)
+            card(chs, true, now.plusSeconds(3600))
+            assertEquals(quietCalls + 1, calls)
+            series = "level"
+            cache.edit().clear().apply()
+            for (id in listOf(chs, seattle)) {
+                val before = calls
+                for (wide in listOf(false, true)) {
+                    val free = card(id, wide, live = false)
+                    val live = card(id, wide)
+                    assertNotEquals(free.text(R.id.widget_reading), live.text(R.id.widget_reading))
+                    assertEquals(free.text(R.id.widget_event), live.text(R.id.widget_event))
+                    val graph = live.graph()
+                    assertFalse(free.graph().sameAs(graph))
+                    val x = graph.width * (if (wide) 3 else 2) / 8
+                    assertTrue((0 until graph.height).any { y -> graph.getPixel(x, y) == android.graphics.Color.WHITE })
+                    if (id == chs) {
+                        assertTrue(live.text(R.id.widget_reading).contains(formatHeightValue(3.5, false, context.resources.configuration.locales[0])))
+                        val measured = card(id, wide, time, false)
+                        assertEquals(measured.text(R.id.widget_stamp), live.text(R.id.widget_stamp))
+                        assertFalse(free.sky().sameAs(measured.sky()))
+                        assertTrue(live.sky().sameAs(measured.sky()))
+                    } else {
+                        assertTrue(live.sky().sameAs(free.sky()))
+                    }
+                    val expiry = time.plusSeconds(2700)
+                    assertTrue(card(id, wide, expiry, false).graph().sameAs(card(id, wide, expiry).graph()))
+                }
+                assertEquals(before + 1, calls)
+                card(id, true, now.plusSeconds(1800))
+                assertEquals(before + 2, calls)
+            }
+        } finally {
+            context.deleteSharedPreferences(directory.name)
+            directory.deleteRecursively()
         }
     }
 

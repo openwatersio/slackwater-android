@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -62,6 +63,8 @@ internal fun TimelineCanvas(
     approximate: Boolean = false,
     showSky: Boolean = true,
     controlsVisible: Boolean = true,
+    pageScrolling: Boolean = false,
+    skyHeader: SkyHeader? = null,
     onTarget: (Instant) -> Unit = {},
     onNow: () -> Unit = {},
     fixedWindow: Boolean = false,
@@ -141,7 +144,7 @@ internal fun TimelineCanvas(
     // another thread they land a frame or more late and stutter against the strip. Frames keep coming with the
     // bodies off: the gradient and eclipse shading still follow the sun (scrubber §14).
     val skyBucket = selected.epochSecond / 10
-    val bodies = remember(skyScene, skyBucket) { skyScene?.frame(Instant.ofEpochSecond(skyBucket * 10), stars = false) }
+    val bodies = remember(skyScene, skyBucket, showSky) { skyScene?.frame(Instant.ofEpochSecond(skyBucket * 10), stars = false, showPlanets = showSky) }
     // The star field costs too much for the main thread on every frame of a drag, and a late star does not show.
     // It outlives a rebuilt scene, so the stars stay up until the new scene places them.
     var starField by remember(station.id) { mutableStateOf<Pair<Long, List<SkyStar>>?>(null) }
@@ -362,6 +365,30 @@ internal fun TimelineCanvas(
                 else it.withSelected(knots * sin(Math.toRadians(bearing)), knots * cos(Math.toRadians(bearing)))
             }
         }
+        val hasPlanets = showSky && sky != null && sky.planets.isNotEmpty()
+        var eventBounds by remember { mutableStateOf(Rect.Zero) }
+        var nowBounds by remember { mutableStateOf(Rect.Zero) }
+        val leadRows = remember { mutableStateMapOf<String, Rect>() }
+        fun leadRow(key: String) = Modifier.onPlaced {
+            val half = it.size.width / unit / 2
+            val top = it.positionInParent().y / unit + 12
+            leadRows[key] = Rect(width / 2 - half, top, width / 2 + half, top + it.size.height / unit)
+        }
+        if (hasPlanets) {
+            val above = rise / unit
+            val controls = buildList {
+                addAll(leadRows.filterKeys { it != "value" || lead.value.isNotEmpty() }.values)
+                skyHeader?.let { addAll(it.bounds(unit, bleed.value, above)) }
+                if (!eventBounds.isEmpty) add(eventBounds)
+                if (!nowBounds.isEmpty) add(nowBounds)
+                for (alert in alertMoments) {
+                    val x = width / 2 + (alert.toEpochMilli() - selected.toEpochMilli()) / 200000f
+                    add(Rect(x - 5, 156 + extra, x + 5, 170 + extra))
+                }
+            }
+            val bottom = if (shape != null) HodographGeometry.TOP + extra else 186f + extra - SKY_OVERLAP
+            PlanetLayer(sky, width, 186f + extra, controls, controlsVisible && !pageScrolling, above, bottom)
+        }
         if (shape != null) {
             val geometry = HodographGeometry(width, HodographGeometry.TOP + extra, HodographGeometry.BOTTOM + extra, shape.extentKnots)
             val compass = stringArrayResource(R.array.pdf_compass).let { listOf(it[0], it[4], it[8], it[12]) }
@@ -438,7 +465,7 @@ internal fun TimelineCanvas(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
+            Row(leadRow("state"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
@@ -475,7 +502,7 @@ internal fun TimelineCanvas(
                     style = MaterialTheme.typography.labelLarge
                 )
             }
-            if (lead.value.isNotEmpty()) Row(
+            if (lead.value.isNotEmpty()) Row(leadRow("value"),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
@@ -489,16 +516,23 @@ internal fun TimelineCanvas(
                 )
                 Text(lead.unit, Modifier.padding(bottom = 4.dp), fontSize = 21.sp, color = ink)
             }
-            Text(dateTime, color = Color.White, style = MaterialTheme.typography.labelMedium)
+            Text(dateTime, leadRow("date"), color = Color.White, style = MaterialTheme.typography.labelMedium)
         }
-        if (controlsVisible) {
+        // Measure the same ink while scrubbing so the dots do not jump when the pills appear.
+        if (controlsVisible || hasPlanets) {
             val away = !io.openwaters.slackwater.android.core.timeline.isNearSessionNow(selected, now)
             val pillTop = (112f + extra).dp
             ChartPillRow(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = pillTop, start = 8.dp, end = 8.dp),
+                visible = controlsVisible,
+                onBounds = { event, jump ->
+                    eventBounds = event
+                    nowBounds = jump
+                },
+                top = pillTop.value,
                 nowOnLeft = selected > now,
                 hasCommentary = stop != null,
-                commentary = {
+                commentary = { inkBounds ->
                     if (stop != null) {
                         val duration = Duration.between(selected, stop.at).toMinutes().coerceAtLeast(0)
                         val countdown =
@@ -533,18 +567,18 @@ internal fun TimelineCanvas(
                         ChartPill(
                             text,
                             resources.getString(R.string.chart_in, spoken, spokenDuration),
-                            Modifier.testTag("detailCommentary"),
-                            pillInk,
+                            if (controlsVisible) Modifier.testTag("detailCommentary") else null,
+                            inkBounds, pillInk,
                         ) { onTarget(stop.at) }
                     }
                 },
-                now = {
+                now = { inkBounds ->
                     if (away) {
                         val word = resources.getString(R.string.chart_now)
                         ChartPill(
                             if (selected > now) "‹ $word" else "$word ›",
                             resources.getString(R.string.chart_return),
-                            Modifier.testTag("detailNow"),
+                            if (controlsVisible) Modifier.testTag("detailNow") else null, inkBounds,
                             onClick = onNow,
                         )
                     }
@@ -570,18 +604,24 @@ private fun Modifier.bleed(side: Dp) = if (side == 0.dp) this else layout { meas
 @Composable
 private fun ChartPillRow(
     modifier: Modifier,
+    visible: Boolean,
+    onBounds: (Rect, Rect) -> Unit,
+    top: Float,
     nowOnLeft: Boolean,
     hasCommentary: Boolean,
-    commentary: @Composable () -> Unit,
-    now: @Composable () -> Unit,
+    commentary: @Composable (Modifier) -> Unit,
+    now: @Composable (Modifier) -> Unit,
 ) {
     val density = LocalDensity.current
+    // Only the painted pill obscures the sky. The rest of its 48 dp touch target is transparent.
+    var eventInk by remember { mutableStateOf(IntSize.Zero) }
+    var jumpInk by remember { mutableStateOf(IntSize.Zero) }
     // Scrubber §10 caps the pills at the first accessibility size while the reading keeps scaling.
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
         Layout(
             content = {
-                Box { commentary() }
-                Box { now() }
+                Box { commentary(Modifier.onSizeChanged { eventInk = it }) }
+                Box { now(Modifier.onSizeChanged { jumpInk = it }) }
             },
             modifier = modifier,
         ) { children, constraints ->
@@ -597,9 +637,19 @@ private fun ChartPillRow(
             val center = (width - event.width) / 2
             val x = if (nowOnLeft) maxOf(center, edge) else minOf(center, width - edge - event.width)
             layout(width, height) {
+                val jumpX = if (nowOnLeft) 0 else width - jump.width
+                fun bounds(left: Int, buttonWidth: Int, ink: IntSize): Rect {
+                    if (buttonWidth == 0) return Rect.Zero
+                    val unit = density.density
+                    val start = 8 + (left + (buttonWidth - ink.width) / 2) / unit
+                    val y = top + (height - ink.height) / 2 / unit
+                    return Rect(start, y, start + ink.width / unit, y + ink.height / unit)
+                }
+                onBounds(bounds(x, event.width, eventInk), bounds(jumpX, jump.width, jumpInk))
+                if (!visible) return@layout
                 event.place(x, (height - event.height) / 2)
                 // The time axis always advances to the right, including in RTL.
-                jump.place(if (nowOnLeft) 0 else width - jump.width, (height - jump.height) / 2)
+                jump.place(jumpX, (height - jump.height) / 2)
             }
         }
     }
@@ -609,19 +659,22 @@ private fun ChartPillRow(
 private fun ChartPill(
     text: String,
     spoken: String,
-    modifier: Modifier,
+    modifier: Modifier?,
+    inkBounds: Modifier,
     ink: Color = Color.White,
     onClick: () -> Unit
 ) {
     TextButton(
         onClick,
-        modifier.heightIn(min = 48.dp).semantics { contentDescription = spoken },
+        (modifier?.semantics { contentDescription = spoken } ?: Modifier.clearAndSetSemantics {})
+            .heightIn(min = 48.dp),
+        enabled = modifier != null,
         shape = CircleShape,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
     ) {
         Text(
             text,
-            Modifier.background(Color(0xc0253951), CircleShape)
+            inkBounds.background(Color(0xc0253951), CircleShape)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             color = ink,
             fontSize = 13.sp,

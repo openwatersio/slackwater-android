@@ -99,11 +99,12 @@ class DownloadNetworkCallbackTest {
         var transfers = 0
         private val downloads = OnlineGateDownloads({ station }, {
             if (saved.isCompleted) listOf(TimeSpan(now.minusSeconds(2 * 86400L), now.plusSeconds(30 * 86400L))) else emptyList()
-        }, { _, _, _ ->
+        }, { _, _, _, _ ->
             transfers++
             started.complete(Unit)
             finish.await()
             saved.complete(Unit)
+            null
         }, online, MutableStateFlow(false), { now })
 
         suspend fun observe() = online.collectLatest { if (it) downloads.fetch(station.id, LocalDate.parse("2026-11-07")) }

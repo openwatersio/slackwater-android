@@ -42,10 +42,12 @@ class IwlsTidePreviewSource internal constructor(cacheDirectory: File, transport
         ZoneId.systemDefault()
     }
 
-    suspend fun fitChunks(station: StationIdentity, now: Instant, manual: Boolean): suspend (ChsChunk, IwlsSampleGrid) -> List<ChsSample> {
+    class FitChunks(val stationId: String, val fetch: suspend (ChsChunk, IwlsSampleGrid) -> List<ChsSample>)
+
+    suspend fun fitChunks(station: StationIdentity, now: Instant, manual: Boolean): FitChunks {
         require(station.kind == StationKind.CanadianTide)
         val iwls = stations.resolve(station, "wlp", now)
-        return { chunk, grid ->
+        return FitChunks(iwls.id) { chunk, grid ->
             weeks.load(iwls.id, chunk, grid, Instant.now(), manual) { client.series("wlp", iwls.id, chunk, grid) }
         }
     }

@@ -1,6 +1,7 @@
 package io.openwaters.slackwater.android.widgets
 
 import android.content.Context
+import io.openwaters.slackwater.TidePoint
 import android.graphics.Bitmap
 import android.os.Build
 import android.text.SpannableString
@@ -59,6 +60,7 @@ internal suspend fun renderStationWidget(
     context: Context, widgetId: Int, station: StationId?, size: WidgetSize, variants: Int, now: Instant,
     repository: PredictionRepository = AndroidPredictionRepository(context),
     preferences: ReadingPreferences? = null,
+    observations: WidgetObservations? = null,
 ): RemoteViews = withContext(Dispatchers.IO) {
     val wide = size.wide
     val views = RemoteViews(context.packageName, if (wide) R.layout.station_widget_wide else R.layout.station_widget)
@@ -95,11 +97,17 @@ internal suspend fun renderStationWidget(
         return@withContext views
     }
     val prefs = preferences ?: ReadingPreferencesStore.get(context).preferences.first().getOrDefault(ReadingPreferences())
-    views.paintSky(context, identity, now, size, wide && prefs.showSky)
     val threshold = prefs.effectiveThresholdKn(identity.id)
     val span = widgetSpan(now, wide)
     val result = repository.load(identity.id, span, PredictionPurpose.WIDGET)
-    val reading = cardReading(result, now)
+    val predicted = cardReading(result, now)
+    val block = result.blockAt(now)
+    val live = if (predicted is CardReading.Tide && block != null) observations?.read(identity, block, now) else null
+    views.paintSky(context, identity, live?.measuredAt ?: now, size, wide && prefs.showSky)
+    live?.measuredAt?.let {
+        views.setTextViewText(R.id.widget_stamp, context.getString(R.string.widget_snapshot_time, stamp.format(it)))
+    }
+    val reading = if (live != null && predicted is CardReading.Tide) predicted.copy(heightMetres = live.height) else predicted
     views.setTextViewText(R.id.widget_reading, context.readingLine(reading, prefs, locale, wide))
     if (!wide && reading is CardReading.Tide) {
         val direction = context.getString(if (reading.rising) R.string.card_rising else R.string.card_falling)
@@ -119,7 +127,7 @@ internal suspend fun renderStationWidget(
                 SpeedUnit.METRES_PER_SECOND -> R.string.spoken_metres_per_second
             })))
     }
-    val ready = result.blockAt(now) ?: return@withContext views
+    val ready = block ?: return@withContext views
     val formatter = cardTimeFormatter(locale, zone)
     val curve = CardCurve.from(result, now, threshold, span)
     val close = curve?.windowClosing(now)
@@ -155,7 +163,7 @@ internal suspend fun renderStationWidget(
     if (curve != null && (!curve.schematic || wide)) {
         val widthDp = (size.width - 16).roundToInt().coerceIn(32, 4096)
         val heightDp = (size.height - if (wide) 65 else 85).roundToInt().coerceIn(24, 4096)
-        val bitmap = context.graphBitmap(curve, prefs, locale, formatter, ready.approximate, widthDp, heightDp, variants)
+        val bitmap = context.graphBitmap(curve, prefs, locale, formatter, ready.approximate, live?.run.orEmpty(), widthDp, heightDp, variants)
         views.setImageViewBitmap(R.id.widget_curve, bitmap)
         views.setViewVisibility(R.id.widget_curve, View.VISIBLE)
     }
@@ -228,7 +236,7 @@ internal fun widgetBitmapScale(widthDp: Int, heightDp: Int, density: Float, scre
 }
 
 private fun Context.graphBitmap(
-    curve: CardCurve, prefs: ReadingPreferences, locale: Locale, formatter: DateTimeFormatter, approximate: Boolean, widthDp: Int, heightDp: Int, variants: Int,
+    curve: CardCurve, prefs: ReadingPreferences, locale: Locale, formatter: DateTimeFormatter, approximate: Boolean, live: List<TidePoint>, widthDp: Int, heightDp: Int, variants: Int,
 ): Bitmap {
     val metrics = resources.displayMetrics
     val scale = widgetBitmapScale(widthDp, heightDp, metrics.density, metrics.widthPixels, metrics.heightPixels, variants, Build.VERSION.SDK_INT)
@@ -245,7 +253,7 @@ private fun Context.graphBitmap(
                 CurveExtreme.Kind.CURRENT -> formatSpeedValue(abs(extreme.value), prefs.speedUnit.kind, locale)
                 CurveExtreme.Kind.DERIVED -> null
             }
-        }, Color.White, approximateBackground = Color(0xff05122a))
+        }, Color.White, live = live, approximateBackground = Color(0xff05122a))
     }
     return bitmap
 }
