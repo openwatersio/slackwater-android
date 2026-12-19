@@ -139,6 +139,67 @@ class TideObservationsTest {
         assertNull(source.read(ObservationGauge.Chs("07120"), start, end))
     }
 
+    @Test fun victoriaRejectsAmbiguousSeriesAndMismatchedFits() = runBlocking {
+        // Victoria, IWLS /stations?code=07120 and /data?time-series-code=wlo, December 19, 2026 UTC.
+        val id = "5cebf1df3d0f4a073c4bbd1e"
+        val series = "5cebf1df3d0f4a073c4bbd19"
+        val at = Instant.parse("2026-12-19T05:00:00Z")
+        val fitted = ObservationGauge.Chs("07120", id)
+        suspend fun read(gauge: ObservationGauge.Chs, ids: List<String>) = TideObservations { url ->
+            val rows = ids.joinToString { """{"code":"wlo","id":"$it"}""" }
+            IwlsResponse(200, if (url.path.endsWith("/stations"))
+                """[{"code":"07120","id":"$id","operating":true,"timeSeries":[$rows]}]"""
+            else """[{"eventDate":"$at","value":1.664,"timeSeriesId":"$series","qcFlagCode":"1","reviewed":false},
+                {"eventDate":"$at","value":3.1,"timeSeriesId":"second","qcFlagCode":"1"}]""", null)
+        }.read(gauge, at.minusSeconds(600), at)?.points
+        val expected = listOf(TidePoint(at, 1.664))
+        assertEquals(expected, read(fitted, listOf(series)))
+        assertEquals(expected, read(ObservationGauge.Chs("07120"), listOf(series)))
+        assertNull(read(fitted.copy(fittedStationId = "other"), listOf(series)))
+        assertNull(read(fitted, listOf("other")))
+        assertNull(read(fitted, listOf("")))
+        assertNull(read(fitted, listOf(series, "second")))
+        assertNull(read(ObservationGauge.Chs("07120"), listOf(series, "second")))
+    }
+
+    @Test fun lastAcceptedCorrectionAtOneInstantWins() = runBlocking {
+        val corrected = chsReading.dropLast(1) + """,{"eventDate":"2026-12-06T16:05:00Z","value":1.8,"qcFlagCode":"1"}]"""
+        val source = TideObservations { url ->
+            IwlsResponse(200, if (url.path.endsWith("/stations")) chsStation("abc123") else corrected, null)
+        }
+        assertEquals(listOf(TidePoint(start.plusSeconds(300), 1.8)), source.read(ObservationGauge.Chs("07120"), start, end)?.points)
+    }
+
+    @Test fun httpFailuresDoNotWithdrawReadingsUnlessTheEndpointIsGone() = runBlocking {
+        for (status in listOf(302, 403, 408, 429, 503)) {
+            val client = TideObservations { IwlsResponse(status, null, null) }
+            assertNull(client.fetch(stillwell, start, end))
+        }
+        for (body in listOf(null, "", "{}", """{"error":"unavailable"}""")) {
+            val client = TideObservations { IwlsResponse(200, body, null) }
+            assertNull(client.fetch(stillwell, start, end))
+        }
+        for (status in listOf(404, 410, 451)) {
+            val client = TideObservations { IwlsResponse(status, null, null) }
+            assertEquals(emptyList<TidePoint>(), client.fetch(ObservationGauge.Chs("07120"), start, end)?.points)
+        }
+        val timeout = TideObservations { IwlsResponse(408, null, null) }
+        assertNull(timeout.fetch(ObservationGauge.Chs("07120", "victoria"), start, end))
+        val gone = TideObservations { IwlsResponse(404, null, null) }
+        assertEquals(emptyList<TidePoint>(), gone.fetch(stillwell, start, end)?.points)
+    }
+
+    @Test fun errorEnvelopeOnEitherChsRequestDoesNotWithdrawCachedMeasurements() = runBlocking {
+        for (failLookup in listOf(true, false)) {
+            val source = TideObservations { url ->
+                val response = if (!failLookup && url.path.endsWith("/stations")) chsStation("victoria")
+                    else """{"message":"temporarily unavailable"}"""
+                IwlsResponse(200, response, null)
+            }
+            assertNull(source.fetch(ObservationGauge.Chs("07120"), start, end))
+        }
+    }
+
     private fun chsStation(id: String) =
         """[{"code":"07120","id":"$id","operating":true,"timeSeries":[{"code":"wlo"}]}]"""
 

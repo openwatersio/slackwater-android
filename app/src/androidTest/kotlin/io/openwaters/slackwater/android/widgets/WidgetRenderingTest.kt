@@ -70,9 +70,13 @@ class WidgetRenderingTest {
             }
             IwlsResponse(200, body, null)
         }
-        val source = WidgetObservations(context, client, { premium }, cache)
-        suspend fun card(id: StationId, wide: Boolean, at: Instant = now, live: Boolean = true) =
-            rendered(repo, id, at, ReadingPreferences(savedHeightUnits = HeightUnits.METRIC), wide, if (live) source else null)
+        var current = now
+        fun worker() = WidgetObservations(context, client, { premium }, cache, { current })
+        var source = worker()
+        suspend fun card(id: StationId, wide: Boolean, at: Instant = now, live: Boolean = true): View {
+            current = at
+            return rendered(repo, id, at, ReadingPreferences(savedHeightUnits = HeightUnits.METRIC), wide, if (live) source else null)
+        }
         fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
         fun View.graph() = (findViewById<ImageView>(R.id.widget_curve).drawable as BitmapDrawable).bitmap
         try {
@@ -95,6 +99,7 @@ class WidgetRenderingTest {
             assertEquals(quietCalls + 1, calls)
             series = "level"
             cache.edit().clear().apply()
+            source = worker()
             for (id in listOf(chs, seattle)) {
                 val before = calls
                 for (wide in listOf(false, true)) {
@@ -104,7 +109,12 @@ class WidgetRenderingTest {
                     assertEquals(free.text(R.id.widget_event), live.text(R.id.widget_event))
                     val graph = live.graph()
                     assertFalse(free.graph().sameAs(graph))
-                    val x = graph.width * (if (wide) 3 else 2) / 8
+                    val span = widgetSpan(now, wide)
+                    val marker = if (id == chs) time else now
+                    val x = (graph.width * java.time.Duration.between(span.start, marker).seconds /
+                        java.time.Duration.between(span.start, span.end).seconds).toInt()
+                    val credit = live.findViewById<TextView>(R.id.widget_name).contentDescription
+                    assertTrue(credit.contains(if (id == chs) context.getString(R.string.detail_chs_observations_credit) else "NOAA"))
                     assertTrue((0 until graph.height).any { y -> graph.getPixel(x, y) == android.graphics.Color.WHITE })
                     if (id == chs) {
                         assertTrue(live.text(R.id.widget_reading).contains(formatHeightValue(3.5, false, context.resources.configuration.locales[0])))
@@ -120,6 +130,128 @@ class WidgetRenderingTest {
         } finally {
             context.deleteSharedPreferences(directory.name)
             directory.deleteRecursively()
+        }
+    }
+
+    @Test fun throttledGaugeCannotHoldTheWorkerAndAccessIsRechecked() = runBlocking {
+        val station = StationId("noaa/9447130")
+        val repo = AndroidPredictionRepository(context)
+        val name = "widget-deadline-${UUID.randomUUID()}"
+        val cache = context.getSharedPreferences(name, 0)
+        var current = now
+        var calls = 0
+        val client = TideObservations {
+            calls++
+            if (calls == 1) kotlinx.coroutines.delay(600_000)
+            current = now.plusSeconds(10)
+            IwlsResponse(200, """{"station":{"id":"coops/9447130","tide_station":"noaa/9447130"},
+                "datum":"MLLW","frame":"gauge","status":"reporting","attribution":["NOAA"],
+                "levels":[{"time":"$now","level":5.5,"flag":"good"}]}""", null)
+        }
+        suspend fun reading(source: WidgetObservations?) = rendered(repo, station, observations = source)
+            .findViewById<TextView>(R.id.widget_reading).text.toString()
+        try {
+            val prediction = reading(null)
+            fun worker() = WidgetObservations(context, client, { it < now.plusSeconds(5) }, cache, { current }, 200)
+            assertEquals(prediction, kotlinx.coroutines.withTimeout(5000) { reading(worker()) })
+            assertEquals(prediction, reading(worker()))
+            assertEquals(1, calls)
+            cache.edit().clear().apply()
+            assertEquals(prediction, reading(worker()))
+            assertEquals(2, calls)
+            assertEquals(prediction, reading(worker()))
+            assertEquals(2, calls)
+        } finally {
+            context.deleteSharedPreferences(name)
+        }
+    }
+
+    @Test fun rollbackCanReadCacheAndWithdrawalReplacesThePreviousValue() = runBlocking {
+        val station = StationId("noaa/9447130")
+        val repo = AndroidPredictionRepository(context)
+        val name = "widget-upgrade-${UUID.randomUUID()}"
+        val cache = context.getSharedPreferences(name, 0)
+        val key = "stillwell/coops/9447130/noaa/9447130/MLLW"
+        var calls = 0
+        val client = TideObservations {
+            val flag = if (++calls == 1) "good" else "suspect"
+            val revised = if (calls == 1) "" else """{"time":"${now.minusSeconds(300)}","level":2.1,"flag":"good"},"""
+            IwlsResponse(200, """{"station":{"id":"coops/9447130","tide_station":"noaa/9447130"},
+                "datum":"MLLW","frame":"gauge","status":"reporting","attribution":["NOAA"],
+                "levels":[{"time":"${now.minusSeconds(1860)}","level":1.1,"flag":"good"},
+                {"time":"${now.minusSeconds(1801)}","level":1.2,"flag":"good"},
+                $revised{"time":"${now.minusSeconds(1)}","level":5.5,"flag":"$flag"}]}""", null)
+        }
+        fun worker(at: Instant, paid: suspend (Instant) -> Boolean = { true }) =
+            WidgetObservations(context, client, paid, cache, { at })
+        try {
+            cache.edit().putString(key, """["${now.minusSeconds(1800)}",["${now.minusSeconds(1800)}",2.0]]""").apply()
+            val early = now.minusSeconds(1)
+            rendered(repo, station, early, observations = worker(early))
+            assertEquals(0, calls)
+            val fresh = rendered(repo, station, observations = worker(now))
+            val restored = rendered(repo, station, observations = worker(now))
+            fun View.bitmap() = (findViewById<ImageView>(R.id.widget_curve).drawable as BitmapDrawable).bitmap
+            assertTrue(fresh.bitmap().sameAs(restored.bitmap()))
+            fun heights(): List<Double> {
+                // Decode the persisted rows as the original widget does.
+                val rows = JSONArray(cache.getString(key, null))
+                Instant.parse(rows.getString(0))
+                return (1 until rows.length()).map {
+                    val row = rows.getJSONArray(it)
+                    Instant.parse(row.getString(0))
+                    row.getDouble(1)
+                }
+            }
+            assertEquals(listOf(1.1, 1.2, 5.5), heights())
+            val unavailable = worker(now) { throw java.io.IOException("unreadable access") }
+            rendered(repo, station, observations = unavailable)
+            unavailable.discardUnused()
+            assertEquals(listOf(1.1, 1.2, 5.5), heights())
+            val next = now.plusSeconds(1800)
+            rendered(repo, station, next, observations = worker(next))
+            assertEquals(listOf(1.1, 1.2, 2.1), heights())
+            val inFlight = worker(next)
+            WidgetCacheWrites.clear(cache)
+            rendered(repo, station, next, observations = inFlight)
+            assertTrue(cache.all.isEmpty())
+        } finally {
+            context.deleteSharedPreferences(name)
+        }
+    }
+
+    @Test fun transientFailureKeepsFreshReadingsAcrossWorkersButHonorsQuietInterval() = runBlocking {
+        val station = StationId("noaa/9447130")
+        val repo = AndroidPredictionRepository(context)
+        val name = "widget-cache-${UUID.randomUUID()}"
+        val cache = context.getSharedPreferences(name, 0)
+        var calls = 0
+        val client = TideObservations {
+            calls++
+            if (calls == 2) return@TideObservations IwlsResponse(200, "", null)
+            if (calls > 2) throw java.io.IOException("offline")
+            IwlsResponse(200, """{"station":{"id":"coops/9447130","tide_station":"noaa/9447130"},
+                "datum":"MLLW","frame":"gauge","status":"reporting","attribution":["NOAA"],
+                "levels":[{"time":"$now","level":5.5,"flag":"good"}]}""", null)
+        }
+        suspend fun reading(seconds: Long, paid: Boolean = true): String {
+            val source = WidgetObservations(context, client, { paid }, cache, { now.plusSeconds(seconds) })
+            return rendered(repo, station, now.plusSeconds(seconds), observations = source)
+                .findViewById<TextView>(R.id.widget_reading).text.toString()
+        }
+        try {
+            assertNotEquals(reading(0, false), reading(0))
+            assertNotEquals(reading(1800, false), reading(1800))
+            assertEquals(reading(2700, false), reading(2700))
+            reading(5399)
+            assertEquals(2, calls)
+            reading(5400)
+            assertEquals(3, calls)
+            cache.edit().putString(cache.all.keys.single(), """["bad timestamp",[]]""").apply()
+            assertEquals(reading(5401, false), reading(5401))
+            assertEquals(4, calls)
+        } finally {
+            context.deleteSharedPreferences(name)
         }
     }
 

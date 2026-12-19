@@ -9,6 +9,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.io.IOException
+import java.time.Instant
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import java.util.UUID
 import kotlinx.coroutines.sync.Mutex
@@ -31,6 +33,7 @@ class WidgetRefreshWorker(context: Context, parameters: WorkerParameters) : Coro
     companion object {
         private val updates = Mutex()
         private const val PERIODIC = "station-widget-periodic"
+        private const val EXPIRY = "station-widget-access-expiry"
         private const val THRESHOLD = "station-widget-threshold"
         private const val REFRESH = "station-widget-refresh"
 
@@ -53,6 +56,18 @@ class WidgetRefreshWorker(context: Context, parameters: WorkerParameters) : Coro
             )
         }
 
+        fun accessChanged(context: Context, end: Instant?) {
+            refresh(context)
+            if (end != null) scheduleExpiry(context, end)
+        }
+
+        fun scheduleExpiry(context: Context, end: Instant) {
+            val delay = Duration.between(Instant.now(), end).toMillis()
+            if (delay <= 0 || !hasStationWidgets(context)) return
+            WorkManager.getInstance(context).enqueueUniqueWork(EXPIRY, ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<WidgetRefreshWorker>().setInitialDelay(delay, TimeUnit.MILLISECONDS).build())
+        }
+
         fun schedule(context: Context) {
             if (!hasStationWidgets(context)) return
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
@@ -66,6 +81,7 @@ class WidgetRefreshWorker(context: Context, parameters: WorkerParameters) : Coro
             val manager = WorkManager.getInstance(context)
             manager.cancelUniqueWork(PERIODIC)
             manager.cancelUniqueWork(THRESHOLD)
+            manager.cancelUniqueWork(EXPIRY)
             manager.cancelAllWorkByTag(REFRESH)
         }
     }

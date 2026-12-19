@@ -128,11 +128,13 @@ class ModelStoreTest {
             return (ready.series as PredictionSeries.Tide).points.first().heightMetres
         }
         val cutoff = now.minusSeconds(21 * 86400L)
-        store.fitCanadianTide(station, now, zone) { chunk, grid ->
+        store.fitCanadianTide(station, now, zone, "fit-source") { chunk, grid ->
             if (chunk.end < cutoff) emptyList() else
                 port.heights(chunk.start, chunk.end, grid.sampleMinutes * 60.0)
                     .map { ChsSample(it.time.toEpochMilli(), it.heightMetres + 0.5) }
         }
+        val widget = repository.load(station, span, PredictionPurpose.WIDGET) as PredictionResult.Ready
+        assertEquals("fit-source", widget.fittedIwlsStationId)
         val firstHeight = displayedHeight()
         val firstRevision = store.revision.value
         var checkedDuringRefresh = false

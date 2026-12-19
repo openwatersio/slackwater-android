@@ -78,6 +78,7 @@ internal suspend fun renderStationWidget(
     val stamp = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMdjmz"), locale).withZone(zone)
     views.setTextViewText(R.id.widget_stamp, context.getString(R.string.widget_snapshot_time, stamp.format(now)))
     views.setTextViewText(R.id.widget_name, identity?.name ?: station?.value ?: context.getString(R.string.app_name))
+    views.setContentDescription(R.id.widget_name, null)
     views.setViewVisibility(R.id.widget_curve, View.GONE)
     views.setViewVisibility(R.id.widget_event, View.GONE)
     // A launcher can reuse the view, so each render sets or clears the description it last had.
@@ -98,6 +99,11 @@ internal suspend fun renderStationWidget(
     val predicted = cardReading(result, now)
     val block = result.blockAt(now)
     val live = if (predicted is CardReading.Tide && block != null) observations?.read(identity, block, now) else null
+    val credit = live?.let {
+        if (it.measuredAt != null) context.getString(R.string.detail_chs_observations_credit)
+        else it.credit.joinToString(", ")
+    }
+    views.setContentDescription(R.id.widget_name, credit?.let { "${identity.name}, $it" })
     live?.measuredAt?.let {
         views.setTextViewText(R.id.widget_stamp, context.getString(R.string.widget_snapshot_time, stamp.format(it)))
     }
