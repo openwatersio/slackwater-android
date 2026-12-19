@@ -50,21 +50,13 @@ internal class DetailTimeline(
 
     init { sync() }
 
-    /**
-     * An online gate's known end, which shortens the windows this strip asks for from now on. It is observable, so a
-     * day request in flight asks again for the window the new end gives rather than publishing one the controller
-     * would now refuse.
-     */
+    /** The effective window limit, including a temporary saved edge. */
     private var endState by mutableStateOf(controller.onlineEnd)
     var onlineEnd: Instant?
         get() = endState
         set(value) { controller.onlineEnd = value; endState = value }
 
-    /**
-     * Where this strip's prediction is known to end (scrubber §12.6 at slackwater-ios 8ae73ec): a tide preview's last
-     * sample, which its strip spans exactly, or the known end an online gate's window stops at. A continuous strip and
-     * an online week with data past its edge have none.
-     */
+    /** Fog marks the last visible sample regardless of whether its cutoff is confirmed. */
     val predictionEnd: Instant?
         get() = when (mode) {
             TimelineMode.PREVIEW -> state.coverage.end
