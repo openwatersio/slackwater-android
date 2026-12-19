@@ -31,10 +31,7 @@ import io.openwaters.slackwater.android.data.*
 import io.openwaters.slackwater.android.stations.cardTimeFormatter
 import io.openwaters.slackwater.android.stations.drawCurve
 import io.openwaters.slackwater.android.stations.kind
-import io.openwaters.slackwater.android.stations.EbbAmber
 import io.openwaters.slackwater.android.stations.FallingAmber
-import io.openwaters.slackwater.android.stations.FloodBlue
-import io.openwaters.slackwater.android.stations.CardGoGreen
 import io.openwaters.slackwater.android.stations.RisingTeal
 import io.openwaters.slackwater.android.stations.ROTATION_SYMBOL
 import java.time.Duration
@@ -57,6 +54,10 @@ internal fun widgetSpan(now: Instant, wide: Boolean): TimeSpan {
     val halfSwing = Duration.between(full.start, now).dividedBy(3)
     return TimeSpan(now.minus(halfSwing), now.plus(halfSwing.multipliedBy(3)))
 }
+
+// Keep the reading current when the settings read returns an I/O error, but do not reveal bodies the user may have hidden.
+internal suspend fun ReadingPreferencesStore.widgetPreferences() =
+    preferences.first().getOrElse { ReadingPreferences(showSky = false) }
 
 internal suspend fun renderStationWidget(
     context: Context, widgetId: Int, station: StationId?, size: WidgetSize, variants: Int, now: Instant,
@@ -83,6 +84,13 @@ internal suspend fun renderStationWidget(
     views.setViewVisibility(R.id.widget_event, View.GONE)
     // A launcher can reuse the view, so each render sets or clears the description it last had.
     views.setContentDescription(R.id.widget_reading, null)
+    views.setImageViewResource(R.id.widget_sky, 0)
+    if (wide) {
+        for (body in listOf(R.id.widget_sun, R.id.widget_moon)) {
+            views.setViewVisibility(body, View.GONE)
+            views.setContentDescription(body, null)
+        }
+    }
     if (identity == null) {
         val message = when {
             station != null -> R.string.card_unavailable
@@ -92,13 +100,16 @@ internal suspend fun renderStationWidget(
         views.setTextViewText(R.id.widget_reading, context.getString(message))
         return@withContext views
     }
-    val prefs = preferences ?: ReadingPreferencesStore.get(context).preferences.first().getOrDefault(ReadingPreferences())
+    val prefs = preferences ?: ReadingPreferencesStore.get(context).widgetPreferences()
     val threshold = prefs.effectiveThresholdKn(identity.id)
     val span = widgetSpan(now, wide)
     val result = repository.load(identity.id, span, PredictionPurpose.WIDGET)
     val predicted = cardReading(result, now)
     val block = result.blockAt(now)
     val live = if (predicted is CardReading.Tide && block != null) observations?.read(identity, block, now) else null
+    val metrics = context.resources.displayMetrics
+    val budget = widgetPixelBudget(metrics.widthPixels, metrics.heightPixels, variants)
+    val sky = views.paintSky(context, identity, live?.measuredAt ?: now, size, wide && prefs.showSky, budget)
     val credit = live?.let {
         if (it.measuredAt != null) context.getString(R.string.detail_chs_observations_credit)
         else it.credit.joinToString(", ")
@@ -163,7 +174,7 @@ internal suspend fun renderStationWidget(
     if (curve != null && (!curve.schematic || wide)) {
         val widthDp = (size.width - 16).roundToInt().coerceIn(32, 4096)
         val heightDp = (size.height - if (wide) 65 else 85).roundToInt().coerceIn(24, 4096)
-        val bitmap = context.graphBitmap(curve, prefs, locale, formatter, ready.approximate, live?.run.orEmpty(), widthDp, heightDp, variants)
+        val bitmap = context.graphBitmap(curve, prefs, locale, formatter, ready.approximate, live?.run.orEmpty(), widthDp, heightDp, budget - sky)
         views.setImageViewBitmap(R.id.widget_curve, bitmap)
         views.setViewVisibility(R.id.widget_curve, View.VISIBLE)
     }
@@ -180,10 +191,11 @@ private fun Context.readingLine(reading: CardReading, prefs: ReadingPreferences,
         val start = text.indexOf(mark)
         if (start >= 0) setSpan(ForegroundColorSpan(color.toArgb()), start, start + mark.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
+    // The list inks fall below 4.5:1 against the daylight sky.
     fun phaseColor(value: CardCurrentState) = when (value) {
-        CardCurrentState.SLACK -> CardGoGreen
-        CardCurrentState.FLOODING -> FloodBlue
-        CardCurrentState.EBBING -> EbbAmber
+        CardCurrentState.SLACK -> Color(0xffb4e68c)
+        CardCurrentState.FLOODING -> Color(0xff90d8ff)
+        CardCurrentState.EBBING -> Color(0xffffc96a)
     }
     fun phase(value: CardCurrentState) = getString(when (value) {
         CardCurrentState.SLACK -> R.string.card_slack
@@ -229,16 +241,19 @@ private fun Context.readingLine(reading: CardReading, prefs: ReadingPreferences,
 
 /** All sizes in a responsive update share one bitmap budget. Leave room for its RemoteViews data and stay below
  * the launcher's 1.5-screen ARGB bitmap limit even on small displays. */
-internal fun widgetBitmapScale(widthDp: Int, heightDp: Int, density: Float, screenWidth: Int, screenHeight: Int, variants: Int): Float {
-    val pixelBudget = (minOf(131_072L, screenWidth.toLong() * screenHeight) / variants).coerceAtLeast(1)
+internal fun widgetPixelBudget(screenWidth: Int, screenHeight: Int, variants: Int): Int =
+    (minOf(131_072L, screenWidth.toLong() * screenHeight) / variants).toInt()
+
+internal fun widgetBitmapScale(widthDp: Int, heightDp: Int, density: Float, pixels: Int): Float {
+    val pixelBudget = pixels.coerceAtLeast(1)
     return minOf(density, sqrt(pixelBudget.toDouble() / (widthDp * heightDp)).toFloat())
 }
 
 private fun Context.graphBitmap(
-    curve: CardCurve, prefs: ReadingPreferences, locale: Locale, formatter: DateTimeFormatter, approximate: Boolean, live: List<TidePoint>, widthDp: Int, heightDp: Int, variants: Int,
+    curve: CardCurve, prefs: ReadingPreferences, locale: Locale, formatter: DateTimeFormatter, approximate: Boolean, live: List<TidePoint>, widthDp: Int, heightDp: Int, pixels: Int,
 ): Bitmap {
     val metrics = resources.displayMetrics
-    val scale = widgetBitmapScale(widthDp, heightDp, metrics.density, metrics.widthPixels, metrics.heightPixels, variants)
+    val scale = widgetBitmapScale(widthDp, heightDp, metrics.density, pixels)
     val density = Density(scale, resources.configuration.fontScale)
     val width = (widthDp * scale).toInt().coerceAtLeast(1)
     val height = (heightDp * scale).toInt().coerceAtLeast(1)
@@ -252,7 +267,7 @@ private fun Context.graphBitmap(
                 CurveExtreme.Kind.CURRENT -> formatSpeedValue(abs(extreme.value), prefs.speedUnit.kind, locale)
                 CurveExtreme.Kind.DERIVED -> null
             }
-        }, Color.White, live = live)
+        }, Color.White, live = live, annotationBackground = Color(0xff05122a))
     }
     return bitmap
 }

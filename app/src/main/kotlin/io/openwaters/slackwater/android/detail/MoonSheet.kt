@@ -51,7 +51,7 @@ private val UmbraLabel = Color(0xFFD98A66)
 private val Night = SheetInk.Night
 
 /** The Moon's look at one instant: its lit fraction and how it stands in this sky. */
-private data class MoonLook(val fraction: Double, val waxing: Boolean, val tilt: Double?)
+internal data class MoonLook(val fraction: Double, val waxing: Boolean, val tilt: Double?)
 
 private data class MoonSheetFacts(
     val now: MoonLook,
@@ -277,7 +277,7 @@ private fun MoonGlyph(fraction: Double, waxing: Boolean, size: Dp, umbra: Double
 }
 
 /** Draws the Moon in a [disc]-wide square whose top left is the current origin. */
-private fun DrawScope.drawMoon(disc: Float, look: MoonLook, umbra: Double = 0.0, wash: Double = 0.0) {
+internal fun DrawScope.drawMoon(disc: Float, look: MoonLook, umbra: Double = 0.0, wash: Double = 0.0, rimAlpha: Float = .25f, rimWidth: Float = 0.75.dp.toPx()) {
     val r = disc / 2 - 1.dp.toPx()
     val c = Offset(disc / 2, disc / 2)
     drawCircle(Color(0xEB00122C).copy(alpha = .18f), r, c)
@@ -297,7 +297,7 @@ private fun DrawScope.drawMoon(disc: Float, look: MoonLook, umbra: Double = 0.0,
         if (wash > 0) drawCircle(Umbra.copy(alpha = (.42 * wash.coerceIn(0.0, 1.0)).toFloat()), r, c)
         if (umbra > 0) drawCircle(Umbra, r, c + Offset((1 - umbra.coerceIn(0.0, 1.0)).toFloat() * 2 * r, 0f))
     }
-    drawCircle(Color.White.copy(alpha = .25f), r, c, style = Stroke(0.75.dp.toPx()))
+    drawCircle(Color.White.copy(alpha = rimAlpha), r, c, style = Stroke(rimWidth))
 }
 
 /** The Sun with the Moon across it, covering [obscuration] of the disc. */

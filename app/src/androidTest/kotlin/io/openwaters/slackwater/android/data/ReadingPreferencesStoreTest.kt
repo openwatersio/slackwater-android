@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.platform.app.InstrumentationRegistry
+import io.openwaters.slackwater.android.widgets.widgetPreferences
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -73,7 +74,8 @@ class ReadingPreferencesStoreTest {
 
     @Test fun skyCanAlwaysReturnToItsDefaultAfterPremiumLapses() = withFile { file ->
         withScope { scope ->
-            val store = ReadingPreferencesStore.open(file, scope)
+            val refreshes = mutableListOf<Long>()
+            val store = ReadingPreferencesStore.open(file, scope) { refreshes += it }
             assertFalse(store.changeSkyVisibility(false) { false })
             assertTrue(store.preferences.first().getOrThrow().showSky)
             try {
@@ -82,9 +84,13 @@ class ReadingPreferencesStoreTest {
             } catch (_: IOException) {
                 assertTrue(store.preferences.first().getOrThrow().showSky)
             }
+            assertTrue(refreshes.isEmpty())
             assertTrue(store.changeSkyVisibility(false) { true })
+            assertEquals(listOf(0L), refreshes)
             assertFalse(store.preferences.first().getOrThrow().showSky)
             assertTrue(store.changeSkyVisibility(true) { error("Restoring sky needs no entitlement") })
+            store.setShowSky(true)
+            assertEquals(listOf(0L, 0L), refreshes)
             assertTrue(store.preferences.first().getOrThrow().showSky)
         }
     }
@@ -230,8 +236,10 @@ class ReadingPreferencesStoreTest {
         file.mkdirs()
         try {
             withScope { scope ->
-                val result = ReadingPreferencesStore.open(file, scope).preferences.first()
+                val store = ReadingPreferencesStore.open(file, scope)
+                val result = store.preferences.first()
                 assertTrue(result.exceptionOrNull() is IOException)
+                assertEquals(ReadingPreferences(showSky = false), store.widgetPreferences())
             }
         } finally {
             file.deleteRecursively()
@@ -243,6 +251,7 @@ class ReadingPreferencesStoreTest {
         withScope { scope ->
             val store = ReadingPreferencesStore.open(file, scope)
             assertEquals(ReadingPreferences(), store.preferences.first().getOrThrow())
+            assertEquals(ReadingPreferences(), store.widgetPreferences())
             store.setSpeedUnit(SpeedUnit.KILOMETRES_PER_HOUR)
             assertEquals(SpeedUnit.KILOMETRES_PER_HOUR, store.preferences.first().getOrThrow().speedUnit)
         }

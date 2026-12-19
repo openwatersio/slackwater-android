@@ -108,6 +108,10 @@ private val skyColors = listOf(
 
 private fun skyColors(sky: SkyFrame): Pair<Int, Int> {
     val alt = sky.sun.altitude + (-9 - sky.sun.altitude) * sky.obscuration.pow(4)
+    return skyColors(alt)
+}
+
+internal fun skyColors(alt: Double): Pair<Int, Int> {
     val i =
         skyColors.indexOfFirst { it.first >= alt }.let { if (it < 0) 4 else it.coerceAtLeast(1) }
     val (a, colorsA) = skyColors[i - 1]
