@@ -69,6 +69,9 @@ sealed interface StoredModel {
  * Records keep fields this build does not know, so a field that describes the fit or its data (a window, a recipe
  * stamp) needs a new [SCHEMA_VERSION]: an older build rewriting the record would otherwise keep a stale value.
  *
+ * The optional IWLS handle is safe on schema 2 because every tide refit constructs a fresh record,
+ * including on downgrade. A missing handle disables live widget readings. Never patch tide fits in place.
+ *
  * A legacy file can serve its canonical CHS key when the catalog records the exact identity migration.
  * Use one store per directory, in one process: [get] is that store, and its writes are serialized in memory.
  * An [IOException] after the rename (a failed directory sync) means the new record is in place but may not survive

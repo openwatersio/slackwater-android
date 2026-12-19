@@ -14,6 +14,8 @@ import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import android.widget.RemoteViews
 import io.openwaters.slackwater.android.MainActivity
+import io.openwaters.slackwater.android.alerts.ReminderAccessStore
+import io.openwaters.slackwater.android.core.planning.ReminderEntitlement
 import io.openwaters.slackwater.android.R
 import io.openwaters.slackwater.android.core.station.StationId
 import io.openwaters.slackwater.android.detail.internalStationLink
@@ -44,7 +46,7 @@ class StationWidget : AppWidgetProvider() {
     override fun onDisabled(context: Context) {
         if (!hasStationWidgets(context)) {
             clearWidgetSettings(context)
-            context.getSharedPreferences(WIDGET_OBSERVATIONS, Context.MODE_PRIVATE).edit().clear().apply()
+            WidgetCacheWrites.clear(context.getSharedPreferences(WIDGET_OBSERVATIONS, Context.MODE_PRIVATE))
         }
         WidgetRefreshWorker.cancel(context)
     }
@@ -56,26 +58,37 @@ internal fun hasStationWidgets(context: Context): Boolean =
 
 internal suspend fun updateStationWidgets(context: Context) {
     val manager = context.getSystemService(AppWidgetManager::class.java) ?: return
-    val ids = manager.getAppWidgetIds(ComponentName(context, StationWidget::class.java))
-    val now = Instant.now()
     val observations = WidgetObservations(context)
+    val ids = manager.getAppWidgetIds(ComponentName(context, StationWidget::class.java))
+    val trial = try {
+        ReminderAccessStore.get(context).current()
+    } catch (_: IOException) {
+        null
+    }
+    if (trial is ReminderEntitlement.FreeDay) {
+        WidgetRefreshWorker.scheduleExpiry(context, trial.ends)
+    }
+    var complete = true
     var retry: IOException? = null
     for (id in ids) {
         try {
-            updateStationWidget(context, manager, id, now, observations)
+            updateStationWidget(context, manager, id, observations)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             // The launcher keeps this widget's timestamped snapshot while the remaining widgets refresh.
+            complete = false
             Log.w("StationWidget", "Could not refresh widget $id", failure)
             if (failure is IOException) retry = failure
         }
     }
     retry?.let { throw it }
-    observations.discardUnused()
+    if (complete) observations.discardUnused()
 }
 
-private suspend fun updateStationWidget(context: Context, manager: AppWidgetManager, id: Int, now: Instant, observations: WidgetObservations) {
+private suspend fun updateStationWidget(context: Context, manager: AppWidgetManager, id: Int, observations: WidgetObservations?) {
+    observations?.beginWidget()
+    val now = Instant.now()
     val station = widgetStation(context, id)
     val tap = widgetTap(context, id, station)
     val click = PendingIntent.getActivity(context, id, tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -98,7 +111,10 @@ private suspend fun updateStationWidget(context: Context, manager: AppWidgetMana
         val (portrait, landscape) = orientations
         if (portrait == landscape) card(portrait, 1) else RemoteViews(card(landscape, 2), card(portrait, 2))
     }
-    manager.updateAppWidget(id, views)
+    if (observations != null && !observations.canPublish()) {
+        // Discard all sizes together if access or freshness expired during layout.
+        updateStationWidget(context, manager, id, null)
+    } else manager.updateAppWidget(id, views)
 }
 
 internal data class WidgetSize(val width: Float, val height: Float) {

@@ -6,6 +6,8 @@ Salish Sea current fill: harmonics fitted to NOAA Salish Sea and Columbia River 
 
 Canadian channel bathymetry: GSC Canada West Coast Topo-Bathymetric DEM. Contains information licensed under the Open Government Licence – Canada. US channel bathymetry: NOAA National Bathymetric Source (public domain). Certified channel patch cross-sections are derived from these bathymetric sources.
 
+Live water levels: NOAA National Ocean Service, CO-OPS and Norwegian Mapping Authority, Hydrographic Service (Kartverket), via Stillwell (https://api.openwaters.io/water-levels). Widget estimates add a smoothed difference between observations and predictions. Canadian measurements come from the Canadian Hydrographic Service (https://www.tides.gc.ca/). Observations can be preliminary.
+
 US stations: NOAA CO-OPS harmonic constituents (public domain).
 
 Norwegian stations: harmonic constants © Kartverket (Norwegian Mapping Authority, Hydrographic Service) under CC BY 4.0 (kartverket.no).

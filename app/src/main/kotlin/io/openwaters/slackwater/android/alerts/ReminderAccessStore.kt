@@ -1,6 +1,7 @@
 package io.openwaters.slackwater.android.alerts
 
 import android.content.Context
+import io.openwaters.slackwater.android.widgets.WidgetRefreshWorker
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import io.openwaters.slackwater.android.calendars.CalendarStateStore
@@ -23,6 +24,7 @@ import kotlinx.coroutines.sync.withLock
 class ReminderAccessStore internal constructor(
     private val data: DataStore<Preferences>,
     private val convertCalendars: suspend () -> Unit,
+    private val refreshWidgets: (Instant?) -> Unit = {},
 ) {
     private val purchaseMissingSince = longPreferencesKey("purchaseMissingSince")
     private val purchaseConfirmationDelay = Duration.ofMinutes(1).toMillis()
@@ -83,6 +85,7 @@ class ReminderAccessStore internal constructor(
                 accepted = true
             }
         }
+        if (accepted) refreshWidgets(now.plus(day))
         accepted
     }
 
@@ -91,7 +94,9 @@ class ReminderAccessStore internal constructor(
     }
 
     private suspend fun writePurchase(hasPurchase: Boolean, now: Instant = Instant.now()): Boolean {
-        val ownsPurchase = data.edit { prefs ->
+        var changed = false
+        val result = data.edit { prefs ->
+            val previous = prefs.ownsPurchase()
             if (hasPurchase) {
                 if (!prefs.ownsPurchase()) prefs[pendingPurchase] = true
                 prefs[purchased] = true
@@ -107,7 +112,10 @@ class ReminderAccessStore internal constructor(
                     prefs.remove(purchaseMissingSince)
                 }
             }
-        }.ownsPurchase()
+            changed = previous != prefs.ownsPurchase()
+        }
+        val ownsPurchase = result.ownsPurchase()
+        if (changed) refreshWidgets(if (ownsPurchase) null else result.trialStart()?.plus(day))
         finishPendingCalendarPurchase()
         return ownsPurchase
     }
@@ -142,6 +150,7 @@ class ReminderAccessStore internal constructor(
                 File(context.applicationContext.noBackupFilesDir, "reminder_access.preferences_pb")
             },
             CalendarStateStore.get(context)::convertPurchased,
+            context.applicationContext.let { app -> { end -> WidgetRefreshWorker.accessChanged(app, end) } },
         ).also { shared = it }
     }
 }

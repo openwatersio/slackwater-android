@@ -1,8 +1,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="widget-stations.xml"/>
+        <exclude domain="sharedpref" path="widget-observations.xml"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="widget-stations.xml"/>
+        <exclude domain="sharedpref" path="widget-observations.xml"/>
     </device-transfer>
 </data-extraction-rules>

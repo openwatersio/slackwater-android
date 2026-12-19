@@ -272,7 +272,7 @@ internal fun DrawScope.drawCurve(
             for (point in live.drop(1)) lineTo(x(point.time), y(point.heightMetres))
         }
         drawPath(trace, Color.White, style = Stroke(2.5f * dp, cap = StrokeCap.Round))
-        drawCircle(Color.White, NOW_DOT_DP / 2 * dp, Offset(nowX, y(live.last().heightMetres)))
+        drawCircle(Color.White, NOW_DOT_DP / 2 * dp, Offset(x(live.last().time), y(live.last().heightMetres)))
         return
     }
 
