@@ -110,4 +110,43 @@ class IwlsOnlineGateSourceTest {
         })
         assertThrows(IwlsException.Permanent::class.java) { runBlocking { source.fetch(gate, anchor) } }
     }
+
+    @Test fun bothFreshSeriesMustReachTheSameEndWithoutAGap() {
+        val samples = (0L..3L).map { io.openwaters.slackwater.HarmonicSample(first.plusSeconds(it * 900), 1.0) }
+        assertEquals(samples.last().time, matchedEnd(first, samples, samples))
+        for (i in samples.indices) {
+            val incomplete = samples.filterIndexed { index, _ -> index != i }
+            assertNull(matchedEnd(first, samples, incomplete))
+            assertNull(matchedEnd(first, incomplete, samples))
+        }
+    }
+
+    @Test fun retryReadsTheTailAgainAndRejectsALaterDirectionOnlySample() = runBlocking {
+        val start = Instant.parse("2026-08-20T07:00:00Z")
+        val end = start.plusSeconds(900)
+        val plan = IwlsFetch.chunkPlan(32.0, Instant.parse("2026-09-21T07:00:00Z"))
+        var directionReads = 0
+        val source = IwlsOnlineGateSource(folder.root, IwlsTransport { url ->
+            val body = when {
+                url.path.endsWith("/stations") -> stations
+                url.path.endsWith("/metadata") -> """{"floodDirection":135,"ebbDirection":315}"""
+                else -> {
+                    val speed = url.query.startsWith("time-series-code=wcsp1&")
+                    val code = if (speed) "wcsp1" else "wcdp1"
+                    val chunk = plan.single { IwlsFetch.dataUrl(code, id, it).toString() == url.toString() }
+                    if (start !in chunk.start..chunk.end) "[]" else {
+                        val last = if (!speed && ++directionReads == 2) 2 else 1
+                        (0..last).joinToString(",", "[", "]") {
+                            """{"eventDate":"${start.plusSeconds(900L * it)}","value":1.0}"""
+                        }
+                    }
+                }
+            }
+            IwlsResponse(200, body, null)
+        })
+        val result = source.fetch(gate, anchor, pendingEnd = end)
+        assertEquals(2, directionReads)
+        assertEquals(end, result.points.last().time)
+        assertNull(result.matchedEnd)
+    }
 }

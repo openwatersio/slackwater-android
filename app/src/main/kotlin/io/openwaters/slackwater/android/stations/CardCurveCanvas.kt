@@ -1,5 +1,6 @@
 package io.openwaters.slackwater.android.stations
 
+import io.openwaters.slackwater.TidePoint
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -113,6 +114,7 @@ internal fun DrawScope.drawCurve(
     valueText: (CurveExtreme) -> String?,
     ink: Color,
     showAnnotations: Boolean = true,
+    live: List<TidePoint> = emptyList(),
 ) {
     if (curve.samples.size < 2 || size.width <= 0f) return
     val dp = density
@@ -120,8 +122,9 @@ internal fun DrawScope.drawCurve(
     val widthPx = size.width
     val dpPerHour = widthPx / dp / (spanMillis / 3_600_000f)
     val plotHeight = if (showAnnotations) (size.height - TIME_LABEL_SPACE_DP * dp).coerceAtLeast(0f) else size.height
-    val lo = curve.domain.start
-    val hi = curve.domain.endInclusive
+    val padding = (curve.domain.endInclusive - curve.domain.start) * CardCurveStyle.DOMAIN_PAD_FRACTION
+    val lo = live.minOfOrNull { it.heightMetres }?.let { minOf(curve.domain.start, it - padding) } ?: curve.domain.start
+    val hi = live.maxOfOrNull { it.heightMetres }?.let { maxOf(curve.domain.endInclusive, it + padding) } ?: curve.domain.endInclusive
     fun x(t: Instant) = Duration.between(curve.start, t).toMillis() / spanMillis * widthPx
     fun y(v: Double) = (plotHeight * (1 - (v - lo) / (hi - lo))).toFloat()
     val nowX = x(curve.now)
@@ -262,6 +265,16 @@ internal fun DrawScope.drawCurve(
 
     // A schematic shape has no speed to run a slack along, so its slack is a green dot on the zero line.
     if (curve.schematic) for (slack in curve.slacks) drawCircle(GoGreen, CardCurveStyle.DOT_RADIUS * dp, Offset(x(slack), y(0.0)))
+
+    if (live.isNotEmpty()) {
+        val trace = Path().apply {
+            moveTo(x(live.first().time), y(live.first().heightMetres))
+            for (point in live.drop(1)) lineTo(x(point.time), y(point.heightMetres))
+        }
+        drawPath(trace, Color.White, style = Stroke(2.5f * dp, cap = StrokeCap.Round))
+        drawCircle(Color.White, NOW_DOT_DP / 2 * dp, Offset(nowX, y(live.last().heightMetres)))
+        return
+    }
 
     // The now dot rides the curve, so it is left out where the drawn line does not reach now.
     if (curve.now >= curve.samples.first().time && curve.now <= curve.samples.last().time) {

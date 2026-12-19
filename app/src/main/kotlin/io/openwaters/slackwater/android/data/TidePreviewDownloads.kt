@@ -542,7 +542,10 @@ internal class TidePreviewDownloads(
                             val gate = requireNotNull(gates[station.id])
                             val final = source.fitCurrent(station, gate, now, manual) { models.publishCurrentFit(gate, it) }
                             models.publishCurrentFit(gate, final)
-                        } else models.fitCanadianTide(station.id, now, source.stationZone(station), source.fitChunks(station, now, manual))
+                        } else {
+                            val chunks = source.fitChunks(station, now, manual)
+                            models.fitCanadianTide(station.id, now, source.stationZone(station), chunks.stationId, chunks.fetch)
+                        }
                     }, fetch = source::fetch)
             }.also { shared = it }
         }

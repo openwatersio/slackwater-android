@@ -92,7 +92,7 @@ class IwlsTidePreviewSourceTest {
                 IwlsResponse(200, "[]", null)
             })
             val fitChunks = source.fitChunks(station, now, manual = false)
-            val fit = launch { fitChunks(chunk, IwlsSampleGrid.fifteenMinutes) }
+            val fit = launch { fitChunks.fetch(chunk, IwlsSampleGrid.fifteenMinutes) }
 
             firstFitStarted.await()
             val preview = async { source.fetch(station, now) }

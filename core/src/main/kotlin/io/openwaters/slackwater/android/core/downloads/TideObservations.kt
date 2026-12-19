@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 
 sealed interface ObservationGauge {
     data class Stillwell(val gauge: String, val station: String, val datum: String) : ObservationGauge
-    data class Chs(val code: String) : ObservationGauge
+    data class Chs(val code: String, val fittedStationId: String? = null) : ObservationGauge
 }
 
 data class ObservedTide(val points: List<TidePoint>, val attribution: List<String>)
@@ -32,7 +32,8 @@ data class ObservedTide(val points: List<TidePoint>, val attribution: List<Strin
 class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionTransport(timeoutMillis = 15_000)) {
     private val iwls = IwlsClient(transport)
     private val chsLock = Mutex()
-    private var chsHandle: Pair<String, String>? = null
+    private data class Handle(val code: String, val id: String, val series: String?)
+    private var chsHandle: Handle? = null
 
     suspend fun read(gauge: ObservationGauge, from: Instant, to: Instant): ObservedTide? =
         withContext(Dispatchers.IO) {
@@ -69,19 +70,21 @@ class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionT
 
     private suspend fun chs(gauge: ObservationGauge.Chs, from: Instant, to: Instant): ObservedTide? {
         if (!chsCode.matches(gauge.code)) return null
-        val body = chsData(gauge.code, ChsChunk(from, to)) ?: return null
+        val (handle, body) = chsData(gauge, ChsChunk(from, to)) ?: return null
         val rows = JsonParser.parseString(body).takeIf(JsonElement::isJsonArray)?.asJsonArray ?: return null
         val points = readings(rows, from, to, "eventDate", "value") {
-            it.string("qcFlagCode") == CHS_QUALITY_CHECKED
+            it.string("qcFlagCode") == CHS_QUALITY_CHECKED &&
+                (gauge.fittedStationId == null || it.string("timeSeriesId") == handle.series)
         }
         return ObservedTide(points, emptyList())
     }
 
-    private suspend fun chsData(code: String, window: ChsChunk): String? = chsLock.withLock {
+    private suspend fun chsData(gauge: ObservationGauge.Chs, window: ChsChunk): Pair<Handle, String>? = chsLock.withLock {
         repeat(2) {
-            val id = chsHandle?.takeIf { it.first == code }?.second ?: chsId(code) ?: return@withLock null
+            val handle = chsHandle?.takeIf { it.code == gauge.code } ?: chsId(gauge.code) ?: return@withLock null
+            if (gauge.fittedStationId != null && (handle.id != gauge.fittedStationId || handle.series.isNullOrBlank())) return@withLock null
             try {
-                return@withLock iwls.waterLevelObservations(id, window)
+                return@withLock handle to iwls.waterLevelObservations(handle.id, window)
             } catch (error: IwlsException.Permanent) {
                 // The IWLS client exposes the HTTP status only in the exception message.
                 if (error.message != "HTTP 404") throw error
@@ -91,14 +94,15 @@ class TideObservations(private val transport: IwlsTransport = HttpUrlConnectionT
         null
     }
 
-    private suspend fun chsId(code: String): String? {
+    private suspend fun chsId(code: String): Handle? {
         val rows = JsonParser.parseString(iwls.observationStation(code))
             .takeIf(JsonElement::isJsonArray)?.asJsonArray ?: return null
         val row = rows.mapNotNull(JsonElement::objectOrNull).singleOrNull { it.string("code") == code } ?: return null
         val operating = row.get("operating")?.takeIf(JsonElement::isJsonPrimitive)?.asJsonPrimitive
-        if (operating?.isBoolean != true || !operating.asBoolean ||
-            row.array("timeSeries")?.any { it.objectOrNull()?.string("code") == "wlo" } != true) return null
-        return row.string("id")?.takeIf(chsHandleId::matches)?.also { chsHandle = code to it }
+        if (operating?.isBoolean != true || !operating.asBoolean) return null
+        val series = row.array("timeSeries")?.mapNotNull { it.objectOrNull() }?.singleOrNull { it.string("code") == "wlo" } ?: return null
+        val id = row.string("id")?.takeIf(chsHandleId::matches) ?: return null
+        return Handle(code, id, series.string("id")).also { chsHandle = it }
     }
 
     private suspend fun get(url: String): JsonElement? {

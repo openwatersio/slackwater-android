@@ -31,6 +31,7 @@ sealed interface PredictionResult {
         /** Complete validated sample interval, even when this result contains only a preview slice. */
         val previewSampleSpan: TimeSpan? = null,
         val chartModel: ChartModel? = null,
+        val fittedIwlsStationId: String? = null,
     ) : PredictionResult
 }
 

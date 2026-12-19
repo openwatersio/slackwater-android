@@ -49,4 +49,16 @@ class TimelineCoverageTest {
         assertEquals(TimelineWindow(start, at(120)), full.previewTimelineWindow(at(45)))
         assertSame(full, source.completeTimelinePreview(full, at(45)))
     }
+
+    @Test fun temporaryRunNeedsTheLookbackAndLiveReadingInOneBlock() {
+        val zone = java.time.ZoneOffset.UTC
+        val day = start.atZone(zone).toLocalDate()
+        val window = TimelineWindow.fixed(day, zone)
+        fun edge(vararg runs: TimeSpan) = temporaryOnlineEnd(runs.toList(), day, zone, start)
+        val short = TimeSpan(window.start, start)
+        assertEquals(start, edge(short))
+        assertNull(edge(short.copy(start = window.start.plusSeconds(1))))
+        assertNull(edge(short.copy(end = start.minusSeconds(1)), TimeSpan(start, window.end)))
+        assertNull(edge(short.copy(end = window.end)))
+    }
 }

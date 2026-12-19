@@ -12,9 +12,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Publish a successful fit even when IWLS returned empty weeks. Detail can use it during the next download. */
-internal suspend fun ModelStore.fitCanadianTide(id: StationId, now: Instant, stationZone: ZoneId, fetch: suspend (ChsChunk, IwlsSampleGrid) -> List<ChsSample>) {
+internal suspend fun ModelStore.fitCanadianTide(id: StationId, now: Instant, stationZone: ZoneId, iwlsStationId: String? = null, fetch: suspend (ChsChunk, IwlsSampleGrid) -> List<ChsSample>) {
     val model = fitCanadianTideWindow(now, stationZone, fetch)
-    write(id, ModelKind.TIDE, model.toFitRecord())
+    write(id, ModelKind.TIDE, model.toFitRecord().put("iwlsStationId", iwlsStationId))
 }
 
 internal fun HarmonicFit.toFitRecord(): JSONObject {

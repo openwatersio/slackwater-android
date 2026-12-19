@@ -5,6 +5,9 @@ import io.openwaters.slackwater.android.core.prediction.PredictionPurpose
 import io.openwaters.slackwater.android.core.prediction.PredictionResult
 import io.openwaters.slackwater.android.core.prediction.StationCapabilities
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import io.openwaters.slackwater.android.core.prediction.TimeSpan
 
 /** An online chart needs one block covering the entire requested window, including its look-back. */
 fun PredictionResult.onlineTimelineBlock(window: TimelineWindow): PredictionResult.Ready? {
@@ -36,4 +39,14 @@ suspend fun PredictionRepository.completeTimelinePreview(
     if (slice.previewTimelineWindow(sessionNow) != null) return slice
     val loaded = load(slice.station, saved, PredictionPurpose.DISPLAY) as? PredictionResult.Ready ?: return null
     return loaded.takeIf { it.previewTimelineWindow(sessionNow) != null }
+}
+
+/** A saved run can serve a partial day. Today's run must still reach the live reading. */
+fun temporaryOnlineEnd(blocks: List<TimeSpan>, day: LocalDate, zone: ZoneId, now: Instant): Instant? {
+    val window = TimelineWindow.fixed(day, zone)
+    val midnight = day.atStartOfDay(zone).toInstant()
+    val required = if (day == now.atZone(zone).toLocalDate()) now else midnight
+    return blocks.firstOrNull {
+        window.start in it && required in it && it.end > midnight && it.end < window.end
+    }?.end
 }
