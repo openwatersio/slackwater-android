@@ -96,7 +96,7 @@ jobs:
           echo "EXPECTED_GRADLE_JAVA=25" >> "$GITHUB_ENV"
       - &setup-node
         if: steps.changes.outputs.docs-only != 'true'
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         env:
           # The action probes Yarn before it exits, while its GitHub token is still in the environment.
           YARN_IGNORE_PATH: '1'
